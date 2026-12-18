@@ -5,6 +5,7 @@
     python -m mufval.cli tec-fetch   download the global TEC maps of the years of the study (out/tec/)
     python -m mufval.cli tec-table   the maps as one table by day, hour and cell (out/tec-hourly.npz)
     python -m mufval.cli median      the monthly median foF2 and M(3000)F2 on the same grid (out/median.npz)
+    python -m mufval.cli pilot       for the paths of the pilot, what was heard against what each predictor gives
 """
 
 import argparse
@@ -132,6 +133,25 @@ def cmd_median(args):
             print(f"    {name:12s} {year}  UT 00,02..22: {hours}   M3000 at 14 UT {m3000[14, i, j]:.2f}")
 
 
+def cmd_pilot(args):
+    from . import geo, pilot
+
+    for name in args.paths:
+        first, second = pilot.PATHS[name]
+        rows, predicted = pilot.summary(name, args.years, SPOTS)
+        print(f"\n{name}: {first[0]} (within {first[3]} km) and {second[0]} (within {second[3]} km), "
+              f"{predicted[geo.SHORT]['length']:,.0f} km the short way")
+        for way in (geo.SHORT, geo.LONG):
+            points = ", ".join(f"{lat:+.1f} {lon:+.1f}" for lat, lon in predicted[way]["points"])
+            print(f"  control points, {way:5s} way: {points}")
+        print("  hours in which the band was the highest heard, and how the predicted MUF stands against it")
+        print("  (explained: MUF by either way at or above the band; margin: MUF over the frequency of the band)")
+        print("    year band  hours   median: explained  margin    with TEC: explained  margin   only by the long way")
+        for year, band, hours, med_ok, med_margin, tec_ok, tec_margin, only_long in rows:
+            print(f"    {year} {band:4s} {hours:6,d}   {med_ok:17.1%} {med_margin:7.2f}   {tec_ok:19.1%} {tec_margin:7.2f}"
+                  f"   {only_long:10.1%}")
+
+
 def main(argv=None):
     cl = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     cl.add_argument("--archive", help="folder with rbn-parquet/, station-grids.csv and skimmer-grids.csv "
@@ -153,6 +173,10 @@ def main(argv=None):
     md = sub.add_parser("median", help="the monthly median foF2 and M(3000)F2 on the grid of the TEC maps")
     md.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
     md.set_defaults(run=cmd_median)
+    pl = sub.add_parser("pilot", help="what was heard on the paths of the pilot against each predictor")
+    pl.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
+    pl.add_argument("--paths", nargs="+", default=["lu-paris", "lu-newyork", "lu-tokyo"])
+    pl.set_defaults(run=cmd_pilot)
     args = cl.parse_args(argv)
     args.run(args)
 

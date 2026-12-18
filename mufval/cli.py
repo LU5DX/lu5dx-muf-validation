@@ -4,6 +4,7 @@
     python -m mufval.cli spots       the base table by day, hour, band and locators (out/spots-hourly.parquet)
     python -m mufval.cli tec-fetch   download the global TEC maps of the years of the study (out/tec/)
     python -m mufval.cli tec-table   the maps as one table by day, hour and cell (out/tec-hourly.npz)
+    python -m mufval.cli median      the monthly median foF2 and M(3000)F2 on the same grid (out/median.npz)
 """
 
 import argparse
@@ -94,6 +95,43 @@ def cmd_tec_table(args):
                   f"   that day {instant:5.1f} / {instant_w:5.1f}   change {instant / median - 1:+.1%} / {instant_w / median_w - 1:+.1%}")
 
 
+def cmd_median(args):
+    import numpy as np
+
+    from . import median, tecgrid
+
+    from . import solar
+
+    indices = paths.OUT / solar.IG_RZ
+    if not indices.is_file():
+        raise SystemExit(f"no {indices}: save there the file https://irimodel.org/indices/ig_rz.dat")
+    if not tecgrid.TARGET.is_file():
+        raise SystemExit(f"no {tecgrid.TARGET}: python -m mufval.cli tec-table")
+    grid = np.load(tecgrid.TARGET)
+    started = time.perf_counter()
+
+    def report(done, total):
+        print(f"\r{done}/{total} months, {time.perf_counter() - started:.0f} s   ", end="", flush=True)
+
+    done = median.build(indices, args.years, grid["lat"], grid["lon"], report=report)
+    print(f"\r{median.TARGET}: {len(done['months'])} months, {median.TARGET.stat().st_size / 1e6:,.0f} MB, "
+          f"{time.perf_counter() - started:.0f} s")
+    print(f"  indices of {indices}, month by month (the maps are taken at IG12):")
+    for year in sorted(args.years):
+        some = [(g, r) for (y, _), g, r in zip(done["months"], done["ig12"], done["rz12"]) if y == year]
+        print(f"    {year}  IG12 " + " ".join(f"{g:5.1f}" for g, _ in some))
+        print(f"          Rz12 " + " ".join(f"{r:5.1f}" for _, r in some))
+    table = median.Median()
+    print("  median foF2 in MHz at some places (cell of the grid nearest to each), March of each year:")
+    places_ = (("Buenos Aires", -34.6, -58.4), ("Paris", 48.9, 2.3), ("Ebre", 40.8, 0.5), ("Ascension", -7.9, -14.4))
+    for name, lat, lon in places_:
+        i, j = table.cell(lat, lon)
+        for year in sorted(args.years):
+            fof2, m3000 = table.month(year, 3)
+            hours = " ".join(f"{fof2[h, i, j]:4.1f}" for h in range(0, 24, 2))
+            print(f"    {name:12s} {year}  UT 00,02..22: {hours}   M3000 at 14 UT {m3000[14, i, j]:.2f}")
+
+
 def main(argv=None):
     cl = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     cl.add_argument("--archive", help="folder with rbn-parquet/, station-grids.csv and skimmer-grids.csv "
@@ -112,6 +150,9 @@ def main(argv=None):
     tt.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
     tt.add_argument("--workers", type=int, default=4, help="files read at the same time")
     tt.set_defaults(run=cmd_tec_table)
+    md = sub.add_parser("median", help="the monthly median foF2 and M(3000)F2 on the grid of the TEC maps")
+    md.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
+    md.set_defaults(run=cmd_median)
     args = cl.parse_args(argv)
     args.run(args)
 

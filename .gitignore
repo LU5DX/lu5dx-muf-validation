@@ -1,0 +1,4 @@
+private/
+out/
+.venv/
+__pycache__/

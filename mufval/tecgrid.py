@@ -1,0 +1,167 @@
+"""The TEC maps as numbers: one global map for each UTC hour of each day, and the median of the days before.
+
+The IONEX files of mufval.tec hold a map every 15 minutes on a grid of 2.5 degrees of latitude by 5 of
+longitude. Here the four maps of each hour are averaged (the spots are counted by the hour too) and everything
+is kept in one file of arrays, out/tec-hourly.npz:
+
+    days   the dates, in order (numpy datetime64[D])
+    lat    87.5 ... -87.5         lon   -180 ... 180
+    tec    [day, hour, lat, lon] in TEC units; NaN where the map has no value
+
+The reference for a day is the median, cell by cell and hour by hour, of the 15 days before it (median_before).
+"""
+
+import datetime as dt
+import re
+import subprocess
+import warnings
+from concurrent.futures import ProcessPoolExecutor
+from pathlib import Path
+
+import numpy as np
+
+from . import paths, tec
+
+TARGET = paths.OUT / "tec-hourly.npz"
+MISSING = 9999
+WINDOW = 15
+# a cell with no value in any of the maps averaged stays NaN; numpy's warning about it says nothing new
+warnings.filterwarnings("ignore", message="Mean of empty slice")
+warnings.filterwarnings("ignore", message="All-NaN slice encountered")
+_DATA = re.compile(r"[\s\d-]+")     # a line of values; the other lines of a map carry a label in letters
+
+
+def read_ionex(path: Path):
+    """(lat, lon, maps[n, lat, lon] in TEC units with NaN for no value, seconds between maps) of an IONEX file,
+    compressed (.Z or .gz) or not. Only the TEC maps are read, not the RMS maps that follow them."""
+    path = Path(path)
+    if path.suffix in (".Z", ".gz"):
+        text = subprocess.run(["gzip", "-dc", str(path)], check=True, capture_output=True).stdout.decode("ascii", "replace")
+    else:
+        text = path.read_text("ascii", "replace")
+    head, _, body = text.partition("END OF HEADER")
+    found = {}
+    for line in head.splitlines():
+        label = line[60:].strip()
+        if label in ("LAT1 / LAT2 / DLAT", "LON1 / LON2 / DLON"):
+            found[label[:3]] = [float(v) for v in line[:60].split()]
+        elif label in ("EXPONENT", "INTERVAL"):
+            found[label] = int(line[:60].split()[0])
+    lat1, lat2, dlat = found["LAT"]
+    lon1, lon2, dlon = found["LON"]
+    lat = np.arange(round((lat2 - lat1) / dlat) + 1) * dlat + lat1
+    lon = np.arange(round((lon2 - lon1) / dlon) + 1) * dlon + lon1
+    scale = 10.0 ** found.get("EXPONENT", -1)
+    maps = []
+    for block in body.split("START OF TEC MAP")[1:]:
+        block = block.split("END OF TEC MAP")[0]
+        lines = block.splitlines()[:-1]      # the last one is the start of the "END OF TEC MAP" line: its number
+        numbers = " ".join(line for line in lines if _DATA.fullmatch(line))
+        values = np.array(numbers.split(), dtype=np.float32)
+        if values.size != lat.size * lon.size:
+            raise ValueError(f"{path.name}: a map with {values.size} values, {lat.size * lon.size} expected")
+        values[values == MISSING] = np.nan
+        maps.append(values.reshape(lat.size, lon.size) * scale)
+    return lat, lon, np.stack(maps), found.get("INTERVAL", 900)
+
+
+def hourly(maps: np.ndarray, interval: int) -> np.ndarray:
+    """[24, lat, lon]: the mean of the maps of each hour. The last map of a file (midnight of the next day) is
+    not used."""
+    per_hour = 3600 // interval
+    day = maps[:24 * per_hour]
+    if day.shape[0] != 24 * per_hour:
+        raise ValueError(f"{maps.shape[0]} maps, {24 * per_hour} needed")
+    with np.errstate(invalid="ignore"):
+        return np.nanmean(day.reshape(24, per_hour, *day.shape[1:]), axis=1).astype(np.float32)
+
+
+def _one(path):
+    lat, lon, maps, interval = read_ionex(path)
+    return lat, lon, hourly(maps, interval)
+
+
+def build(days, folder: Path = tec.FOLDER, target: Path = TARGET, workers: int = 4, report=None) -> dict:
+    """Read the files of the days that are there and write target. Returns what was done."""
+    have = [day for day in days if tec.file_of(day, folder).is_file()]
+    if not have:
+        raise SystemExit(f"no TEC files under {folder}: python -m mufval.cli tec-fetch")
+    grids, bad = {}, []
+    with ProcessPoolExecutor(max_workers=max(1, workers)) as pool:
+        for done, (day, result) in enumerate(zip(have, _safe(pool, [tec.file_of(day, folder) for day in have])), 1):
+            if isinstance(result, Exception):
+                bad.append((day, str(result)))
+            else:
+                grids[day] = result
+            if report and done % 50 == 0:
+                report(done, len(have))
+    kept = sorted(grids)
+    lat, lon, _ = grids[kept[0]]
+    cube = np.stack([grids[day][2] for day in kept])
+    target.parent.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(target, days=np.array(kept, dtype="datetime64[D]"), lat=lat, lon=lon, tec=cube)
+    return {"days": len(kept), "wanted": len(days), "bad": bad, "shape": cube.shape,
+            "missing_cells": float(np.isnan(cube).mean())}
+
+
+def _safe(pool, files):
+    futures = [pool.submit(_one, path) for path in files]
+    for future in futures:
+        try:
+            yield future.result()
+        except Exception as error:   # one unreadable file does not stop the run; it is reported
+            yield error
+
+
+class Grid:
+    """The table of out/tec-hourly.npz, with the median of the days before."""
+
+    def __init__(self, path: Path = TARGET):
+        data = np.load(path)
+        self.days, self.lat, self.lon, self.tec = data["days"], data["lat"], data["lon"], data["tec"]
+        self._index = {day: i for i, day in enumerate(self.days.astype(object))}
+
+    def day(self, date: dt.date) -> np.ndarray:
+        """[hour, lat, lon] of a date."""
+        return self.tec[self._index[date]]
+
+    def median_before(self, date: dt.date, window: int = WINDOW, least: int = 10) -> np.ndarray:
+        """[hour, lat, lon]: the median of the `window` days before the date (the date itself not included).
+        Raises LookupError when fewer than `least` of those days are in the table."""
+        rows = [self._index[d] for d in (date - dt.timedelta(days=k) for k in range(1, window + 1)) if d in self._index]
+        if len(rows) < least:
+            raise LookupError(f"{len(rows)} of the {window} days before {date} are in the table")
+        with np.errstate(invalid="ignore"):
+            return np.nanmedian(self.tec[rows], axis=0)
+
+    def ratio(self, date: dt.date, window: int = WINDOW) -> np.ndarray:
+        """[hour, lat, lon]: TEC of the date over the median of the days before."""
+        with np.errstate(invalid="ignore", divide="ignore"):
+            return self.day(date) / self.median_before(date, window)
+
+
+def global_mean(grid: np.ndarray, lat: np.ndarray, weighted: bool = False) -> float:
+    """Mean of a [lat, lon] map over the grid, or weighted by the area of each cell."""
+    if not weighted:
+        return float(np.nanmean(grid))
+    weight = np.cos(np.radians(lat))[:, None] * np.ones_like(grid)
+    ok = ~np.isnan(grid)
+    return float((grid[ok] * weight[ok]).sum() / weight[ok].sum())
+
+
+def check_storm(folder: Path = tec.FOLDER, date=dt.date(2024, 5, 11), hours=(0, 12), window: int = WINDOW):
+    """The global mean TEC of the map of each hour and of the median of the days before, read straight from
+    the files (the maps of the hour itself, not hourly means), to set beside published figures.
+    Returns [(hour, median, instant, median weighted, instant weighted)] or None if files are not there."""
+    files = [tec.file_of(date - dt.timedelta(days=k), folder) for k in range(window + 1)]
+    if not all(f.is_file() for f in files):
+        return None
+    lat, _, today, interval = read_ionex(files[0])
+    before = [read_ionex(f)[2] for f in files[1:]]
+    rows = []
+    for hour in hours:
+        i = hour * 3600 // interval
+        median = np.nanmedian(np.stack([maps[i] for maps in before]), axis=0)
+        rows.append((hour, global_mean(median, lat), global_mean(today[i], lat),
+                     global_mean(median, lat, True), global_mean(today[i], lat, True)))
+    return rows

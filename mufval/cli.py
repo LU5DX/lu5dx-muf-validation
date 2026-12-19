@@ -8,6 +8,7 @@
     python -m mufval.cli pilot       for the paths of the pilot, what was heard against what each predictor gives
     python -m mufval.cli pilot-skill the same with the hours in which both ends were on the air: hits and false alarms
     python -m mufval.cli pilot-history the same against a predictor made of what was heard in other years
+    python -m mufval.cli pilot-ci    the same scores with intervals from resampling whole days
     python -m mufval.cli sonde-fetch download foF2 measured by ionosondes, by station and month (out/giro/)
     python -m mufval.cli sonde-check the monthly median of the maps against the one measured by the ionosondes
     python -m mufval.cli sonde-daily day by day at the ionosondes: the median and the median with TEC against foF2
@@ -205,6 +206,62 @@ def cmd_pilot_history(args):
                       f"   {n_edge:11,d}  {e1:6.3f} {e2:6.3f}  {e3:7.3f}  {e4:8.3f}")
 
 
+def cmd_pilot_ci(args):
+    import duckdb
+
+    from . import boot, pilot, solar
+
+    ig12 = {key: value[0] for key, value in solar.read_ig_rz(paths.OUT / solar.IG_RZ).items()}
+    all_years = [row[0] for row in duckdb.sql(f"SELECT DISTINCT year(day) FROM '{SPOTS}' ORDER BY 1").fetchall()]
+    groups = []
+    for name in args.paths:
+        for label, grouped in pilot.scored_cases(name, args.years, SPOTS, ig12, all_years, Path(args.median)):
+            for (year, band), cases in sorted(grouped.items()):
+                groups.append((f"{name}: {label}", year, band, cases))
+        print(f"{name}: scored", flush=True)
+    done = boot.analyse(groups, resamples=args.resamples, seed=args.seed)
+    level = "95 %"
+    print(f"\nseparation (AUC) with {level} intervals from {args.resamples:,d} resamples of whole days (seed {args.seed})")
+    print("a row marked - has fewer than 20 hours heard or not heard and is left out of the pooled figures")
+
+    def cell(value):
+        point, low, high = value
+        return f"{point:6.3f} [{low:5.3f}, {high:5.3f}]" if point == point else "     -                "
+
+    def signed(value):
+        point, low, high = value
+        mark = "*" if low == low and (low > 0 or high < 0) else " "
+        return f"{point:+6.3f} [{low:+6.3f}, {high:+6.3f}]{mark}" if point == point else "      -                  "
+
+    for subset, title in (("all", "all the testable hours"), ("edge", "hours on the edge (median MUF within 15 % of the band)")):
+        print(f"\n== {title}")
+        last = None
+        for row in done["rows"]:
+            if row["subset"] != subset:
+                continue
+            if row["label"] != last:
+                last = row["label"]
+                print(f"\n  {last}")
+                print("    year band   hours  heard    " + "   ".join(f"{name:^22s}" for name in boot.SCORES))
+            print(f"  {' ' if row['usable'] else '-'} {row['year']} {row['band']:4s} {row['hours']:6,d} {row['heard']:6,d}    "
+                  + "   ".join(cell(v) for v in row["auc"]))
+        print(f"\n  differences, {title}; * when the interval leaves zero out")
+        last = None
+        for row in done["rows"]:
+            if row["subset"] != subset:
+                continue
+            if row["label"] != last:
+                last = row["label"]
+                print(f"\n  {last}")
+                print("    year band    " + "   ".join(f"{name:^25s}" for name, _, _ in boot.DIFFERENCES))
+            print(f"  {' ' if row['usable'] else '-'} {row['year']} {row['band']:4s}   " + "   ".join(signed(v) for v in row["diff"]))
+        print(f"\n  mean difference over the usable rows, {title}")
+        print("    scope      rows    " + "   ".join(f"{name:^25s}" for name, _, _ in boot.DIFFERENCES))
+        for entry in done["pooled"]:
+            if entry["subset"] == subset:
+                print(f"    {str(entry['scope']):9s} {entry['rows']:5d}    " + "   ".join(signed(v) for v in entry["diff"]))
+
+
 def cmd_sonde_fetch(args):
     from . import giro
 
@@ -343,6 +400,13 @@ def main(argv=None):
     ph.add_argument("--paths", nargs="+", default=["lu-paris", "lu-newyork", "lu-tokyo"])
     ph.add_argument("--median", default=str(paths.OUT / "median.npz"), help="the table of the monthly median to use")
     ph.set_defaults(run=cmd_pilot_history)
+    pc = sub.add_parser("pilot-ci", help="the scores of pilot-history with intervals from resampling whole days")
+    pc.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
+    pc.add_argument("--paths", nargs="+", default=["lu-paris", "lu-newyork", "lu-tokyo"])
+    pc.add_argument("--median", default=str(paths.OUT / "median.npz"), help="the table of the monthly median to use")
+    pc.add_argument("--resamples", type=int, default=2000)
+    pc.add_argument("--seed", type=int, default=1)
+    pc.set_defaults(run=cmd_pilot_ci)
     from . import giro as _giro
     for name, run, text in (("sonde-fetch", cmd_sonde_fetch, "download foF2 measured by ionosondes (GIRO)"),
                             ("sonde-check", cmd_sonde_check, "the median of the maps against the one measured"),

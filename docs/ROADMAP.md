@@ -18,6 +18,8 @@ stands, how to reproduce it, and what remains, in the order it would be taken up
   the maps with the measured median, and of both predictors with foF2 day by day.
 - Activity control, scoring by separation of heard from not heard, by direction of the path.
 - Predictor from the spots of other years, scored on the same hours.
+- Confidence intervals for the scores of the paths and for the differences between predictors, by
+  resampling whole days.
 
 ## Reproducing it
 
@@ -35,7 +37,8 @@ saved as `out/ig_rz.dat`.
 | 5 | `median` | `out/median.npz` |
 | 6 | `sonde-fetch` | `out/giro/<station>/<month>.txt` |
 | 7 | `sonde-check`, `sonde-daily` | tables of sections 6.1 and 6.2 |
-| 8 | `pilot-history` | tables of section 6.3 |
+| 8 | `pilot-history` | scores of section 6.3 |
+| 9 | `pilot-ci` | the same scores with intervals, and the differences; `docs/results/pilot-ci.txt` |
 
 `pilot` and `pilot-skill` are earlier forms of step 8: the first counts hours heard that the
 prediction explains, which rewards upward bias; the second pools the two directions of a path. They
@@ -45,9 +48,13 @@ are kept for reference and should not be used for conclusions.
 
 ### 1. Uncertainty
 
-Confidence intervals for every score and for the differences between predictors, by a bootstrap that
-resamples whole days, or whole weeks, so as to respect the correlation between hours. Until this
-exists no difference in section 6.3 of METHOD.md is established.
+Done for the paths with a resampling of whole days. What remains:
+
+- The same with blocks of several days, to see how much the intervals widen.
+- Intervals for the comparisons with ionosondes (sections 6.1 and 6.2 of METHOD.md), resampling days
+  within each station and month.
+- More years of each phase of the cycle. The largest effect found, the advantage of the history in
+  2024 and its absence in 2015 and 2019, cannot be attributed with one year of each kind.
 
 ### 2. The path MUF as in Recommendation ITU-R P.1240
 

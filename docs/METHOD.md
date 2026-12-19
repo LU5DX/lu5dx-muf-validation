@@ -2,8 +2,8 @@
 
 This document describes what was done, with which data, and what came out, in enough detail to be
 reproduced or challenged. It reports a pilot: three paths, two bands, three years for the ionospheric
-predictors. Nothing here has uncertainty estimates yet (section 8.1); differences of a few hundredths
-in the scores should not be read as established.
+predictors. The scores of the paths carry confidence intervals from a resampling of whole days
+(section 5.5); the comparisons with ionosondes do not (section 8.1).
 
 ## 1. Questions
 
@@ -231,6 +231,28 @@ median MUF, limited to the range 0.5 to 2.
 This predictor estimates the probability of being heard, which mixes propagation with habits of
 activity, contest calendars and the growth of the network. It is not a model of the ionosphere.
 
+### 5.5 Uncertainty
+
+The hours of a day are not independent: a band open at 14 UTC is likely to be open at 15. The unit
+resampled is therefore the day. A resample of a year draws, with replacement, as many days as the year
+has, and every testable hour of a drawn day comes with it. 2,000 resamples are drawn for each year,
+with a fixed seed. Within a year the same resamples are used for every path, direction and band, so
+that what a day has in common across them stays in common.
+
+In each resample the AUC of each predictor is recomputed over the same hours, and so are four
+differences: TEC minus median, history minus median, history minus TEC, and history with TEC minus
+history. The interval reported is the 2.5 to 97.5 percentile range of the resamples; no correction
+of the percentile interval is applied. A difference is called clear when its interval leaves zero
+out.
+
+A row (path, direction, year, band) with fewer than 20 hours heard, or fewer than 20 not heard, is
+reported but marked, and takes no part in what follows. Over the remaining rows the mean of each
+difference is formed, resample by resample, for each year and for the three together. The mean gives
+every row the same weight whatever its number of hours: the question asked is whether a predictor
+does better across cases, not across hours, which would let the two busiest paths decide.
+
+What the intervals do not cover is in section 8.1.
+
 ## 6. Results
 
 ### 6.1 Median of the maps against the median measured
@@ -346,7 +368,11 @@ degrades under spread F.
 
 AUC over the testable hours, by direction. Columns: testable hours, share heard, then median, with
 TEC, history, history with TEC; then the number of edge hours and the same four scores over them.
-The year 2019 on 10 m has too few hours heard for its rows to carry weight.
+The intervals of every figure in these tables, and of the differences row by row, are in
+[results/pilot-ci.txt](results/pilot-ci.txt), the unedited output of the command that computes them.
+With the rule of section 5.5, 5 of the 36 rows are set aside over all testable hours (the four of
+2019 on 10 m with 113 hours or fewer, and Tokyo heard at Buenos Aires on 10 m in 2015) and 11 over
+the edge hours.
 
 **lu-paris, stations of the first end heard at the second**
 
@@ -407,25 +433,75 @@ The year 2019 on 10 m has too few hours heard for its rows to carry weight.
 
 | Year | Band | Testable | Heard | Median | TEC | History | Hist+TEC | Edge | Median | TEC | History | Hist+TEC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 2015 | 10m | 151 | 10.6 % | 0.778 | 0.788 | 0.664 | 0.669 | 91 | 0.557 | 0.698 | 0.636 | 0.653 |
+| 2015 | 10m | 151 | 10.6 % | 0.778 | 0.787 | 0.664 | 0.669 | 91 | 0.557 | 0.698 | 0.636 | 0.653 |
 | 2015 | 15m | 623 | 8.8 % | 0.596 | 0.591 | 0.527 | 0.538 | 161 | 0.603 | 0.499 | 0.800 | 0.798 |
 | 2019 | 10m | 24 | 0.0 % | – | – | – | – | 1 | – | – | – | – |
 | 2019 | 15m | 684 | 19.9 % | 0.686 | 0.714 | 0.721 | 0.734 | 255 | 0.623 | 0.647 | 0.620 | 0.638 |
 | 2024 | 10m | 308 | 45.1 % | 0.601 | 0.596 | 0.770 | 0.778 | 124 | 0.624 | 0.549 | 0.897 | 0.886 |
-| 2024 | 15m | 2,122 | 15.8 % | 0.563 | 0.597 | 0.580 | 0.603 | 257 | 0.708 | 0.657 | 0.733 | 0.728 |
+| 2024 | 15m | 2,122 | 15.8 % | 0.563 | 0.597 | 0.625 | 0.636 | 257 | 0.708 | 0.657 | 0.733 | 0.728 |
 
-Reading, leaving out the four rows of 2019 on 10 m with 113 testable hours or fewer:
+The width of the intervals of a single score is typically ±0.02 to ±0.05 where there are more than
+a thousand testable hours, and ±0.05 to ±0.10 below that. Most differences between predictors within
+one row are inside that width, so the rows are read through the differences computed resample by
+resample, and through their means.
 
-- **TEC against median.** The TEC-corrected MUF scores higher than the median in 24 of 32 rows over
-  all testable hours, by 0.05 at most. Over the edge hours it does so in 21 of 32 rows; the
-  differences there range from −0.12 to +0.14.
-- **MUF predictors in absolute terms.** They score between 0.49 and 0.86, and below 0.60 in five of
-  the six rows on 15 m in 2024, when the band is predicted open nearly always: the MUF says little
-  about whether a station is heard when it is not the limiting factor.
-- **History against both MUF predictors.** The history scores higher than both in 24 of 32 rows. Of
-  the eight it loses, four are in the direction towards the first end in 2015, three in 2019 and one
-  in 2024; the first two groups are those with the fewest comparable years.
-- **History with TEC against history.** Higher in 29 of 32 rows, by 0.02 or less in 26 of them.
+**Mean difference in AUC over the usable rows, with 95 % intervals.** An asterisk marks an interval
+that leaves zero out.
+
+All testable hours:
+
+| Years | Rows | TEC − median | History − median | History − TEC | Hist+TEC − history |
+|---|---|---|---|---|---|
+| 2015 | 11 | +0.008 [−0.014, +0.030] | +0.023 [−0.001, +0.049] | +0.014 [−0.016, +0.044] | +0.006 [−0.001, +0.013] |
+| 2019 | 8 | +0.024 [+0.010, +0.039] * | +0.007 [−0.034, +0.041] | −0.017 [−0.056, +0.015] | +0.017 [+0.010, +0.026] * |
+| 2024 | 12 | +0.014 [+0.003, +0.026] * | +0.108 [+0.090, +0.127] * | +0.094 [+0.072, +0.115] * | +0.005 [+0.002, +0.009] * |
+| All | 31 | +0.015 [+0.005, +0.024] * | +0.052 [+0.037, +0.067] * | +0.037 [+0.019, +0.053] * | +0.009 [+0.005, +0.012] * |
+
+Edge hours:
+
+| Years | Rows | TEC − median | History − median | History − TEC | Hist+TEC − history |
+|---|---|---|---|---|---|
+| 2015 | 8 | +0.034 [+0.003, +0.062] * | +0.046 [+0.007, +0.084] * | +0.012 [−0.026, +0.049] | +0.010 [+0.002, +0.018] * |
+| 2019 | 7 | +0.050 [+0.015, +0.077] * | +0.016 [−0.040, +0.064] | −0.034 [−0.079, +0.006] | +0.030 [+0.016, +0.043] * |
+| 2024 | 10 | −0.024 [−0.050, +0.007] | +0.148 [+0.120, +0.180] * | +0.171 [+0.135, +0.205] * | −0.001 [−0.006, +0.005] |
+| All | 25 | +0.015 [−0.002, +0.032] | +0.078 [+0.055, +0.099] * | +0.063 [+0.040, +0.083] * | +0.011 [+0.006, +0.016] * |
+
+**Rows in which a difference is clear**, out of the usable ones (positive / negative):
+
+| Difference | All hours, of 31 | Edge hours, of 25 |
+|---|---|---|
+| TEC − median | 9 / 0 | 2 / 2 |
+| History − median | 15 / 1 | 12 / 0 |
+| History − TEC | 12 / 3 | 9 / 2 |
+| Hist+TEC − history | 12 / 0 | 6 / 1 |
+
+With intervals of 95 %, one or two rows in each cell of this table would be expected to appear clear
+with no effect at all. No correction for the number of comparisons is applied; the counts are
+descriptive and the means above are the basis of what follows.
+
+Reading:
+
+- **TEC against median.** Over all testable hours the correction gains 0.015 on average, clear but
+  small, and no row shows a clear loss. Over the edge hours, where the correction should matter most,
+  the mean gain of the three years is not distinguishable from zero. It is clear in 2015 (+0.034) and
+  in 2019 (+0.050); in 2024 the mean is negative (−0.024) with an interval that includes zero, and
+  two rows show a clear loss of 0.12: Paris heard at Buenos Aires on 15 m and New York heard at
+  Buenos Aires on 10 m.
+- **MUF predictors in absolute terms.** They score between 0.49 and 0.86 over all hours, and below
+  0.60 in five of the six rows on 15 m in 2024, when the band is predicted open nearly always: the
+  MUF says little about whether a station is heard when it is not the limiting factor.
+- **History against the MUF predictors.** The advantage of the history is clear on average, and it
+  comes mostly from 2024: +0.094 over the TEC-corrected MUF over all hours and +0.171 over the edge
+  hours. In 2015 it is not distinguishable from zero against the TEC-corrected MUF, and in 2019 the
+  mean is negative with an interval that includes zero. The rows in which the history is clearly
+  worse are Buenos Aires heard at Paris and New York heard at Buenos Aires on 15 m in 2019, Paris
+  heard at Buenos Aires on 15 m in 2015, and, over the edge hours, Buenos Aires heard at New York on
+  10 m in 2019. For 2024 the history draws on the nearest years of a network at its largest; for
+  2015 and 2019 the comparable years are fewer and the network smaller. The results cannot tell
+  whether the difference between years comes from that or from the solar cycle.
+- **History with TEC against history.** A gain of about 0.01, clear on average and never clearly
+  negative over all hours. It is largest in 2019 (+0.017 over all hours, +0.030 over the edge hours)
+  and absent over the edge hours of 2024.
 
 ## 7. Conclusions of the pilot
 
@@ -433,19 +509,35 @@ Reading, leaving out the four rows of 2019 on 10 m with 113 testable hours or fe
    latitudes, and adds little at solar minimum.
 2. The control points of paths from central Argentina to Europe and North America fall at low
    latitudes, where the correction is weakest.
-3. Against spots, the correction gives a small and not uniform gain over the median.
+3. Against spots, the correction gives a gain over the median of 0.015 in AUC on average over all
+   testable hours, with a 95 % interval of 0.005 to 0.024. Over the hours in which the median cannot
+   decide, the gain is clear in 2015 and 2019 and absent in 2024, and over the three years it is not
+   distinguishable from zero.
 4. A predictor made of the spots of other years separates heard from not heard better than either MUF
-   predictor in most cases, and the TEC correction adds a little to it.
+   predictor on average. The advantage is large and clear in 2024 and not established in 2015 or
+   2019. The TEC correction adds about 0.01 to it.
 5. No comparison was made with nowcasts that assimilate ionosonde measurements, nor with any
    prediction program in its full form; the median used here is not such a program.
 
 ## 8. Limits
 
-### 8.1 No uncertainty estimates
+### 8.1 Uncertainty
 
-No confidence intervals or significance tests were computed. Hours within a day are strongly
-correlated, so the effective sample is much smaller than the counts of hours suggest. The counts of
-rows in section 6.3 are descriptive.
+The intervals of section 5.5 describe the variation from the sampling of days within a year, and
+only that.
+
+- Days are resampled as if independent. Disturbed periods last several days and recur with the solar
+  rotation; a resampling of longer blocks would give wider intervals. It has not been tried.
+- The years are fixed. Three years are not a sample of solar cycles, and the intervals say nothing
+  about what another year would show; the difference between 2024 and the other two years is the
+  largest effect in section 6.3 and rests on one year of each kind.
+- The history predictor is taken as given: the years it draws on are not resampled.
+- The definitions (circles, activity control, windows of the history, the 15 % of the edge) are
+  fixed, and the systematic limits of sections 8.3 and 8.4 are outside the intervals.
+- Many comparisons are reported without correction for their number.
+
+The comparisons with ionosondes of sections 6.1 and 6.2 have no intervals. The percentages of change
+in RMS error given there are descriptive.
 
 ### 8.2 Scope
 

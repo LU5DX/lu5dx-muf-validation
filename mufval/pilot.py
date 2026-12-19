@@ -281,42 +281,52 @@ def history_score(cases: dict, ig12: dict, target_years=None, stages=HIST_STAGES
     return scores
 
 
-def skill_with_history(name: str, years, spots_file: Path, ig12: dict, all_years, median_file: Path = median.TARGET,
-                       edge=(0.85, 1.15)):
-    """[(label of the direction, rows)]: for each direction of the path, rows by year and band over the
-    testable hours of `years`: how many, the share heard, and the separation (auc) of the median, of the
-    median with TEC, of the history of other years, and of the history and TEC together; then the same four
-    over the hours on the edge. Each direction has its own history: the stations, the receivers and the hours
-    of activity of one are not those of the other."""
+def scored_cases(name: str, years, spots_file: Path, ig12: dict, all_years, median_file: Path = median.TARGET) -> list:
+    """[(label of the direction, {(year, band): [(day, heard, median, tec, history, history with tec)]})]:
+    every testable hour of `years` with the number each predictor gives it, for each direction of a path.
+    Each direction has its own history: the stations, the receivers and the hours of activity of one are
+    not those of the other."""
     predicted = predict(name, years, median_file=median_file)
+    row_of = {day: i for i, day in enumerate(predicted["days"])}
     first, second = PATHS[name]
     one, two = activity(name, all_years, spots_file, directed=True)
-    return [(f"stations of {first[0]} heard at {second[0]}", _history_rows(one, predicted, years, ig12, edge)),
-            (f"stations of {second[0]} heard at {first[0]}", _history_rows(two, predicted, years, ig12, edge))]
+    result = []
+    for label, cases in ((f"stations of {first[0]} heard at {second[0]}", one),
+                         (f"stations of {second[0]} heard at {first[0]}", two)):
+        hist = history_score(cases, ig12, target_years=set(years))
+        grouped = {}
+        for key, (testable, heard) in cases.items():
+            day, hour, band = key
+            if not testable or day not in row_of or key not in hist or np.isnan(hist[key]):
+                continue
+            i = row_of[day]
+            margins = []
+            for kind in ("med", "tec"):
+                ways = np.array([predicted[geo.SHORT][kind][i, hour], predicted[geo.LONG][kind][i, hour]])
+                margins.append(np.nan if np.isnan(ways).all() else np.nanmax(ways) / BAND_MHZ[band])
+            if np.isnan(margins).any():
+                continue
+            med, tec = margins
+            both = hist[key] * float(np.clip(tec / med, 0.5, 2.0))    # the history, moved by what TEC says of the day
+            grouped.setdefault((day.year, band), []).append((day, heard, med, tec, hist[key], both))
+        result.append((label, grouped))
+    return result
 
 
-def _history_rows(cases: dict, predicted: dict, years, ig12: dict, edge) -> list:
-    row_of = {day: i for i, day in enumerate(predicted["days"])}
-    hist = history_score(cases, ig12, target_years=set(years))
-    grouped = {}
-    for key, (testable, heard) in cases.items():
-        day, hour, band = key
-        if not testable or day not in row_of or key not in hist:
-            continue
-        i = row_of[day]
-        margins = []
-        for kind in ("med", "tec"):
-            ways = np.array([predicted[geo.SHORT][kind][i, hour], predicted[geo.LONG][kind][i, hour]])
-            margins.append(np.nan if np.isnan(ways).all() else np.nanmax(ways) / BAND_MHZ[band])
-        if not np.isnan(margins).any() and not np.isnan(hist[key]):
-            grouped.setdefault((day.year, band), []).append((heard, margins[0], margins[1], hist[key]))
-    rows = []
-    for (year, band), some in sorted(grouped.items()):
-        heard = np.array([c[0] for c in some])
-        med, tec, past = (np.array([c[k] for c in some]) for k in (1, 2, 3))
-        both = past * np.clip(tec / med, 0.5, 2.0)      # the history, moved by what TEC says of the day
-        near = (med >= edge[0]) & (med <= edge[1])
-        rows.append([year, band, heard.size, float(heard.mean())]
-                    + [auc(score, heard) for score in (med, tec, past, both)]
-                    + [int(near.sum())] + [auc(score[near], heard[near]) for score in (med, tec, past, both)])
-    return rows
+def skill_with_history(name: str, years, spots_file: Path, ig12: dict, all_years, median_file: Path = median.TARGET,
+                       edge=(0.85, 1.15)):
+    """[(label of the direction, rows)]: rows by year and band over the testable hours of `years`: how many,
+    the share heard, and the separation (auc) of the median, of the median with TEC, of the history of other
+    years, and of the history and TEC together; then the same four over the hours on the edge."""
+    result = []
+    for label, grouped in scored_cases(name, years, spots_file, ig12, all_years, median_file):
+        rows = []
+        for (year, band), some in sorted(grouped.items()):
+            heard = np.array([c[1] for c in some])
+            scores = [np.array([c[k] for c in some]) for k in (2, 3, 4, 5)]
+            near = (scores[0] >= edge[0]) & (scores[0] <= edge[1])
+            rows.append([year, band, heard.size, float(heard.mean())]
+                        + [auc(score, heard) for score in scores]
+                        + [int(near.sum())] + [auc(score[near], heard[near]) for score in scores])
+        result.append((label, rows))
+    return result

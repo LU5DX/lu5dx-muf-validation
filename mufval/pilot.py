@@ -4,8 +4,9 @@ A path joins two circles on the map. What was heard is every spot between a stat
 skimmer in the other, in either direction, from the base table. The observable is the highest band with a
 spot in the hour.
 
-The MUF of the path is worked out by the classical control-point method (mufval.geo.control_points): at each
-control point MUF(3000) = foF2 x M(3000)F2, the MUF for a hop of 4000 km is 1.1 times that, and the MUF of the
+The MUF of the path is worked out at control points, in one of three ways (see predict): a simple one, with
+points 2000 km from each end and 1.1 foF2 M(3000)F2 at each; that of Recommendation ITU-R P.1240-2
+(mufval.itu), with points half a hop from each end; and the same at the middle of every hop. The MUF of the
 path is the lower of the control points. The short way and the long way are both worked out. Two predictors,
 which differ only in the foF2 put at the control points:
 
@@ -13,7 +14,7 @@ which differ only in the foF2 put at the control points:
     tec   that median times the square root of TEC over the median TEC of the 15 days before (mufval.tecgrid),
           after Gulyaeva et al. (2026), doi:10.1029/2025JA034160
 
-Gyrofrequency, the E layer and anything between the control points are not taken into account.
+Modes by the E layer and the extraordinary wave are not taken into account.
 """
 
 import datetime as dt
@@ -22,7 +23,7 @@ from pathlib import Path
 import duckdb
 import numpy as np
 
-from . import geo, median, paths, tecgrid
+from . import geo, itu, median, paths, tecgrid
 
 # name: (first end, second end); each end (label, lat, lon, radius in km)
 PATHS = {
@@ -63,8 +64,21 @@ def rolling_ratio(days: np.ndarray, series: np.ndarray, window: int = WINDOW, le
     return ratio
 
 
-def predict(name: str, years, tec_file: Path = tecgrid.TARGET, median_file: Path = median.TARGET) -> dict:
-    """{way: {"points", "hop", "length", "med": [day, hour], "tec": [day, hour]}, "days": dates} for a path."""
+MUF_METHODS = ("simple", "p1240", "p1240-all")
+
+
+def predict(name: str, years, tec_file: Path = tecgrid.TARGET, median_file: Path = median.TARGET,
+            muf: str = "simple", cap=None) -> dict:
+    """{way: {"points", "hop", "length", "med": [day, hour], "tec": [day, hour]}, "days": dates} for a path.
+
+    muf: how the MUF of the path is worked out.
+      simple     control points 2000 km from each end, 1.1 foF2 M(3000)F2 at each (mufval.geo.control_points)
+      p1240      Recommendation ITU-R P.1240-2: control points half a hop from each end, F2(dmax)MUF at each
+      p1240-all  the same MUF at the middle of every hop, not only the first and the last
+    cap: with p1240, a limit in km for the longest hop.
+    """
+    if muf not in MUF_METHODS:
+        raise SystemExit(f"unknown way of working out the MUF: {muf}")
     first, second = PATHS[name]
     a, b = first[1:3], second[1:3]
     tec = np.load(tec_file)
@@ -73,23 +87,70 @@ def predict(name: str, years, tec_file: Path = tecgrid.TARGET, median_file: Path
     days = np.array([d for d in tec_days if d.year in set(years)], dtype=object)
     row_of = {day: i for i, day in enumerate(tec_days)}
     rows = [row_of[d] for d in days]
-    result = {"days": days}
-    for way in (geo.SHORT, geo.LONG):
-        points, hop, length = geo.control_points(a, b, way)
-        by_point = {"med": [], "tec": []}
-        for lat, lon in points:
+    months = sorted({(d.year, d.month) for d in days})
+    picks = {key: np.array([d.year == key[0] and d.month == key[1] for d in days]) for key in months}
+    cache = {}
+
+    def at(lat, lon):
+        """(median foF2, M3000, foE or None, TEC over its median): each [day, hour] at a point."""
+        key = (round(lat, 3), round(lon, 3))
+        if key not in cache:
             ratio = rolling_ratio(tec["days"], geo.sample(tec["tec"], tec["lat"], tec["lon"], lat, lon))[rows]
             fo = np.empty((len(days), 24), dtype=np.float32)
             m3 = np.empty_like(fo)
-            for (year, month) in sorted({(d.year, d.month) for d in days}):
+            fe = np.empty_like(fo) if muf != "simple" else None
+            for (year, month), pick in picks.items():
                 fof2, m3000 = med.month(year, month)
-                pick = np.array([d.year == year and d.month == month for d in days])
                 fo[pick] = geo.sample(fof2, med.lat, med.lon, lat, lon)
                 m3[pick] = geo.sample(m3000, med.lat, med.lon, lat, lon)
-            by_point["med"].append(hop_muf(fo, m3, hop))
-            by_point["tec"].append(hop_muf(fo * np.sqrt(ratio), m3, hop))
-        result[way] = {"points": points, "hop": hop, "length": length,
-                       "med": np.min(by_point["med"], axis=0), "tec": np.min(by_point["tec"], axis=0)}
+                if fe is not None:
+                    fe[pick] = geo.sample(med.month_e(year, month), med.lat, med.lon, lat, lon)
+            cache[key] = (fo, m3, fe, ratio)
+        return cache[key]
+
+    result = {"days": days}
+    for way in (geo.SHORT, geo.LONG):
+        if muf == "simple":
+            points, hop, length = geo.control_points(a, b, way)
+            by_point = {"med": [], "tec": []}
+            for lat, lon in points:
+                fo, m3, _, ratio = at(lat, lon)
+                by_point["med"].append(hop_muf(fo, m3, hop))
+                by_point["tec"].append(hop_muf(fo * np.sqrt(ratio), m3, hop))
+            result[way] = {"points": points, "hop": hop, "length": length,
+                           "med": np.min(by_point["med"], axis=0), "tec": np.min(by_point["tec"], axis=0)}
+            continue
+        length, point = geo.along(a, b, way)
+        # the number of hops, from the longest hop of the median layer at the middle of the path; it is the same
+        # for both predictors, which then differ only in the foF2 put at the same points
+        fo, m3, fe, _ = at(*point(length / 2))
+        hops = np.maximum(np.ceil(length / itu.layer(fo, m3, fe, cap)[1]), 1).astype(int)
+        values = {"med": np.full(hops.shape, np.nan, dtype=np.float32), "tec": np.full(hops.shape, np.nan, dtype=np.float32)}
+        shares = {}
+        for n in np.unique(hops):
+            n = int(n)
+            where = hops == n
+            shares[n] = float(where.mean())
+            hop = length / n
+            if n == 1:
+                places = [length / 2]
+            elif muf == "p1240":
+                places = [hop / 2, length - hop / 2]
+            else:
+                places = [(k + 0.5) * hop for k in range(n)]
+            by_point = {"med": [], "tec": []}
+            for km in places:
+                fo, m3, fe, ratio = at(*point(km))
+                distance = hop if n == 1 else None
+                by_point["med"].append(itu.muf(fo, m3, fe, distance, cap))
+                by_point["tec"].append(itu.muf(fo * np.sqrt(ratio), m3, fe, distance, cap))
+            for kind in values:
+                values[kind][where] = np.min(by_point[kind], axis=0)[where]
+        usual = max(shares, key=shares.get)
+        hop = length / usual
+        places = [length / 2] if usual == 1 else [hop / 2, length - hop / 2]
+        result[way] = {"points": [point(km) for km in places], "hop": hop, "length": length, "hops": shares,
+                       "med": values["med"], "tec": values["tec"]}
     return result
 
 
@@ -281,19 +342,27 @@ def history_score(cases: dict, ig12: dict, target_years=None, stages=HIST_STAGES
     return scores
 
 
-def scored_cases(name: str, years, spots_file: Path, ig12: dict, all_years, median_file: Path = median.TARGET) -> list:
-    """[(label of the direction, {(year, band): [(day, heard, median, tec, history, history with tec)]})]:
-    every testable hour of `years` with the number each predictor gives it, for each direction of a path.
-    Each direction has its own history: the stations, the receivers and the hours of activity of one are
-    not those of the other."""
-    predicted = predict(name, years, median_file=median_file)
-    row_of = {day: i for i, day in enumerate(predicted["days"])}
+def observed(name: str, years, spots_file: Path, ig12: dict, all_years) -> list:
+    """[(label of the direction, cases, history)] of a path: what was testable and heard in every year, and
+    the number the history of other years gives each testable hour of `years`. Each direction has its own
+    history: the stations, the receivers and the hours of activity of one are not those of the other. None of
+    this depends on how the MUF is worked out."""
     first, second = PATHS[name]
     one, two = activity(name, all_years, spots_file, directed=True)
+    return [(label, cases, history_score(cases, ig12, target_years=set(years)))
+            for label, cases in ((f"stations of {first[0]} heard at {second[0]}", one),
+                                 (f"stations of {second[0]} heard at {first[0]}", two))]
+
+
+def scored_cases(name: str, years, spots_file: Path, ig12: dict, all_years, median_file: Path = median.TARGET,
+                 muf: str = "simple", cap=None, seen: list = None) -> list:
+    """[(label of the direction, {(year, band): [(day, heard, median, tec, history, history with tec, hour)]})]:
+    every testable hour of `years` with the number each predictor gives it, for each direction of a path.
+    seen: what observed() gave for this path, to save working it out again."""
+    predicted = predict(name, years, median_file=median_file, muf=muf, cap=cap)
+    row_of = {day: i for i, day in enumerate(predicted["days"])}
     result = []
-    for label, cases in ((f"stations of {first[0]} heard at {second[0]}", one),
-                         (f"stations of {second[0]} heard at {first[0]}", two)):
-        hist = history_score(cases, ig12, target_years=set(years))
+    for label, cases, hist in (seen if seen is not None else observed(name, years, spots_file, ig12, all_years)):
         grouped = {}
         for key, (testable, heard) in cases.items():
             day, hour, band = key
@@ -308,7 +377,7 @@ def scored_cases(name: str, years, spots_file: Path, ig12: dict, all_years, medi
                 continue
             med, tec = margins
             both = hist[key] * float(np.clip(tec / med, 0.5, 2.0))    # the history, moved by what TEC says of the day
-            grouped.setdefault((day.year, band), []).append((day, heard, med, tec, hist[key], both))
+            grouped.setdefault((day.year, band), []).append((day, heard, med, tec, hist[key], both, hour))
         result.append((label, grouped))
     return result
 

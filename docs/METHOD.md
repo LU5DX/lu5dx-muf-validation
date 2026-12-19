@@ -142,24 +142,71 @@ Maps are read at a point by bilinear interpolation.
 
 ## 4. Predicted MUF of a path
 
-A simplified control-point method:
+The MUF of a path is computed at control points, and the path MUF is the lowest of them. The long
+way round the globe is computed the same way, and a path is taken as open if either way is. Both
+ionospheric predictors use the same control points and differ only in the foF2 placed there. The band
+is represented by its lower edge, 21.0 and 28.0 MHz.
 
-- up to 4000 km, one control point at the middle of the path;
-- beyond, two control points 2000 km from each end, each for a hop of 4000 km, and the path MUF is
-  the lower of the two;
-- at a control point MUF(3000) = foF2 · M(3000)F2, and the MUF for a 4000 km hop is 1.1 times that;
-- the long way round the globe is computed the same way, and a path is taken as open if either way is.
+Five ways of placing the points and of going from foF2 to the MUF were computed. The detailed tables
+of section 6.3 use the first; section 6.4 compares the five.
 
-This is not the method of Recommendation ITU-R P.1240, which places the control points at half the
-maximum hop length dmax from each end, with dmax depending on foF2/foE and M(3000)F2, and includes a
-gyrofrequency term. For dmax = 4000 km and M(3000)F2 = 3, P.1240 gives a ratio of about 1.04 between
-the MUF at 4000 and at 3000 km, against the 1.1 used here. E and F1 modes, anything between the
-control points, transequatorial modes and absorption are not represented. All three paths of the
-pilot are longer than 4000 km, so the formula for shorter hops in the code is not exercised by any
-result below and has not been checked against a reference.
+**Simple.** Two control points 2000 km from each end; at each, the MUF is 1.1 · foF2 · M(3000)F2.
 
-Both ionospheric predictors use the same geometry and differ only in the foF2 placed at the control
-points. The band is represented by its lower edge, 21.0 and 28.0 MHz.
+**P.1240.** Recommendation ITU-R P.1240-2, Annex 1, section 3. With x = foF2/foE (not below 2),
+
+- B = M(3000)F2 − 0.124 + ([M(3000)F2]² − 4) · [0.0215 + 0.005 sin(7.854/x − 1.9635)]
+- dmax = 4780 + (12610 + 2140/x² − 49720/x⁴ + 688900/x⁶) · (1/B − 0.303) km
+- F2(D)MUF = [1 + (C_D/C_3000)(B − 1)] · foF2, with C_D the polynomial of the Recommendation in
+  Z = 1 − 2D/dmax and C_3000 its value at 3000 km.
+
+For a path longer than dmax the Recommendation takes F2(dmax)MUF at two control points, each at half
+the hop length d0 of the lowest-order mode from one end. Here the number of hops is the smallest
+whole number of hops no longer than dmax, with dmax from the median layer at the middle of the path,
+hour by hour; it is the same for both predictors. B and dmax are then evaluated at each control point
+with the foF2 of the predictor. At D = dmax the term of the Recommendation in the gyrofrequency is
+zero, so no magnetic field model is needed; what is computed is the basic MUF of the ordinary wave.
+foE is taken from PyIRI at the same index as foF2 (it depends on the solar flux rather than on IG12,
+and enters only through x).
+
+The expressions for B, dmax, C_D and x, as written above and in the code, were compared with the
+source of ITURHFProp, the program of ITU-R Study Group 3 for Recommendation P.533, whose equations
+(3) to (6) for the F2 basic MUF are these same ones (file `P533/Src/P533/MUFBasic.c`, revision
+8201759 of May 2025 of github.com/ITU-R-Study-Group-3/ITU-R-HF). They agree term by term. The way that
+program applies them differs from the reading of P.1240-2 made here in three respects:
+
+- it finds the number of hops by geometry, from a mirror reflection height of 1490/M(3000)F2 − 176 km
+  (500 km at most) at the middle of the path and a minimum elevation of 3°, with hops of 4000 km at
+  most; that gives hops of about 2900 to 4000 km for heights of 250 to 500 km;
+- it takes dmax at the middle of the path, limited to 4000 km, and uses it at both control points;
+- at each control point it evaluates the MUF for the hop length d0 rather than for dmax, and keeps
+  the term in the gyrofrequency, (fH/2)(1 − d0/dmax), which for these paths is of the order of
+  0.1 to 0.2 MHz.
+
+No numerical comparison with the output of that program was made.
+
+For M(3000)F2 between 3.8 and 2.6, dmax by this formula ranges from about 4200 to 6600 km. With median
+maps at IG12 = 100 the path to New York (8,524 km) is taken in two hops and that to Paris (11,051 km)
+in two or three. Hops of that length need take-off angles near the horizon. No limit on dmax was
+found in the text of P.1240-2 or of P.533-9, so two further variants were computed.
+
+**P.1240 with dmax limited to 4000 km, and to 3000 km.** The second corresponds to take-off angles
+of a few degrees, closer to what stations achieve; with it the formula reduces to B · foF2, the
+MUF(3000), and the paths take 3 hops to New York, 4 to Paris and 7 to Tokyo. Of the five, this
+is the closest to what ITURHFProp does: its hops for a minimum elevation of 3° are of similar length,
+and for hops of about 3000 km its MUF differs from B · foF2 only by the term in the gyrofrequency.
+
+**P.1240 at every hop.** The same F2(dmax)MUF at the middle of every hop, not only the first and the
+last, and the lowest of all. This tests the assumption of the control-point method that the middle of
+a long path does not limit it.
+
+Not represented in any of the five: E and F1 modes (none of the paths is shorter than 4000 km), the
+extraordinary wave, paths off the great circle, transequatorial modes, sporadic E, and absorption. The
+value computed is the basic MUF; the Recommendation gives ratios of 1.10 to 1.35 between the
+operational and the basic MUF of F2 modes, by season, time of day and power, which are not applied.
+
+The value given to a UTC hour is that of the median maps at the hour itself, while the spots of that
+hour cover the sixty minutes after it. Section 6.6 reports the same results with the maps taken at
+the middle of the hour.
 
 ## 5. Observation and scoring
 
@@ -369,7 +416,8 @@ degrades under spread F.
 AUC over the testable hours, by direction. Columns: testable hours, share heard, then median, with
 TEC, history, history with TEC; then the number of edge hours and the same four scores over them.
 The intervals of every figure in these tables, and of the differences row by row, are in
-[results/pilot-ci.txt](results/pilot-ci.txt), the unedited output of the command that computes them.
+[results/pilot-ci-simple.txt](results/pilot-ci-simple.txt), the unedited output of the command that
+computes them. The path MUF in this section is the simple one of section 4.
 With the rule of section 5.5, 5 of the 36 rows are set aside over all testable hours (the four of
 2019 on 10 m with 113 hours or fewer, and Tokyo heard at Buenos Aires on 10 m in 2015) and 11 over
 the edge hours.
@@ -503,6 +551,88 @@ Reading:
   negative over all hours. It is largest in 2019 (+0.017 over all hours, +0.030 over the edge hours)
   and absent over the edge hours of 2024.
 
+### 6.4 Sensitivity to the computation of the path MUF
+
+Mean AUC over the 31 usable rows, all testable hours, for the five computations of section 4. The
+rows and the hours are the same in all five; the history does not depend on the MUF and scores 0.668
+in all. The last column is the mean difference with its 95 % interval, as in section 6.3.
+
+| Path MUF | Median | With TEC | TEC − median |
+|---|---|---|---|
+| Simple | 0.617 | 0.631 | +0.015 [+0.005, +0.024] |
+| P.1240 | 0.613 | 0.623 | +0.011 [+0.001, +0.021] |
+| P.1240, dmax ≤ 4000 km | 0.612 | 0.630 | +0.018 [+0.009, +0.027] |
+| P.1240, dmax ≤ 3000 km | 0.610 | 0.628 | +0.019 [+0.009, +0.028] |
+| P.1240, every hop | 0.604 | 0.615 | +0.011 [+0.001, +0.021] |
+
+The full output of each is in [results/](results/).
+
+- The five computations give mean scores within 0.013 of each other for the median and within 0.016
+  with TEC. The formulation of the Recommendation does not separate heard from not heard better than
+  the simple one. No intervals were computed for the differences between computations, so their
+  order is not established.
+- The gain of the TEC correction over the median is clear with all five, between 0.011 and 0.019.
+  The other differences of section 6.3 keep their sign and size: the mean advantage of the history
+  over the TEC-corrected MUF is between +0.037 and +0.053.
+- Over the edge hours the computations cannot be compared directly: the edge is defined by the MUF
+  of each, so each selects different hours and a different number of usable rows (21 to 28). With
+  every one of them the TEC correction shows no clear gain over the edge hours of 2024 (mean
+  difference between −0.028 and +0.014).
+- Requiring every hop gives the lowest mean. On the path to Tokyo, the longest and the one where the
+  middle of the path was expected to matter, the median scores lower with every hop than with the
+  two end points in six of the nine usable rows, by up to 0.075 (Buenos Aires heard at Tokyo:
+  0.578 to 0.526 and 0.591 to 0.560 in 2015, 0.697 to 0.628 and 0.628 to 0.553 in 2024), and higher
+  in three (by 0.001, 0.005 and 0.037). These data give no support to adding the middle of the path, and are
+  consistent with the practice of the Recommendation. Tokyo is within about 1,600 km of the antipode
+  of Buenos Aires, where the great circle is poorly defined, so the test is not a clean one.
+
+A small share of the cells of the TEC table is zero or negative (0.002 % in 2015, 0.010 % in 2019,
+0.007 % in 2024; 0.023 % poleward of 50° in 2019). In those hours the TEC-corrected MUF of that way
+round has no value and the other way is used alone.
+
+### 6.5 Hours heard that the median MUF gave as closed
+
+For P.1240 with dmax ≤ 3000 km, [results/pilot-misses-p1240-3000.txt](results/pilot-misses-p1240-3000.txt)
+counts by UTC hour the hours heard in which the median MUF, by the better way, was below 0.85 of the
+band. They are not spread evenly over the opening. They concentrate in its first hours:
+
+| Direction, band, year | First hours of the opening | Later |
+|---|---|---|
+| Buenos Aires heard at New York, 10 m, 2024 | 10–11 UTC: 72 of 72 | 13 UTC: 36 of 146; 17–23 UTC: 0 of 1,477 |
+| Buenos Aires heard at New York, 15 m, 2024 | 10 UTC: 19 of 19 | 12–23 UTC: 0 of 1,215 |
+| Buenos Aires heard at Paris, 10 m, 2015 | 09–10 UTC: 30 of 33 | 12 UTC: 36 of 84; 17 UTC: 13 of 78 |
+| Tokyo heard at Buenos Aires, 10 m, 2024 | 20–21 UTC: 33 of 34 | 22–23 UTC: 0 of 60 |
+| New York heard at Buenos Aires, 15 m, 2019 | 11–12 UTC: 99 of 99 | 17 UTC: 34 of 164; 21 UTC: 0 of 167 |
+
+and, less markedly, in its last ones (Buenos Aires heard at New York on 10 m in 2024, 01–03 UTC: 19
+of 24). The band is heard earlier and later than the median basic MUF allows: the opening predicted
+is narrower than the one observed. The hours given as closed do not concentrate in the evening of
+the equatorial crossing, as they would if evening transequatorial modes were their main cause.
+
+One case is of level rather than of time: New York heard at Buenos Aires on 15 m in 2019, where 609
+of 1,710 hours heard were given as closed, through most of the day.
+
+Possible causes, none of them separated here: reception above the basic MUF, which is what the
+operational MUF describes and which weighs most where the prediction is near the band; the smoothing
+of the sunrise in monthly maps; and the half hour of section 6.6, which was tested and is not it.
+
+### 6.6 Median maps at the hour and at the middle of the hour
+
+Taking the maps 30 minutes after the hour changes the median foF2 by up to 14 % at sunrise (Buenos
+Aires, March 2024, 10 UTC: 6.4 to 7.3 MHz). The effect on the results is small:
+
+| | Maps at the hour | Maps at the middle of the hour |
+|---|---|---|
+| Mean AUC, median, simple MUF | 0.617 | 0.612 |
+| Mean AUC, with TEC, simple MUF | 0.631 | 0.630 |
+| Mean AUC, median, P.1240 with dmax ≤ 3000 km | 0.610 | 0.604 |
+| Mean AUC, with TEC, P.1240 with dmax ≤ 3000 km | 0.628 | 0.625 |
+| RMS error against ionosondes, 2015 / 2019 / 2024, MHz | 1.52 / 1.10 / 1.75 | 1.49 / 1.07 / 1.76 |
+| The same with the TEC correction | 1.42 / 1.12 / 1.64 | 1.39 / 1.10 / 1.65 |
+
+Neither the spots nor the ionosondes distinguish the two conventions. A shift in time moves both
+edges of the predicted opening the same way, and cannot widen it. The maps at the hour are kept.
+
 ## 7. Conclusions of the pilot
 
 1. With these data, the TEC correction improves foF2 at mid-latitudes and not consistently at low
@@ -510,13 +640,19 @@ Reading:
 2. The control points of paths from central Argentina to Europe and North America fall at low
    latitudes, where the correction is weakest.
 3. Against spots, the correction gives a gain over the median of 0.015 in AUC on average over all
-   testable hours, with a 95 % interval of 0.005 to 0.024. Over the hours in which the median cannot
+   testable hours, with a 95 % interval of 0.005 to 0.024; between 0.011 and 0.019, always clear,
+   across five computations of the path MUF. Over the hours in which the median cannot
    decide, the gain is clear in 2015 and 2019 and absent in 2024, and over the three years it is not
    distinguishable from zero.
 4. A predictor made of the spots of other years separates heard from not heard better than either MUF
    predictor on average. The advantage is large and clear in 2024 and not established in 2015 or
    2019. The TEC correction adds about 0.01 to it.
-5. No comparison was made with nowcasts that assimilate ionosonde measurements, nor with any
+5. Computing the path MUF by Recommendation ITU-R P.1240-2, with or without a limit on the hop
+   length, or at every hop, changes the mean score by 0.013 at most. What limits the MUF predictors
+   here is not the formula that takes foF2 to the MUF.
+6. The band is heard at the start and at the end of an opening in hours that the median basic MUF
+   gives as closed. The quantity observed is closer to an operational MUF than to the basic one.
+7. No comparison was made with nowcasts that assimilate ionosonde measurements, nor with any
    prediction program in its full form; the median used here is not such a program.
 
 ## 8. Limits
@@ -546,9 +682,13 @@ the ionosondes. Nothing is claimed for other paths, for the low bands or for oth
 
 ### 8.3 Model
 
-The simplifications of section 4; a band represented by its lower edge; a median constant within the
-month; the same index for foF2 and M(3000)F2; rapid TEC products standing in for what would be
-real-time ones in operation.
+What section 4 lists as not represented; a number of hops fixed by the median layer at the middle of
+the path; foE at the index of foF2; a band represented by its lower edge; a median constant within
+the month; the same index for foF2 and M(3000)F2; rapid TEC products standing in for what would be
+real-time ones in operation. The TEC correction changes foF2 and leaves M(3000)F2, and with it the
+height of the layer, at its monthly value. The first control point of the paths to Europe and North
+America falls near the southern crest of the equatorial anomaly, where the maps are smoothest
+relative to the gradients and where the correction does worst against ionosondes (section 6.2).
 
 ### 8.4 Observation
 
@@ -581,6 +721,8 @@ since 1998. *Journal of Geodesy*, 83, 263–275.
 
 ITU-R (2015). Recommendation P.1240-2: ITU-R methods of basic MUF, operational MUF and ray-path
 prediction.
+
+ITU-R (2007). Recommendation P.533-9: Method for the prediction of the performance of HF circuits.
 
 Reinisch, B. W., and Galkin, I. A. (2011). Global Ionospheric Radio Observatory (GIRO). *Earth,
 Planets and Space*, 63, 377–381. http://spase.info/SMWG/Observatory/GIRO

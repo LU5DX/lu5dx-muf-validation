@@ -20,6 +20,9 @@ stands, how to reproduce it, and what remains, in the order it would be taken up
 - Predictor from the spots of other years, scored on the same hours.
 - Confidence intervals for the scores of the paths and for the differences between predictors, by
   resampling whole days.
+- Path MUF by Recommendation ITU-R P.1240-2, with and without a limit on the hop length and at every
+  hop, compared with the simple computation; hours heard that the MUF gave as closed, by UTC hour;
+  the median maps at the hour against the middle of the hour.
 
 ## Reproducing it
 
@@ -38,7 +41,9 @@ saved as `out/ig_rz.dat`.
 | 6 | `sonde-fetch` | `out/giro/<station>/<month>.txt` |
 | 7 | `sonde-check`, `sonde-daily` | tables of sections 6.1 and 6.2 |
 | 8 | `pilot-history` | scores of section 6.3 |
-| 9 | `pilot-ci` | the same scores with intervals, and the differences; `docs/results/pilot-ci.txt` |
+| 9 | `pilot-ci --muf simple p1240 p1240@4000 p1240@3000 p1240-all --save docs/results` | the same scores with intervals, and the differences, for each computation of the path MUF (sections 6.3 and 6.4) |
+| 10 | `pilot-misses --muf p1240 --dmax-cap 3000` | `docs/results/pilot-misses-p1240-3000.txt` (section 6.5) |
+| 11 | `median --offset 0.5 --out out/median-half.npz`, then `pilot-ci --median out/median-half.npz` and `sonde-daily --offset 0.5` | section 6.6; `docs/results/half-hour/` |
 
 `pilot` and `pilot-skill` are earlier forms of step 8: the first counts hours heard that the
 prediction explains, which rewards upward bias; the second pools the two directions of a path. They
@@ -56,11 +61,17 @@ Done for the paths with a resampling of whole days. What remains:
 - More years of each phase of the cycle. The largest effect found, the advantage of the history in
   2024 and its absence in 2015 and 2019, cannot be attributed with one year of each kind.
 
-### 2. The path MUF as in Recommendation ITU-R P.1240
+### 2. The path MUF
 
-Control points at half the maximum hop length from each end, with dmax, the factor B and the
-gyrofrequency term, and the E-layer modes. It needs foE and the gyrofrequency at the control points.
-The comparison between predictors should be repeated with it, since all of them share the geometry.
+Done as far as the F2 layer over long paths goes (METHOD.md, sections 4 and 6.4). What remains:
+
+- Intervals for the differences between computations of the path MUF; the resamples are already the
+  same across them.
+- A computation that follows ITURHFProp exactly (hops by geometry with a minimum elevation, dmax at
+  the middle of the path, the MUF for the hop length with the gyrofrequency term), checked
+  numerically against the output of that program on a few cases.
+- A long path that is not near the antipode, to repeat the test of the hops in the middle.
+- E modes and the gyrofrequency term, when paths shorter than dmax are added.
 
 ### 3. The median
 
@@ -85,6 +96,12 @@ The comparison between predictors should be repeated with it, since all of them 
 - Beacons placed from published lists of beacons instead of the address of their keeper.
 
 ### 6. Activity control
+
+The band is heard at both ends of an opening in hours given as closed (METHOD.md, section 6.5). To be
+examined: the ratios of operational to basic MUF of Recommendation ITU-R P.1240-2 as a predictor in
+their own right; the signal-to-noise ratio of the spots of those hours against that of mid-opening,
+which would tell reception above the MUF from an error of the maps; and the same count with the
+TEC-corrected MUF.
 
 A testable hour without a spot is ambiguous (METHOD.md, section 5.2). Options to narrow it: beacons
 as transmitters of known schedule and place; counting an end as active only when it was heard beyond

@@ -101,7 +101,8 @@ def analyse(groups: list, resamples: int = 2000, seed: int = 1, edge=(0.85, 1.15
             some = [row for row in usable if scope == "all years" or row["year"] == scope]
             if not some:
                 continue
-            entry = {"subset": subset, "scope": scope, "rows": len(some), "diff": []}
+            entry = {"subset": subset, "scope": scope, "rows": len(some), "diff": [],
+                     "auc": [float(np.mean([row["_points"][k] for row in some])) for k in range(len(SCORES))]}
             for _, a, b in DIFFERENCES:
                 point = float(np.mean([row["_points"][a] - row["_points"][b] for row in some]))
                 # rows of different years are resampled independently; of the same year, with the same days

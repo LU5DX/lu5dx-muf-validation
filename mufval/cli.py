@@ -9,12 +9,14 @@
     python -m mufval.cli pilot-skill the same with the hours in which both ends were on the air: hits and false alarms
     python -m mufval.cli pilot-history the same against a predictor made of what was heard in other years
     python -m mufval.cli pilot-ci    the same scores with intervals from resampling whole days
+    python -m mufval.cli pilot-misses by UTC hour, the hours heard that the median MUF gave as closed
     python -m mufval.cli sonde-fetch download foF2 measured by ionosondes, by station and month (out/giro/)
     python -m mufval.cli sonde-check the monthly median of the maps against the one measured by the ionosondes
     python -m mufval.cli sonde-daily day by day at the ionosondes: the median and the median with TEC against foF2
 """
 
 import argparse
+import sys
 import time
 from pathlib import Path
 
@@ -129,9 +131,11 @@ def cmd_median(args):
         print(f"\r{done}/{total} months, {time.perf_counter() - started:.0f} s   ", end="", flush=True)
 
     target = Path(args.out) if args.out else median.TARGET
-    done = median.build(indices, args.years, grid["lat"], grid["lon"], target=target, report=report, floor=args.ig_floor)
+    done = median.build(indices, args.years, grid["lat"], grid["lon"], target=target, report=report, floor=args.ig_floor,
+                        offset=args.offset)
     print(f"\r{target}: {len(done['months'])} months, {target.stat().st_size / 1e6:,.0f} MB, "
-          f"{time.perf_counter() - started:.0f} s" + ("" if args.ig_floor is None else f"; IG12 not below {args.ig_floor:g}"))
+          f"{time.perf_counter() - started:.0f} s" + ("" if args.ig_floor is None else f"; IG12 not below {args.ig_floor:g}")
+          + f"; maps taken {args.offset * 60:.0f} minutes after the hour")
     print(f"  indices of {indices}, month by month (the maps are taken at IG12):")
     for year in sorted(args.years):
         some = [(g, r) for (y, _), g, r in zip(done["months"], done["ig12"], done["rz12"]) if y == year]
@@ -206,23 +210,28 @@ def cmd_pilot_history(args):
                       f"   {n_edge:11,d}  {e1:6.3f} {e2:6.3f}  {e3:7.3f}  {e4:8.3f}")
 
 
+def _muf_choice(text: str):
+    """("p1240", 4000.0) from "p1240@4000"; ("simple", None) from "simple"."""
+    from . import pilot
+
+    name, _, cap = text.partition("@")
+    if name not in pilot.MUF_METHODS or (cap and name == "simple"):
+        raise SystemExit(f"--muf takes {', '.join(pilot.MUF_METHODS)}, and p1240@4000 for a longest hop limited to 4000 km")
+    return name, (float(cap) if cap else None)
+
+
 def cmd_pilot_ci(args):
     import duckdb
 
     from . import boot, pilot, solar
 
+    choices = [(text, *_muf_choice(text)) for text in args.muf]
     ig12 = {key: value[0] for key, value in solar.read_ig_rz(paths.OUT / solar.IG_RZ).items()}
     all_years = [row[0] for row in duckdb.sql(f"SELECT DISTINCT year(day) FROM '{SPOTS}' ORDER BY 1").fetchall()]
-    groups = []
+    seen = {}
     for name in args.paths:
-        for label, grouped in pilot.scored_cases(name, args.years, SPOTS, ig12, all_years, Path(args.median)):
-            for (year, band), cases in sorted(grouped.items()):
-                groups.append((f"{name}: {label}", year, band, cases))
-        print(f"{name}: scored", flush=True)
-    done = boot.analyse(groups, resamples=args.resamples, seed=args.seed)
-    level = "95 %"
-    print(f"\nseparation (AUC) with {level} intervals from {args.resamples:,d} resamples of whole days (seed {args.seed})")
-    print("a row marked - has fewer than 20 hours heard or not heard and is left out of the pooled figures")
+        seen[name] = pilot.observed(name, args.years, SPOTS, ig12, all_years)
+        print(f"{name}: read", file=sys.stderr, flush=True)
 
     def cell(value):
         point, low, high = value
@@ -233,33 +242,87 @@ def cmd_pilot_ci(args):
         mark = "*" if low == low and (low > 0 or high < 0) else " "
         return f"{point:+6.3f} [{low:+6.3f}, {high:+6.3f}]{mark}" if point == point else "      -                  "
 
-    for subset, title in (("all", "all the testable hours"), ("edge", "hours on the edge (median MUF within 15 % of the band)")):
-        print(f"\n== {title}")
-        last = None
-        for row in done["rows"]:
-            if row["subset"] != subset:
-                continue
-            if row["label"] != last:
-                last = row["label"]
-                print(f"\n  {last}")
-                print("    year band   hours  heard    " + "   ".join(f"{name:^22s}" for name in boot.SCORES))
-            print(f"  {' ' if row['usable'] else '-'} {row['year']} {row['band']:4s} {row['hours']:6,d} {row['heard']:6,d}    "
-                  + "   ".join(cell(v) for v in row["auc"]))
-        print(f"\n  differences, {title}; * when the interval leaves zero out")
-        last = None
-        for row in done["rows"]:
-            if row["subset"] != subset:
-                continue
-            if row["label"] != last:
-                last = row["label"]
-                print(f"\n  {last}")
-                print("    year band    " + "   ".join(f"{name:^25s}" for name, _, _ in boot.DIFFERENCES))
-            print(f"  {' ' if row['usable'] else '-'} {row['year']} {row['band']:4s}   " + "   ".join(signed(v) for v in row["diff"]))
-        print(f"\n  mean difference over the usable rows, {title}")
-        print("    scope      rows    " + "   ".join(f"{name:^25s}" for name, _, _ in boot.DIFFERENCES))
-        for entry in done["pooled"]:
-            if entry["subset"] == subset:
-                print(f"    {str(entry['scope']):9s} {entry['rows']:5d}    " + "   ".join(signed(v) for v in entry["diff"]))
+    for text, muf, cap in choices:
+        groups = []
+        for name in args.paths:
+            for label, grouped in pilot.scored_cases(name, args.years, SPOTS, ig12, all_years, Path(args.median),
+                                                     muf=muf, cap=cap, seen=seen[name]):
+                for (year, band), cases in sorted(grouped.items()):
+                    groups.append((f"{name}: {label}", year, band, cases))
+        done = boot.analyse(groups, resamples=args.resamples, seed=args.seed)
+        lines = [f"MUF of the path: {muf}" + (f", longest hop limited to {cap:,.0f} km" if cap else ""),
+                 f"separation (AUC) with 95 % intervals from {args.resamples:,d} resamples of whole days (seed {args.seed})",
+                 "a row marked - has fewer than 20 hours heard or not heard and is left out of the pooled figures"]
+        for subset, title in (("all", "all the testable hours"), ("edge", "hours on the edge (median MUF within 15 % of the band)")):
+            lines += ["", f"== {title}"]
+            last = None
+            for row in done["rows"]:
+                if row["subset"] != subset:
+                    continue
+                if row["label"] != last:
+                    last = row["label"]
+                    lines += ["", f"  {last}", "    year band   hours  heard    " + "   ".join(f"{name:^22s}" for name in boot.SCORES)]
+                lines.append(f"  {' ' if row['usable'] else '-'} {row['year']} {row['band']:4s} {row['hours']:6,d} {row['heard']:6,d}    "
+                             + "   ".join(cell(v) for v in row["auc"]))
+            lines += ["", f"  differences, {title}; * when the interval leaves zero out"]
+            last = None
+            for row in done["rows"]:
+                if row["subset"] != subset:
+                    continue
+                if row["label"] != last:
+                    last = row["label"]
+                    lines += ["", f"  {last}", "    year band    " + "   ".join(f"{name:^25s}" for name, _, _ in boot.DIFFERENCES)]
+                lines.append(f"  {' ' if row['usable'] else '-'} {row['year']} {row['band']:4s}   " + "   ".join(signed(v) for v in row["diff"]))
+            lines += ["", f"  mean difference over the usable rows, {title}",
+                      "    scope      rows    " + "   ".join(f"{name:^25s}" for name, _, _ in boot.DIFFERENCES)]
+            for entry in done["pooled"]:
+                if entry["subset"] == subset:
+                    lines.append(f"    {str(entry['scope']):9s} {entry['rows']:5d}    " + "   ".join(signed(v) for v in entry["diff"]))
+            lines += ["", f"  mean separation over the usable rows, {title}",
+                      "    scope      rows    " + "   ".join(f"{name:^9s}" for name in boot.SCORES)]
+            for entry in done["pooled"]:
+                if entry["subset"] == subset:
+                    lines.append(f"    {str(entry['scope']):9s} {entry['rows']:5d}    " + "   ".join(f"{v:9.3f}" for v in entry["auc"]))
+        body = "\n".join(line.rstrip() for line in lines) + "\n"
+        if args.save:
+            target = Path(args.save) / f"pilot-ci-{text.replace('@', '-')}.txt"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(body)
+            print(f"{text}: written to {target}", file=sys.stderr, flush=True)
+            print(f"\n{text}")
+            print("\n".join(body.splitlines()[-22:]))
+        else:
+            print(body)
+
+
+def cmd_pilot_misses(args):
+    import duckdb
+
+    from . import geo, pilot, solar
+
+    ig12 = {key: value[0] for key, value in solar.read_ig_rz(paths.OUT / solar.IG_RZ).items()}
+    all_years = [row[0] for row in duckdb.sql(f"SELECT DISTINCT year(day) FROM '{SPOTS}' ORDER BY 1").fetchall()]
+    print(f"MUF of the path: {args.muf}; closed: the median MUF, the better of the two ways, below {args.below:.2f} of the band")
+    print("by UTC hour: hours heard that were given as closed / hours heard")
+    for name in args.paths:
+        predicted = pilot.predict(name, args.years, median_file=Path(args.median), muf=args.muf, cap=args.dmax_cap)
+        print(f"\n{name}")
+        for way in (geo.SHORT, geo.LONG):
+            points = ", ".join(f"{lat:+.1f} {lon:+.1f}" for lat, lon in predicted[way]["points"])
+            hops = ", ".join(f"{n} hops {share:.0%}" for n, share in sorted(predicted[way].get("hops", {}).items()))
+            print(f"  {way:5s} way {predicted[way]['length']:6,.0f} km; usual control points {points}; {hops}")
+        for label, grouped in pilot.scored_cases(name, args.years, SPOTS, ig12, all_years, Path(args.median),
+                                                 muf=args.muf, cap=args.dmax_cap):
+            print(f"\n  {label}")
+            print("    year band  " + " ".join(f"{hour:>7d}" for hour in range(24)) + "     total")
+            for (year, band), cases in sorted(grouped.items()):
+                heard, closed = [0] * 24, [0] * 24
+                for case in cases:
+                    if case[1]:
+                        heard[case[6]] += 1
+                        closed[case[6]] += case[2] < args.below
+                cells = " ".join(f"{c:>3d}/{h:<3d}" if h else "   .   " for c, h in zip(closed, heard))
+                print(f"    {year} {band:4s} {cells}   {sum(closed):,d}/{sum(heard):,d}")
 
 
 def cmd_sonde_fetch(args):
@@ -291,6 +354,9 @@ def cmd_sonde_check(args):
 
     from . import giro, median, solar
 
+    from . import median as _median
+    _median.OFFSET = args.offset
+    print(f"maps taken {args.offset * 60:.0f} minutes after the hour")
     indices = solar.read_ig_rz(paths.OUT / solar.IG_RZ)
     blocks = (("night", (22, 23, 0, 1, 2, 3, 4)), ("morning", (5, 6, 7, 8, 9)), ("midday", (10, 11, 12, 13, 14)),
               ("evening", (15, 16, 17, 18, 19, 20, 21)))
@@ -328,6 +394,9 @@ def cmd_sonde_daily(args):
 
     from . import solar, sondes, tecgrid
 
+    from . import median as _median
+    _median.OFFSET = args.offset
+    print(f"maps taken {args.offset * 60:.0f} minutes after the hour")
     indices = solar.read_ig_rz(paths.OUT / solar.IG_RZ)
     tec = dict(np.load(tecgrid.TARGET))
     cache, rows = {}, []
@@ -384,6 +453,7 @@ def main(argv=None):
     md.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
     md.add_argument("--ig-floor", type=float, help="take an IG12 below this value as this value (a test)")
     md.add_argument("--out", help="write to this file and leave out/median.npz as it is")
+    md.add_argument("--offset", type=float, default=0.0, help="hours after the hour at which the maps are taken; 0.5 for the middle of the hour")
     md.set_defaults(run=cmd_median)
     pl = sub.add_parser("pilot", help="what was heard on the paths of the pilot against each predictor")
     pl.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
@@ -404,9 +474,20 @@ def main(argv=None):
     pc.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
     pc.add_argument("--paths", nargs="+", default=["lu-paris", "lu-newyork", "lu-tokyo"])
     pc.add_argument("--median", default=str(paths.OUT / "median.npz"), help="the table of the monthly median to use")
+    pc.add_argument("--muf", nargs="+", default=["simple"],
+                    help="how the MUF of the path is worked out: simple, p1240, p1240-all, or p1240@4000 for a longest hop limited to 4000 km; several can be given")
+    pc.add_argument("--save", default=None, help="a folder: write the output of each --muf to pilot-ci-<muf>.txt there and print only the end")
     pc.add_argument("--resamples", type=int, default=2000)
     pc.add_argument("--seed", type=int, default=1)
     pc.set_defaults(run=cmd_pilot_ci)
+    pm = sub.add_parser("pilot-misses", help="by UTC hour, the hours heard that the median MUF gave as closed")
+    pm.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
+    pm.add_argument("--paths", nargs="+", default=["lu-paris", "lu-newyork", "lu-tokyo"])
+    pm.add_argument("--median", default=str(paths.OUT / "median.npz"))
+    pm.add_argument("--muf", choices=["simple", "p1240", "p1240-all"], default="p1240")
+    pm.add_argument("--dmax-cap", type=float, default=None)
+    pm.add_argument("--below", type=float, default=0.85, help="closed: MUF over the band below this")
+    pm.set_defaults(run=cmd_pilot_misses)
     from . import giro as _giro
     for name, run, text in (("sonde-fetch", cmd_sonde_fetch, "download foF2 measured by ionosondes (GIRO)"),
                             ("sonde-check", cmd_sonde_check, "the median of the maps against the one measured"),
@@ -417,6 +498,8 @@ def main(argv=None):
         sd.add_argument("--months", type=int, nargs="+", default=[3, 9])
         if name == "sonde-fetch":
             sd.add_argument("--pause", type=float, default=3.0, help="seconds to wait after each request")
+        else:
+            sd.add_argument("--offset", type=float, default=0.0, help="hours after the hour at which the maps are taken; 0.5 for the middle of the hour")
         sd.set_defaults(run=run)
     args = cl.parse_args(argv)
     args.run(args)

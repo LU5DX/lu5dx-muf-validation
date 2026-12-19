@@ -63,3 +63,12 @@ def sample(cube: np.ndarray, lat_axis: np.ndarray, lon_axis: np.ndarray, lat: fl
     wi, wj = fi - i0, fj - j0
     return ((1 - wi) * (1 - wj) * cube[..., i0, j0] + (1 - wi) * wj * cube[..., i0, j0 + 1]
             + wi * (1 - wj) * cube[..., i0 + 1, j0] + wi * wj * cube[..., i0 + 1, j0 + 1])
+
+
+def along(a, b, way: str = SHORT):
+    """(length in km, function of a distance in km from a that gives the point there) for the path from a to b."""
+    short = distance(*a, *b)
+    out = bearing(*a, *b)
+    if way == SHORT:
+        return short, lambda km: destination(*a, out, km)
+    return AROUND - short, lambda km: destination(*a, out + 180, km)

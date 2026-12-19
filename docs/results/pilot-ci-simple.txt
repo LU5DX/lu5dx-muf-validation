@@ -1,7 +1,4 @@
-lu-paris: scored
-lu-newyork: scored
-lu-tokyo: scored
-
+MUF of the path: simple
 separation (AUC) with 95 % intervals from 2,000 resamples of whole days (seed 1)
 a row marked - has fewer than 20 hours heard or not heard and is left out of the pooled figures
 
@@ -124,6 +121,13 @@ a row marked - has fewer than 20 hours heard or not heard and is left out of the
     2024         12    +0.014 [+0.003, +0.026]*   +0.108 [+0.090, +0.127]*   +0.094 [+0.072, +0.115]*   +0.005 [+0.002, +0.009]*
     all years    31    +0.015 [+0.005, +0.024]*   +0.052 [+0.037, +0.067]*   +0.037 [+0.019, +0.053]*   +0.009 [+0.005, +0.012]*
 
+  mean separation over the usable rows, all the testable hours
+    scope      rows     median        TEC       history    hist+TEC
+    2015         11        0.600       0.609       0.623       0.629
+    2019          8        0.662       0.686       0.669       0.686
+    2024         12        0.602       0.616       0.709       0.715
+    all years    31        0.617       0.631       0.668       0.677
+
 == hours on the edge (median MUF within 15 % of the band)
 
   lu-paris: stations of Buenos Aires heard at Paris
@@ -242,3 +246,10 @@ a row marked - has fewer than 20 hours heard or not heard and is left out of the
     2019          7    +0.050 [+0.015, +0.077]*   +0.016 [-0.040, +0.064]    -0.034 [-0.079, +0.006]    +0.030 [+0.016, +0.043]*
     2024         10    -0.024 [-0.050, +0.007]    +0.148 [+0.120, +0.180]*   +0.171 [+0.135, +0.205]*   -0.001 [-0.006, +0.005]
     all years    25    +0.015 [-0.002, +0.032]    +0.078 [+0.055, +0.099]*   +0.063 [+0.040, +0.083]*   +0.011 [+0.006, +0.016]*
+
+  mean separation over the usable rows, hours on the edge (median MUF within 15 % of the band)
+    scope      rows     median        TEC       history    hist+TEC
+    2015          8        0.575       0.609       0.621       0.630
+    2019          7        0.600       0.650       0.616       0.646
+    2024         10        0.579       0.555       0.727       0.726
+    all years    25        0.584       0.599       0.662       0.673

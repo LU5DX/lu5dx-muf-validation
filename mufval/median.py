@@ -1,7 +1,7 @@
 """The monthly median ionosphere: foF2 and M(3000)F2 from the CCIR maps, on the grid of the TEC maps.
 
-The maps are those of the International Reference Ionosphere as PyIRI computes them (Forsythe et al., 2023,
-https://github.com/victoriyaforsythe/PyIRI): two values in each cell, for a solar activity index IG12 of 0 and
+The maps are those of the International Reference Ionosphere as PyIRI computes them (Forsythe et al., 2024,
+https://doi.org/10.1029/2023SW003739): two values in each cell, for a solar activity index IG12 of 0 and
 of 100, between which the value of the month is taken in a straight line (and beyond them, down to the negative
 values IG12 has at a deep minimum and up to a cap). IG12 is read from the indices file of IRI (mufval.solar).
 The factor M(3000)F2 is taken at the same index, as PyIRI does. The median is the same for every day of a month.

@@ -1,0 +1,497 @@
+# Method and results of the pilot
+
+This document describes what was done, with which data, and what came out, in enough detail to be
+reproduced or challenged. It reports a pilot: three paths, two bands, three years for the ionospheric
+predictors. Nothing here has uncertainty estimates yet (section 8.1); differences of a few hundredths
+in the scores should not be read as established.
+
+## 1. Questions
+
+1. Does the correction of the monthly median foF2 by total electron content (TEC) proposed by
+   Gulyaeva et al. (2026) bring the predicted foF2 closer to the foF2 measured by ionosondes, in the
+   South American and Atlantic sector?
+2. Does that correction improve the prediction of whether an HF path out of central Argentina is
+   actually open on 21 and 28 MHz, judged against the spots of the Reverse Beacon Network (RBN)?
+3. How does a predictor built only from the RBN spots of other years compare with both?
+
+## 2. Data
+
+| Data | Source | Use |
+|---|---|---|
+| Spots, February 2009 to December 2026 | Reverse Beacon Network raw data archive, reversebeacon.net/raw_data | what was heard |
+| Global TEC maps | UPC-IonSAT, product UQRG, cabrera.upc.edu/upc_ionex_GPSonly-RINEXv3 | TEC correction |
+| Monthly median foF2 and M(3000)F2 | CCIR maps as computed by PyIRI 0.1.7 (Forsythe et al., 2024) | median ionosphere |
+| IG12 and Rz12 | IRI indices file `ig_rz.dat`, irimodel.org/indices (file dated 19 August 2025) | solar level |
+| foF2 measured | GIRO Digital Ionogram Database, service `fastchar/getbest` (Reinisch and Galkin, 2011) | validation of foF2 |
+| Positions of stations | HamQTH.com, HamDB.org, QRZ.com, a file of Japanese licences, callsign rules | geometry |
+
+### 2.1 Spots
+
+The RBN archive holds one record per spot: receiver (skimmer), station heard, frequency, signal-to-noise
+ratio, time and mode. The copy used here runs from 21 February 2009 to 7 December 2026 and holds
+2,380,810,850 spots on all bands. Only spots between 21000 and 21450 kHz ("15 m") and between 28000
+and 29700 kHz ("10 m") are used: 332,034,216, or 13.9 % of the archive. Every count of spots in this
+document refers to these two bands.
+
+### 2.2 Positions
+
+A spot is usable only if both ends have a known place.
+
+Skimmers: four-character Maidenhead locator from a list of 1,242 receivers. Several receivers of one
+station count as one skimmer.
+
+Stations heard: one row per callsign, from the best source available, in this order:
+
+1. a locator returned by a callbook (HamQTH, HamDB or QRZ; for QRZ only when the position is not
+   flagged as the centre of the country);
+2. a region (state, province, prefecture) derived from a licence file or from the structure of the
+   callsign.
+
+154,884 callsigns have a place: 32,041 with a locator (14,893 HamQTH, 12,474 HamDB, 4,674 QRZ) and
+122,843 with a region only. Data provided by HamQTH.com, HamDB.org and QRZ.com. The callbook answers
+and the code that queries them are not part of this repository.
+
+Known weaknesses: a callbook gives the address of the licensee, not the place of operation; beacons
+are looked up under the callsign of their keeper; a region assigned from the structure of a callsign
+does not verify that the callsign exists, so miscopied callsigns can enter at that level. Stations
+placed by region account for 3.4 % of the spots.
+
+### 2.3 Base table
+
+One row for each day, UTC hour, band, mode, locator of the station and locator of the skimmer, with
+the number of spots, of distinct stations and skimmers, and the best signal-to-noise ratio.
+
+| | Spots | Share |
+|---|---|---|
+| Read | 332,034,216 | 100 % |
+| Kept (both ends placed) | 291,331,874 | 87.7 % |
+| of which station placed by region only | 11,196,356 | 3.4 % |
+| Left out, station without a place | 35,225,669 | 10.6 % |
+| Left out, skimmer without a place | 5,476,673 | 1.6 % |
+
+The table has 108,157,383 rows. Coverage is uneven by year, from 64 % (2009, 132,051 spots) to 94 %
+(2024); the callbook queries were prioritised with the spots of 2015, 2019 and 2024.
+
+### 2.4 TEC maps
+
+UQRG maps of UPC-IonSAT (Hernández-Pajares et al., 2009; Roma-Dollase et al., 2018): one IONEX file
+per day with a map every 15 minutes on a grid of 2.5° of latitude by 5° of longitude. These are rapid
+post-processed products, not real-time ones. 1,141 daily files were used: 2015, 2019 and 2024, plus
+the 15 days before each year. The four maps of each UTC hour are averaged. No cell is missing.
+
+Check of the reading and of the reference median against Table 2 of Gulyaeva et al. (2026), global
+mean TEC on 11 May 2024, unweighted mean over the grid, maps of the hour itself:
+
+| | 00 UT, this study | 00 UT, paper | 12 UT, this study | 12 UT, paper |
+|---|---|---|---|---|
+| Median of the 15 days before (TECU) | 27.0 | 27.0 | 29.9 | 30.1 |
+| That day (TECU) | 32.5 | 32.5 | 21.9 | 21.9 |
+| Change | +20.4 % | +20.4 % | −26.6 % | −27.2 % |
+
+### 2.5 Median ionosphere
+
+foF2 and M(3000)F2 from the CCIR maps through PyIRI, which returns each at IG12 = 0 and IG12 = 100.
+The value of a month is taken linearly between the two at the IG12 of that month read from the IRI
+indices file, extrapolated below 0 and capped at 150. Differences from IRI itself: the same index is
+used for M(3000)F2 (IRI uses Rz12), and the median is constant within a month (IRI interpolates
+between months).
+
+IG12 over the three years: 90.1 to 44.4 during 2015, −10.1 to −13.3 during 2019, 113.5 to 129.0
+during 2024.
+
+### 2.6 Ionosondes
+
+foF2 from GIRO for twelve stations, March and September of 2015, 2019 and 2024; 44 of the 72
+station-months have data. Values scaled automatically with a confidence score below 70 are discarded;
+manually scaled values are kept. One value per hour and day is the median of the soundings of that
+hour.
+
+| Code | Station | Lat | Lon |
+|---|---|---|---|
+| EB040 | Roquetes | +40.8 | +0.5 |
+| EA036 | El Arenosillo | +37.1 | −6.7 |
+| PRJ18 | Ramey | +18.5 | −67.1 |
+| BVJ03 | Boa Vista | +2.8 | −60.7 |
+| FZA0M | Fortaleza | −3.9 | −38.4 |
+| AS00Q | Ascension Island | −7.9 | −14.4 |
+| JI91J | Jicamarca | −12.0 | −76.8 |
+| CGK21 | Campo Grande | −20.5 | −55.0 |
+| CAJ2M | Cachoeira Paulista | −22.7 | −45.0 |
+| SMK29 | Santa Maria | −29.7 | −53.7 |
+| HE13N | Hermanus | −34.4 | +19.2 |
+| PSJ5J | Port Stanley | −51.6 | −57.9 |
+
+Tucumán (codes TUJ2O and TNJ2O) has no data in the database for the months examined.
+
+The data is released under CC BY-NC-SA 4.0 with the Rules of the Road of the Lowell GIRO Data Center.
+It is not redistributed here; only figures derived from it are reported. The providers of the
+individual stations have not yet been contacted, which the Rules ask for before use in a publication.
+
+## 3. Predictors of foF2
+
+At a point, for a day and a UTC hour:
+
+- **median**: the monthly median of section 2.5, foF2m.
+- **with TEC**: foF2 = foF2m · sqrt(TEC / TECem), where TEC is the hourly map value of the day and
+  TECem the median, hour by hour, of the 15 days before (at least 10 of them present). This is
+  equation 1 of Gulyaeva et al. (2026), NmF2 / NmF2m = TEC / TECem, with NmF2 proportional to foF2².
+  It assumes the equivalent slab thickness of the day equals its median. Only foF2 is corrected;
+  M(3000)F2 keeps its median, since the authors report that their correction does not improve hmF2.
+
+Maps are read at a point by bilinear interpolation.
+
+## 4. Predicted MUF of a path
+
+A simplified control-point method:
+
+- up to 4000 km, one control point at the middle of the path;
+- beyond, two control points 2000 km from each end, each for a hop of 4000 km, and the path MUF is
+  the lower of the two;
+- at a control point MUF(3000) = foF2 · M(3000)F2, and the MUF for a 4000 km hop is 1.1 times that;
+- the long way round the globe is computed the same way, and a path is taken as open if either way is.
+
+This is not the method of Recommendation ITU-R P.1240, which places the control points at half the
+maximum hop length dmax from each end, with dmax depending on foF2/foE and M(3000)F2, and includes a
+gyrofrequency term. For dmax = 4000 km and M(3000)F2 = 3, P.1240 gives a ratio of about 1.04 between
+the MUF at 4000 and at 3000 km, against the 1.1 used here. E and F1 modes, anything between the
+control points, transequatorial modes and absorption are not represented. All three paths of the
+pilot are longer than 4000 km, so the formula for shorter hops in the code is not exercised by any
+result below and has not been checked against a reference.
+
+Both ionospheric predictors use the same geometry and differ only in the foF2 placed at the control
+points. The band is represented by its lower edge, 21.0 and 28.0 MHz.
+
+## 5. Observation and scoring
+
+### 5.1 Paths
+
+Each end is a circle; a spot belongs to a path when the station is in one circle and the skimmer in
+the other. Positions are the centres of four-character locators.
+
+| Path | First end | Second end | Short way |
+|---|---|---|---|
+| lu-paris | 34.6° S 58.4° W, 500 km | 48.9° N 2.3° E, 300 km | 11,051 km |
+| lu-newyork | same | 40.7° N 74.0° W, 300 km | 8,524 km |
+| lu-tokyo | same | 35.7° N 139.7° E, 300 km | 18,367 km |
+
+Control points (latitude, longitude):
+
+| Path | Short way | Long way |
+|---|---|---|
+| lu-paris | (−19.5, −47.4), (+35.3, −13.7) | (−48.3, −74.1), (+58.9, +28.1) |
+| lu-newyork | (−17.0, −62.3), (+23.1, −69.6) | (−52.1, −52.4), (+58.0, −81.6) |
+| lu-tokyo | (−29.9, −79.0), (+33.4, +161.4) | (−35.6, −36.4), (+34.0, +117.8) |
+
+The radii were chosen, not measured. The first circle includes skimmers in Uruguay.
+
+### 5.2 Activity control
+
+Silence means nothing unless somebody was on the air. For a direction of a path (stations of one end
+heard at the other), an hour and band is **testable** when a station of the transmitting circle was
+heard by some skimmer anywhere, and a skimmer of the receiving circle heard some station anywhere. It
+is **heard** when there is a spot between the two circles in that direction.
+
+The two directions are scored separately. The geometry is the same, but the stations, the receivers
+and the hours of activity are not, and skimmers near the first end exist only in part of the period.
+
+This control is necessary and not sufficient. A testable hour without a spot can be a closed band, a
+station beaming elsewhere, a signal below the decoding threshold or one masked by stronger signals.
+It inflates the apparent false alarms of every predictor alike, so only differences between
+predictors are interpreted.
+
+### 5.3 Score
+
+Each predictor gives every testable hour a number. The score is the area under the ROC curve (AUC):
+the probability that an hour heard has a higher number than one not heard, ties counting half
+(Mann-Whitney statistic). 0.5 is chance, 1 perfect separation. It needs no threshold, so a predictor
+gains nothing by being biased upwards.
+
+For the MUF predictors the number is the predicted MUF, the better of the two ways, over the band
+frequency.
+
+An earlier analysis counted, among the hours heard, those with a predicted MUF at or above the band.
+It was abandoned because it rewards any upward bias. A test confirmed it: stopping IG12 from going
+below zero in 2019 raised that count by 5 to 17 points, while the ionosondes show the unmodified
+index to be the better one (section 6.1).
+
+The **edge** hours are those in which the median places the MUF within 15 % of the band. There the
+median cannot decide, and any gain must come from information about the day.
+
+### 5.4 Predictor from history
+
+For a testable hour of year Y, the share heard among the testable hours of all other years, same
+direction and band, that have the same UTC hour, a day of the year within 30 days, and an IG12 within
+25 units. With fewer than 8 such hours the windows are widened to (45 days, 40 units, ±1 hour) and
+then (60 days, 60 units, ±1 hour); failing that, the share heard over all other years on that band.
+Year Y is never used. The windows were fixed beforehand and not tuned on the results.
+
+A combined number is also scored: the history multiplied by the ratio of the TEC-corrected to the
+median MUF, limited to the range 0.5 to 2.
+
+This predictor estimates the probability of being heard, which mixes propagation with habits of
+activity, contest calendars and the growth of the network. It is not a model of the ionosphere.
+
+## 6. Results
+
+### 6.1 Median of the maps against the median measured
+
+Ratio of the monthly median foF2 of the maps to that measured, by local solar time (night 22 to 04,
+morning 05 to 09, midday 10 to 14, evening 15 to 21). A: IG12 as read. B: IG12 not allowed below 0.
+The 2019 months, when IG12 was between −10 and −13:
+
+| Station | Month | Night A / B | Morning A / B | Midday A / B | Evening A / B |
+|---|---|---|---|---|---|
+| Roquetes | 2019-03 | 0.91 / 1.01 | 0.88 / 0.95 | 0.99 / 1.10 | 0.97 / 1.06 |
+| Roquetes | 2019-09 | 0.96 / 1.05 | 0.86 / 0.94 | 0.96 / 1.04 | 1.06 / 1.11 |
+| Ramey | 2019-03 | 1.09 / 1.29 | 1.00 / 1.09 | 1.23 / 1.29 | 1.06 / 1.15 |
+| Ramey | 2019-09 | 1.19 / 1.29 | 1.02 / 1.09 | 1.30 / 1.36 | 1.24 / 1.33 |
+| Boa Vista | 2019-03 | 1.02 / 1.14 | 0.92 / 0.99 | 0.95 / 1.00 | 0.97 / 1.02 |
+| Boa Vista | 2019-09 | 1.16 / 1.31 | 0.99 / 1.05 | 0.89 / 0.93 | 1.04 / 1.10 |
+| Fortaleza | 2019-03 | 1.00 / 1.08 | 1.01 / 1.07 | 1.07 / 1.12 | 1.19 / 1.22 |
+| Fortaleza | 2019-09 | 1.35 / 1.52 | 1.07 / 1.14 | 1.13 / 1.16 | 1.25 / 1.30 |
+| Jicamarca | 2019-03 | 1.07 / 1.13 | 1.00 / 1.08 | 1.00 / 1.05 | 1.18 / 1.20 |
+| Jicamarca | 2019-09 | 1.12 / 1.16 | 1.01 / 1.07 | 1.03 / 1.08 | 1.20 / 1.22 |
+| Ascension Island | 2019-09 | 0.99 / 1.14 | 0.99 / 1.06 | 0.92 / 0.97 | 0.90 / 1.00 |
+| Cachoeira Paulista | 2019-03 | 1.04 / 1.29 | 1.03 / 1.12 | 0.98 / 1.04 | 1.06 / 1.13 |
+| Santa Maria | 2019-09 | 0.99 / 1.22 | 0.83 / 0.91 | 0.98 / 1.03 | 1.04 / 1.13 |
+| Hermanus | 2019-03 | 0.85 / 0.89 | 0.95 / 1.02 | 1.02 / 1.10 | 1.00 / 1.09 |
+| Hermanus | 2019-09 | 0.87 / 0.91 | 0.96 / 1.00 | 1.08 / 1.15 | 1.07 / 1.14 |
+
+With the index as read, the maps agree with the measurements at midday in most stations, as expected
+of an index built from noon values. They run low at night and in the morning at mid-latitudes
+(Roquetes, Hermanus, Santa Maria in the morning) and high in the evening at low latitudes. Variant B
+overestimates almost everywhere and was discarded. In 2015 and 2024 the ratios stay mostly within
+±15 %, with a few night values well above (1.71 at Cachoeira Paulista in September 2015, 1.51 at
+Fortaleza in March 2024) that may reflect the autoscaling under spread F more than the maps.
+
+### 6.2 foF2 day by day
+
+Root mean square of predicted minus measured foF2, in MHz, over all hours and days of the month with
+a measurement. **map**: median of the maps. **own**: median of the station's own measurements of that
+month, hour by hour, which carries no bias of the maps and, being computed from the month it is
+judged on, is a demanding reference. **+TEC**: with the correction of section 3. **r**: correlation
+between measured foF2 over its own monthly median and the correction factor.
+
+| Station | Lat | Month | Hours | map | map+TEC | own | own+TEC | r |
+|---|---|---|---|---|---|---|---|---|
+| Roquetes | +40.8 | 2015-03 | 743 | 1.04 | 0.76 | 0.91 | 0.68 | 0.77 |
+| Roquetes | +40.8 | 2015-09 | 715 | 1.01 | 0.75 | 0.92 | 0.57 | 0.80 |
+| Roquetes | +40.8 | 2019-03 | 744 | 0.48 | 0.43 | 0.40 | 0.34 | 0.55 |
+| Roquetes | +40.8 | 2019-09 | 711 | 0.61 | 0.50 | 0.50 | 0.41 | 0.57 |
+| Roquetes | +40.8 | 2024-03 | 743 | 1.08 | 0.91 | 0.96 | 0.66 | 0.77 |
+| Roquetes | +40.8 | 2024-09 | 719 | 1.32 | 1.14 | 1.17 | 1.07 | 0.70 |
+| El Arenosillo | +37.1 | 2015-03 | 702 | 1.07 | 0.84 | 0.89 | 0.72 | 0.76 |
+| El Arenosillo | +37.1 | 2024-03 | 741 | 1.17 | 0.98 | 1.03 | 0.73 | 0.78 |
+| El Arenosillo | +37.1 | 2024-09 | 719 | 1.28 | 1.19 | 1.16 | 1.16 | 0.66 |
+| Ramey | +18.5 | 2015-03 | 652 | 1.30 | 1.52 | 0.81 | 0.94 | 0.30 |
+| Ramey | +18.5 | 2015-09 | 658 | 1.48 | 1.18 | 1.24 | 0.82 | 0.74 |
+| Ramey | +18.5 | 2019-03 | 738 | 1.14 | 1.13 | 0.80 | 0.62 | 0.50 |
+| Ramey | +18.5 | 2019-09 | 694 | 1.47 | 1.50 | 0.96 | 0.80 | 0.41 |
+| Boa Vista | +2.8 | 2015-03 | 486 | 2.48 | 2.24 | 1.75 | 1.68 | 0.57 |
+| Boa Vista | +2.8 | 2015-09 | 661 | 1.67 | 1.47 | 1.47 | 1.23 | 0.64 |
+| Boa Vista | +2.8 | 2019-03 | 704 | 1.03 | 1.06 | 0.91 | 1.02 | 0.33 |
+| Boa Vista | +2.8 | 2019-09 | 661 | 1.21 | 1.09 | 1.05 | 0.99 | 0.59 |
+| Fortaleza | −3.9 | 2015-03 | 680 | 2.84 | 2.66 | 2.15 | 1.97 | 0.41 |
+| Fortaleza | −3.9 | 2015-09 | 667 | 1.51 | 1.61 | 1.25 | 1.21 | 0.51 |
+| Fortaleza | −3.9 | 2019-03 | 711 | 1.44 | 1.50 | 0.82 | 0.91 | 0.17 |
+| Fortaleza | −3.9 | 2019-09 | 622 | 1.56 | 1.88 | 0.95 | 0.91 | 0.53 |
+| Fortaleza | −3.9 | 2024-03 | 558 | 2.73 | 2.86 | 1.53 | 1.33 | 0.58 |
+| Ascension Island | −7.9 | 2019-09 | 634 | 1.27 | 1.12 | 0.96 | 1.13 | 0.28 |
+| Ascension Island | −7.9 | 2024-03 | 714 | 2.24 | 2.01 | 1.49 | 1.17 | 0.54 |
+| Ascension Island | −7.9 | 2024-09 | 695 | 2.04 | 1.75 | 1.38 | 1.16 | 0.58 |
+| Jicamarca | −12.0 | 2015-03 | 663 | 1.28 | 1.21 | 0.86 | 0.84 | 0.36 |
+| Jicamarca | −12.0 | 2015-09 | 698 | 0.94 | 0.88 | 0.80 | 0.75 | 0.55 |
+| Jicamarca | −12.0 | 2019-03 | 669 | 1.16 | 1.13 | 0.95 | 0.91 | 0.34 |
+| Jicamarca | −12.0 | 2019-09 | 570 | 1.21 | 1.51 | 1.09 | 1.20 | 0.15 |
+| Campo Grande | −20.5 | 2015-03 | 296 | 1.94 | 1.61 | 1.57 | 1.49 | 0.55 |
+| Cachoeira Paulista | −22.7 | 2015-03 | 430 | 1.57 | 1.22 | 1.33 | 1.01 | 0.62 |
+| Cachoeira Paulista | −22.7 | 2015-09 | 709 | 1.90 | 2.14 | 1.27 | 0.96 | 0.78 |
+| Cachoeira Paulista | −22.7 | 2019-03 | 707 | 1.04 | 0.92 | 0.80 | 0.69 | 0.35 |
+| Cachoeira Paulista | −22.7 | 2024-03 | 744 | 1.91 | 1.79 | 1.25 | 1.00 | 0.56 |
+| Cachoeira Paulista | −22.7 | 2024-09 | 399 | 1.59 | 1.77 | 1.15 | 1.18 | 0.65 |
+| Santa Maria | −29.7 | 2019-09 | 603 | 0.98 | 0.90 | 0.85 | 0.82 | 0.57 |
+| Hermanus | −34.4 | 2015-03 | 597 | 1.10 | 0.87 | 0.99 | 0.55 | 0.76 |
+| Hermanus | −34.4 | 2015-09 | 718 | 0.84 | 0.90 | 0.72 | 0.55 | 0.68 |
+| Hermanus | −34.4 | 2019-03 | 735 | 0.56 | 0.55 | 0.44 | 0.40 | 0.35 |
+| Hermanus | −34.4 | 2019-09 | 718 | 0.69 | 0.70 | 0.46 | 0.42 | 0.42 |
+| Hermanus | −34.4 | 2024-09 | 136 | 1.13 | 0.93 | 1.01 | 0.93 | 0.53 |
+| Port Stanley | −51.6 | 2015-03 | 635 | 1.19 | 0.91 | 1.13 | 0.85 | 0.64 |
+| Port Stanley | −51.6 | 2015-09 | 397 | 0.94 | 1.21 | 0.77 | 0.74 | 0.68 |
+
+All hours together, errors weighted by the number of hours:
+
+| Year | Hours | map | map+TEC | Change | own | own+TEC | Change |
+|---|---|---|---|---|---|---|---|
+| 2015 | 11,107 | 1.52 | 1.42 | −6 % | 1.19 | 1.02 | −14 % |
+| 2019 | 10,221 | 1.10 | 1.12 | +2 % | 0.82 | 0.80 | −2 % |
+| 2024 | 6,168 | 1.75 | 1.64 | −6 % | 1.24 | 1.05 | −15 % |
+
+Reading:
+
+- At mid-latitudes (Roquetes, El Arenosillo, Hermanus, Port Stanley) the correction reduces the error
+  against the station's own median in every month but one, by up to 44 %, with r between 0.35 and 0.80.
+- At low and equatorial latitudes (Ramey, Boa Vista, Fortaleza, Ascension Island, Jicamarca) the
+  result is mixed, from −34 % to +17 %, and r falls as low as 0.15.
+- In 2019 the gain is small everywhere.
+- The errors after correction, 0.34 to 2.86 MHz, are of the order of those reported by Gulyaeva et al.
+  (2026), 0.4 to 2.0 MHz.
+
+Two candidate explanations, neither tested here: the assumption of an unchanged slab thickness is
+least tenable under the equatorial anomaly, as the authors themselves note; and at solar minimum the
+TEC is small enough for the error of the maps to be comparable with the day-to-day change sought.
+Part of the poor result at the equator may also come from the measurements, since automatic scaling
+degrades under spread F.
+
+### 6.3 Paths against spots
+
+AUC over the testable hours, by direction. Columns: testable hours, share heard, then median, with
+TEC, history, history with TEC; then the number of edge hours and the same four scores over them.
+The year 2019 on 10 m has too few hours heard for its rows to carry weight.
+
+**lu-paris, stations of the first end heard at the second**
+
+| Year | Band | Testable | Heard | Median | TEC | History | Hist+TEC | Edge | Median | TEC | History | Hist+TEC |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2015 | 10m | 1,755 | 44.7 % | 0.583 | 0.616 | 0.686 | 0.703 | 1,056 | 0.600 | 0.653 | 0.673 | 0.697 |
+| 2015 | 15m | 1,647 | 22.6 % | 0.582 | 0.579 | 0.628 | 0.630 | 273 | 0.597 | 0.652 | 0.503 | 0.507 |
+| 2019 | 10m | 57 | 10.5 % | 0.498 | 0.474 | 0.461 | 0.435 | 24 | 0.602 | 0.432 | 0.648 | 0.614 |
+| 2019 | 15m | 460 | 30.0 % | 0.613 | 0.649 | 0.539 | 0.556 | 264 | 0.580 | 0.640 | 0.461 | 0.486 |
+| 2024 | 10m | 3,009 | 23.3 % | 0.633 | 0.633 | 0.650 | 0.658 | 1,069 | 0.586 | 0.569 | 0.620 | 0.627 |
+| 2024 | 15m | 3,379 | 5.9 % | 0.555 | 0.581 | 0.674 | 0.678 | 387 | 0.609 | 0.508 | 0.662 | 0.650 |
+
+**lu-paris, stations of the second end heard at the first**
+
+| Year | Band | Testable | Heard | Median | TEC | History | Hist+TEC | Edge | Median | TEC | History | Hist+TEC |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2015 | 10m | 335 | 17.9 % | 0.584 | 0.606 | 0.520 | 0.541 | 226 | 0.556 | 0.596 | 0.496 | 0.517 |
+| 2015 | 15m | 802 | 15.0 % | 0.592 | 0.609 | 0.495 | 0.509 | 123 | 0.548 | 0.534 | 0.530 | 0.539 |
+| 2019 | 10m | 113 | 1.8 % | 0.664 | 0.631 | 0.423 | 0.430 | 29 | 0.946 | 0.857 | 0.768 | 0.750 |
+| 2019 | 15m | 652 | 18.3 % | 0.709 | 0.736 | 0.751 | 0.758 | 417 | 0.645 | 0.685 | 0.742 | 0.747 |
+| 2024 | 10m | 425 | 21.9 % | 0.596 | 0.590 | 0.675 | 0.677 | 122 | 0.319 | 0.339 | 0.686 | 0.678 |
+| 2024 | 15m | 1,635 | 19.9 % | 0.494 | 0.515 | 0.696 | 0.698 | 270 | 0.665 | 0.546 | 0.843 | 0.842 |
+
+**lu-newyork, stations of the first end heard at the second**
+
+| Year | Band | Testable | Heard | Median | TEC | History | Hist+TEC | Edge | Median | TEC | History | Hist+TEC |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2015 | 10m | 3,150 | 47.9 % | 0.707 | 0.693 | 0.733 | 0.728 | 1,949 | 0.629 | 0.611 | 0.681 | 0.676 |
+| 2015 | 15m | 2,577 | 47.2 % | 0.616 | 0.609 | 0.658 | 0.656 | 352 | 0.508 | 0.546 | 0.534 | 0.564 |
+| 2019 | 10m | 137 | 31.4 % | 0.718 | 0.737 | 0.675 | 0.727 | 79 | 0.668 | 0.709 | 0.527 | 0.620 |
+| 2019 | 15m | 721 | 49.5 % | 0.535 | 0.550 | 0.562 | 0.577 | 314 | 0.490 | 0.533 | 0.564 | 0.590 |
+| 2024 | 10m | 5,206 | 46.1 % | 0.700 | 0.702 | 0.748 | 0.753 | 1,962 | 0.576 | 0.577 | 0.701 | 0.707 |
+| 2024 | 15m | 4,710 | 35.4 % | 0.538 | 0.557 | 0.739 | 0.743 | 342 | 0.539 | 0.596 | 0.625 | 0.638 |
+
+**lu-newyork, stations of the second end heard at the first**
+
+| Year | Band | Testable | Heard | Median | TEC | History | Hist+TEC | Edge | Median | TEC | History | Hist+TEC |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2015 | 10m | 515 | 15.3 % | 0.568 | 0.559 | 0.654 | 0.647 | 372 | 0.534 | 0.522 | 0.625 | 0.616 |
+| 2015 | 15m | 1,234 | 12.5 % | 0.560 | 0.562 | 0.587 | 0.590 | 103 | 0.579 | 0.641 | 0.646 | 0.667 |
+| 2019 | 10m | 132 | 29.5 % | 0.555 | 0.572 | 0.585 | 0.594 | 60 | 0.492 | 0.542 | 0.459 | 0.480 |
+| 2019 | 15m | 2,220 | 77.0 % | 0.661 | 0.674 | 0.638 | 0.651 | 973 | 0.487 | 0.531 | 0.560 | 0.584 |
+| 2024 | 10m | 681 | 27.6 % | 0.655 | 0.684 | 0.724 | 0.731 | 189 | 0.647 | 0.525 | 0.757 | 0.742 |
+| 2024 | 15m | 2,404 | 27.2 % | 0.546 | 0.566 | 0.702 | 0.704 | 227 | 0.533 | 0.577 | 0.605 | 0.610 |
+
+**lu-tokyo, stations of the first end heard at the second**
+
+| Year | Band | Testable | Heard | Median | TEC | History | Hist+TEC | Edge | Median | TEC | History | Hist+TEC |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2015 | 10m | 896 | 24.9 % | 0.604 | 0.650 | 0.717 | 0.725 | 431 | 0.595 | 0.665 | 0.763 | 0.771 |
+| 2015 | 15m | 1,704 | 14.6 % | 0.610 | 0.620 | 0.645 | 0.647 | 632 | 0.582 | 0.625 | 0.693 | 0.696 |
+| 2019 | 10m | 21 | 19.0 % | 0.846 | 0.956 | 0.963 | 0.985 | 7 | 0.833 | 0.917 | 0.917 | 1.000 |
+| 2019 | 15m | 159 | 28.3 % | 0.821 | 0.861 | 0.882 | 0.895 | 67 | 0.708 | 0.803 | 0.836 | 0.857 |
+| 2024 | 10m | 2,910 | 13.4 % | 0.709 | 0.718 | 0.822 | 0.826 | 1,578 | 0.591 | 0.616 | 0.799 | 0.801 |
+| 2024 | 15m | 4,424 | 6.7 % | 0.629 | 0.651 | 0.687 | 0.692 | 595 | 0.628 | 0.602 | 0.633 | 0.642 |
+
+**lu-tokyo, stations of the second end heard at the first**
+
+| Year | Band | Testable | Heard | Median | TEC | History | Hist+TEC | Edge | Median | TEC | History | Hist+TEC |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 2015 | 10m | 151 | 10.6 % | 0.778 | 0.788 | 0.664 | 0.669 | 91 | 0.557 | 0.698 | 0.636 | 0.653 |
+| 2015 | 15m | 623 | 8.8 % | 0.596 | 0.591 | 0.527 | 0.538 | 161 | 0.603 | 0.499 | 0.800 | 0.798 |
+| 2019 | 10m | 24 | 0.0 % | – | – | – | – | 1 | – | – | – | – |
+| 2019 | 15m | 684 | 19.9 % | 0.686 | 0.714 | 0.721 | 0.734 | 255 | 0.623 | 0.647 | 0.620 | 0.638 |
+| 2024 | 10m | 308 | 45.1 % | 0.601 | 0.596 | 0.770 | 0.778 | 124 | 0.624 | 0.549 | 0.897 | 0.886 |
+| 2024 | 15m | 2,122 | 15.8 % | 0.563 | 0.597 | 0.580 | 0.603 | 257 | 0.708 | 0.657 | 0.733 | 0.728 |
+
+Reading, leaving out the four rows of 2019 on 10 m with 113 testable hours or fewer:
+
+- **TEC against median.** The TEC-corrected MUF scores higher than the median in 24 of 32 rows over
+  all testable hours, by 0.05 at most. Over the edge hours it does so in 21 of 32 rows; the
+  differences there range from −0.12 to +0.14.
+- **MUF predictors in absolute terms.** They score between 0.49 and 0.86, and below 0.60 in five of
+  the six rows on 15 m in 2024, when the band is predicted open nearly always: the MUF says little
+  about whether a station is heard when it is not the limiting factor.
+- **History against both MUF predictors.** The history scores higher than both in 24 of 32 rows. Of
+  the eight it loses, four are in the direction towards the first end in 2015, three in 2019 and one
+  in 2024; the first two groups are those with the fewest comparable years.
+- **History with TEC against history.** Higher in 29 of 32 rows, by 0.02 or less in 26 of them.
+
+## 7. Conclusions of the pilot
+
+1. With these data, the TEC correction improves foF2 at mid-latitudes and not consistently at low
+   latitudes, and adds little at solar minimum.
+2. The control points of paths from central Argentina to Europe and North America fall at low
+   latitudes, where the correction is weakest.
+3. Against spots, the correction gives a small and not uniform gain over the median.
+4. A predictor made of the spots of other years separates heard from not heard better than either MUF
+   predictor in most cases, and the TEC correction adds a little to it.
+5. No comparison was made with nowcasts that assimilate ionosonde measurements, nor with any
+   prediction program in its full form; the median used here is not such a program.
+
+## 8. Limits
+
+### 8.1 No uncertainty estimates
+
+No confidence intervals or significance tests were computed. Hours within a day are strongly
+correlated, so the effective sample is much smaller than the counts of hours suggest. The counts of
+rows in section 6.3 are descriptive.
+
+### 8.2 Scope
+
+Three paths from one region, two bands, three years for the ionospheric predictors, two months for
+the ionosondes. Nothing is claimed for other paths, for the low bands or for other seasons.
+
+### 8.3 Model
+
+The simplifications of section 4; a band represented by its lower edge; a median constant within the
+month; the same index for foF2 and M(3000)F2; rapid TEC products standing in for what would be
+real-time ones in operation.
+
+### 8.4 Observation
+
+The limits of the activity control (section 5.2) and of the positions (section 2.2); the network
+changed greatly over the period; 12.3 % of the spots are left out for lack of a position, unevenly by
+year; all modes are pooled although their decoding thresholds differ.
+
+### 8.5 History predictor
+
+It inherits every habit and bias of the network and would not transfer to a place or a time without
+comparable activity. Its windows are untuned. It is scored on the same three years as the others, but
+draws on eighteen.
+
+## References
+
+Bilitza, D., et al. (2022). The International Reference Ionosphere model: a review and description of
+an ionospheric benchmark. *Reviews of Geophysics*, 60, e2022RG000792.
+
+Forsythe, V. V., Bilitza, D., Burrell, A. G., Dymond, K. F., Fritz, B. A., and McDonald, S. E. (2024).
+PyIRI: whole-globe approach to the International Reference Ionosphere modeling implemented in Python.
+*Space Weather*, 22. https://doi.org/10.1029/2023SW003739
+
+Gulyaeva, T., Arikan, F., Hernández-Pajares, M., Stanislawska, I., and Padokhin, A. (2026). A
+computationally efficient method for deriving instantaneous F2 layer peak parameters from
+climatological maps and TEC observations. *Journal of Geophysical Research: Space Physics*, 131,
+e2025JA034160. https://doi.org/10.1029/2025JA034160
+
+Hernández-Pajares, M., et al. (2009). The IGS VTEC maps: a reliable source of ionospheric information
+since 1998. *Journal of Geodesy*, 83, 263–275.
+
+ITU-R (2015). Recommendation P.1240-2: ITU-R methods of basic MUF, operational MUF and ray-path
+prediction.
+
+Reinisch, B. W., and Galkin, I. A. (2011). Global Ionospheric Radio Observatory (GIRO). *Earth,
+Planets and Space*, 63, 377–381. http://spase.info/SMWG/Observatory/GIRO
+
+Roma-Dollase, D., et al. (2018). Consistency of seven different GNSS global ionospheric mapping
+techniques during one solar cycle. *Journal of Geodesy*, 92, 691–706.

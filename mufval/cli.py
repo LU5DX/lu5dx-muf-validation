@@ -10,6 +10,7 @@
 
 import argparse
 import time
+from pathlib import Path
 
 from . import paths, places, spots, tec
 
@@ -114,15 +115,16 @@ def cmd_median(args):
     def report(done, total):
         print(f"\r{done}/{total} months, {time.perf_counter() - started:.0f} s   ", end="", flush=True)
 
-    done = median.build(indices, args.years, grid["lat"], grid["lon"], report=report)
-    print(f"\r{median.TARGET}: {len(done['months'])} months, {median.TARGET.stat().st_size / 1e6:,.0f} MB, "
-          f"{time.perf_counter() - started:.0f} s")
+    target = Path(args.out) if args.out else median.TARGET
+    done = median.build(indices, args.years, grid["lat"], grid["lon"], target=target, report=report, floor=args.ig_floor)
+    print(f"\r{target}: {len(done['months'])} months, {target.stat().st_size / 1e6:,.0f} MB, "
+          f"{time.perf_counter() - started:.0f} s" + ("" if args.ig_floor is None else f"; IG12 not below {args.ig_floor:g}"))
     print(f"  indices of {indices}, month by month (the maps are taken at IG12):")
     for year in sorted(args.years):
         some = [(g, r) for (y, _), g, r in zip(done["months"], done["ig12"], done["rz12"]) if y == year]
         print(f"    {year}  IG12 " + " ".join(f"{g:5.1f}" for g, _ in some))
         print(f"          Rz12 " + " ".join(f"{r:5.1f}" for _, r in some))
-    table = median.Median()
+    table = median.Median(target)
     print("  median foF2 in MHz at some places (cell of the grid nearest to each), March of each year:")
     places_ = (("Buenos Aires", -34.6, -58.4), ("Paris", 48.9, 2.3), ("Ebre", 40.8, 0.5), ("Ascension", -7.9, -14.4))
     for name, lat, lon in places_:
@@ -138,7 +140,7 @@ def cmd_pilot(args):
 
     for name in args.paths:
         first, second = pilot.PATHS[name]
-        rows, predicted = pilot.summary(name, args.years, SPOTS)
+        rows, predicted = pilot.summary(name, args.years, SPOTS, median_file=Path(args.median))
         print(f"\n{name}: {first[0]} (within {first[3]} km) and {second[0]} (within {second[3]} km), "
               f"{predicted[geo.SHORT]['length']:,.0f} km the short way")
         for way in (geo.SHORT, geo.LONG):
@@ -172,10 +174,13 @@ def main(argv=None):
     tt.set_defaults(run=cmd_tec_table)
     md = sub.add_parser("median", help="the monthly median foF2 and M(3000)F2 on the grid of the TEC maps")
     md.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
+    md.add_argument("--ig-floor", type=float, help="take an IG12 below this value as this value (a test)")
+    md.add_argument("--out", help="write to this file and leave out/median.npz as it is")
     md.set_defaults(run=cmd_median)
     pl = sub.add_parser("pilot", help="what was heard on the paths of the pilot against each predictor")
     pl.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
     pl.add_argument("--paths", nargs="+", default=["lu-paris", "lu-newyork", "lu-tokyo"])
+    pl.add_argument("--median", default=str(paths.OUT / "median.npz"), help="the table of the monthly median to use")
     pl.set_defaults(run=cmd_pilot)
     args = cl.parse_args(argv)
     args.run(args)

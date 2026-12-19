@@ -126,11 +126,11 @@ def top_band(bands: dict):
     return max(bands, key=lambda band: BAND_MHZ[band]) if bands else None
 
 
-def summary(name: str, years, spots_file: Path) -> list:
+def summary(name: str, years, spots_file: Path, median_file: Path = median.TARGET) -> list:
     """Rows (year, band, hours, share explained and median margin for each predictor, share only by the long
     way) over the hours in which that band was the highest heard. The margin is the MUF predicted (the better
     of the two ways) over the frequency of the band; an hour is explained when the margin is at least 1."""
-    predicted = predict(name, years)
+    predicted = predict(name, years, median_file=median_file)
     seen = heard(name, years, spots_file)
     row_of = {day: i for i, day in enumerate(predicted["days"])}
     cases = {}

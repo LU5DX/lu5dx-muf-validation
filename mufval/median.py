@@ -21,21 +21,24 @@ from . import paths, solar
 
 TARGET = paths.OUT / "median.npz"
 IG_CAP = 150.0      # above this the maps are not carried further (the layer saturates; IRI does the same)
+IG_FLOOR = None     # no floor: at a deep minimum IG12 is negative and the maps are carried below their level 0
 
 
 def months_for(years) -> list:
     return [(year, month) for year in sorted(years) for month in range(1, 13)]
 
 
-def maps(year: int, month: int, ig12: float, lat: np.ndarray, lon: np.ndarray, ccir_or_ursi: int = 0):
-    """(foF2 [hour, lat, lon] in MHz, M3000 the same shape) of a month at the given IG12."""
+def maps(year: int, month: int, ig12: float, lat: np.ndarray, lon: np.ndarray, ccir_or_ursi: int = 0,
+         floor=IG_FLOOR):
+    """(foF2 [hour, lat, lon] in MHz, M3000 the same shape) of a month at the given IG12. With a floor, an
+    IG12 below it is taken as the floor."""
     import PyIRI
     import PyIRI.main_library as ml
 
     lon2d, lat2d = np.meshgrid(lon, lat)
     hours = np.arange(24.0)
     f2 = ml.IRI_monthly_mean_par(year, month, hours, lon2d.ravel(), lat2d.ravel(), PyIRI.coeff_dir, ccir_or_ursi)[0]
-    weight = min(ig12, IG_CAP) / 100.0
+    weight = min(ig12 if floor is None else max(ig12, floor), IG_CAP) / 100.0
     shape = (24, lat.size, lon.size)
 
     def at_index(values):      # values[hour, cell, 0 for IG12 = 0 | 1 for IG12 = 100]
@@ -44,7 +47,8 @@ def maps(year: int, month: int, ig12: float, lat: np.ndarray, lon: np.ndarray, c
     return at_index(f2["fo"]), at_index(f2["M3000"])
 
 
-def build(indices: Path, years, lat: np.ndarray, lon: np.ndarray, target: Path = TARGET, report=None) -> dict:
+def build(indices: Path, years, lat: np.ndarray, lon: np.ndarray, target: Path = TARGET, report=None,
+          floor=IG_FLOOR) -> dict:
     table = solar.read_ig_rz(indices)
     wanted = months_for(years)
     missing = [key for key in wanted if key not in table]
@@ -55,7 +59,7 @@ def build(indices: Path, years, lat: np.ndarray, lon: np.ndarray, target: Path =
     fof2 = np.empty((len(wanted), 24, lat.size, lon.size), dtype=np.float32)
     m3000 = np.empty_like(fof2)
     for i, (year, month) in enumerate(wanted):
-        fof2[i], m3000[i] = maps(year, month, float(ig12[i]), lat, lon)
+        fof2[i], m3000[i] = maps(year, month, float(ig12[i]), lat, lon, floor=floor)
         if report:
             report(i + 1, len(wanted))
     target.parent.mkdir(parents=True, exist_ok=True)

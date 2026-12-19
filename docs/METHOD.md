@@ -782,6 +782,81 @@ every transmission, and with about 1.5 reports an hour its range is narrow. And 
 the TEC-corrected MUF, which would show how many of these hours the correction recovers, was not
 made.
 
+### 6.9 Hours given as closed that the TEC correction opens
+
+For the beacons, with the path MUF by P.1240 with dmax ≤ 3000 km and "closed" meaning a MUF below
+0.85 of the band, summing testable hours over the 833 pairs
+([results/beacon-recovered.txt](results/beacon-recovered.txt)):
+
+| Hours | Heard | Moved by TEC | Not heard | Moved by TEC | Ratio of the shares |
+|---|---|---|---|---|---|
+| Closed by the median, opened by TEC | 39,451 | 26.0 % | 1,142,426 | 9.7 % | 2.67 |
+| Not closed by the median, closed by TEC | 190,449 | 3.9 % | 1,633,144 | 7.9 % | 0.49 |
+
+The correction opens hours heard nearly three times as readily as hours not heard, and closes them
+half as readily: it does not move the MUF at random. By year and band the first ratio runs from
+2.31 (15 m, 2024) to 4.62 (15 m, 2019). It leaves closed 74 % of the hours heard that the median
+gave as closed.
+
+The same figures give the share of testable hours in which the beacon is heard, by what the two
+predictors say:
+
+| Median | With TEC | Share heard |
+|---|---|---|
+| not closed | (any) | 10.4 % |
+| closed | not closed | 8.4 % |
+| not closed | closed | 5.4 % |
+| closed | closed | 2.8 % |
+
+The hours that the correction opens are heard almost as often as those the median already gave as
+not closed. And a beacon is heard in about one hour in ten of those the median gives as not closed: for
+a transmitter of 100 W with a vertical antenna, a MUF above the band is far from sufficient. What
+the MUF predictors lack in order to separate heard from not heard is mostly not a better MUF but
+the strength of the signal against the noise.
+
+These are sums of hours, so the pairs with most hours weigh most, and they carry no intervals.
+
+### 6.10 foF2 from another ionosonde, against the TEC correction
+
+A map that assimilates ionosondes corrects the median with what the ionosondes measure. To see how
+far such information carries, the foF2 of each ionosonde was predicted from one other ionosonde:
+the median at the first, times the ratio of foF2 measured to the median at the second in the same
+UTC hour. It is compared with the TEC correction at the first station over the same hours, with the
+median of the maps and with each station's own median of the month, as in section 6.2. Twelve
+stations, March and September of the three years; each pair of stations counts in both directions
+([results/sonde-transfer.txt](results/sonde-transfer.txt)). RMS error in MHz:
+
+| Distance to the other station | Pairs | Hours | Map | Map + TEC | Map + ionosonde | Own | Own + TEC | Own + ionosonde |
+|---|---|---|---|---|---|---|---|---|
+| up to 1,500 km | 8 | 4,908 | 1.24 | 1.04 | 0.83 | 1.07 | 0.92 | 0.77 |
+| 1,500 to 3,000 km | 42 | 22,284 | 1.71 | 1.67 | 2.36 | 1.25 | 1.16 | 1.80 |
+| 3,000 to 5,000 km | 64 | 33,808 | 1.47 | 1.46 | 2.00 | 1.10 | 1.01 | 1.59 |
+| 5,000 to 8,000 km | 98 | 56,852 | 1.46 | 1.39 | 1.98 | 1.10 | 0.96 | 1.54 |
+| over 8,000 km | 70 | 40,364 | 1.12 | 1.03 | 1.65 | 0.90 | 0.76 | 1.26 |
+
+The first row holds two pairs of stations only, and they disagree:
+
+| Stations | km | Hours | Map | Map + TEC | Map + ionosonde |
+|---|---|---|---|---|---|
+| Roquetes and El Arenosillo (41° N, 37° N) | 746 | 4,318 | 1.13 / 1.18 | 0.94 / 1.02 | 0.50 / 0.52 |
+| Campo Grande and Cachoeira Paulista (20° S, 23° S) | 1,062 | 590 | 1.94 / 1.57 | 1.62 / 1.21 | 2.17 / 1.75 |
+
+- At mid-latitudes, an ionosonde 750 km away halves the error of the median and does much better
+  than the TEC correction (0.5 MHz against 0.9 to 1.0).
+- At low latitudes, an ionosonde 1,060 km away does worse than the unmodified median, and the TEC
+  correction does better than both. This rests on 590 hours.
+- Beyond 1,500 km the single ionosonde does worse than the unmodified median in every range of
+  distance, while the TEC correction keeps its modest gain.
+
+This is not a test of any existing map. A map that assimilates ionosondes combines many stations and
+gives each less weight with distance, falling back on its median far from all of them, so it would
+not show the losses of the third and following rows; and carrying a ratio over at the same UTC hour
+ignores the difference of local time between stations apart in longitude. What the comparison
+supports is narrower: the information of an ionosonde is strong and local, on a scale of several
+hundred kilometres at mid-latitudes and less at low latitudes, and the TEC correction is weaker but
+available everywhere. With two pairs closer than 1,500 km, the distance at which one overtakes the
+other is not determined.
+
 ## 7. Conclusions of the pilot
 
 1. With these data, the TEC correction improves foF2 at mid-latitudes and not consistently at low
@@ -808,7 +883,15 @@ made.
    over all testable hours and by 0.045 [0.039, 0.050] over the hours in which the median cannot
    decide, in 2024 as well. For pairs with an end near Buenos Aires the gain is about half of that.
    The scores remain modest in absolute terms.
-8. No comparison was made with nowcasts that assimilate ionosonde measurements, nor with any
+8. The TEC correction opens the hours heard that the median gave as closed nearly three times as
+   readily as those not heard, and recovers about a quarter of them. A beacon is heard in about one
+   hour in ten of those in which the median MUF is above the band: the MUF is a necessary condition,
+   and most of what decides reception is not in it.
+9. Where an ionosonde is within several hundred kilometres at mid-latitudes, what it measures
+   predicts foF2 much better than the TEC correction. Farther away, and at low latitudes even at
+   1,000 km, a single ionosonde does not help and the TEC correction does, modestly. The two sources
+   are complementary rather than equivalent.
+10. No comparison was made with nowcasts that assimilate ionosonde measurements, nor with any
    prediction program in its full form; the median used here is not such a program.
 
 ## 8. Limits

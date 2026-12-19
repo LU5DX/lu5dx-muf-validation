@@ -1,0 +1,159 @@
+foF2 at one ionosonde predicted from another one in the same UTC hour, against the TEC correction
+root mean square error in MHz over the same hours; each pair of stations counts in both directions
+  map: median of the maps       +TEC: times the TEC factor at the station
+  +sonde: times foF2 measured over the median at the other station
+  own: the station's own median of the month, in place of that of the maps
+
+  all years
+  distance to the other station   pairs    hours    map  map+TEC  map+sonde      own  own+TEC  own+sonde
+       0 to  1,500 km              8    4,908     1.24     1.04     0.83     1.07     0.92     0.77
+   1,500 to  3,000 km             42   22,284     1.71     1.67     2.36     1.25     1.16     1.80
+   3,000 to  5,000 km             64   33,808     1.47     1.46     2.00     1.10     1.01     1.59
+   5,000 to  8,000 km             98   56,852     1.46     1.39     1.98     1.10     0.96     1.54
+   8,000 to 20,100 km             70   40,364     1.12     1.03     1.65     0.90     0.76     1.26
+
+  2015
+  distance to the other station   pairs    hours    map  map+TEC  map+sonde      own  own+TEC  own+sonde
+       0 to  1,500 km              4    1,992     1.29     1.02     1.15     1.07     0.91     1.06
+   1,500 to  3,000 km             22   10,082     1.90     1.78     2.64     1.46     1.34     2.12
+   3,000 to  5,000 km             32   16,000     1.59     1.54     2.15     1.22     1.08     1.85
+   5,000 to  8,000 km             50   26,056     1.58     1.48     2.03     1.24     1.07     1.73
+   8,000 to 20,100 km             38   21,572     1.21     1.08     1.66     0.99     0.80     1.37
+
+  2019
+  distance to the other station   pairs    hours    map  map+TEC  map+sonde      own  own+TEC  own+sonde
+   1,500 to  3,000 km             16   10,026     1.26     1.32     1.80     0.94     0.95     1.29
+   3,000 to  5,000 km             26   15,348     1.23     1.29     1.66     0.92     0.91     1.25
+   5,000 to  8,000 km             32   20,668     1.08     1.08     1.66     0.78     0.76     1.08
+   8,000 to 20,100 km             24   15,968     0.88     0.88     1.54     0.70     0.66     0.97
+
+  2024
+  distance to the other station   pairs    hours    map  map+TEC  map+sonde      own  own+TEC  own+sonde
+       0 to  1,500 km              4    2,916     1.21     1.06     0.52     1.07     0.92     0.48
+   1,500 to  3,000 km              4    2,176     2.39     2.40     3.15     1.42     1.19     2.18
+   3,000 to  5,000 km              6    2,460     1.99     1.85     2.76     1.33     1.11     1.72
+   5,000 to  8,000 km             16   10,128     1.78     1.67     2.39     1.25     1.04     1.81
+   8,000 to 20,100 km              8    2,824     1.49     1.37     2.16     1.13     0.95     1.72
+
+  by pair of stations, all months together, nearest first (predicted <- from)
+       km    hours    map  map+TEC  map+sonde      own  own+TEC  own+sonde   predicted <- from
+      746    2,159     1.13     0.94     0.50     0.99     0.82     0.45   ROQUETES (+41) <- EL ARENOSILLO (+37)
+      746    2,159     1.18     1.02     0.52     1.03     0.89     0.47   EL ARENOSILLO (+37) <- ROQUETES (+41)
+    1,062      295     1.94     1.62     2.17     1.57     1.49     2.09   CAMPO GRANDE (-20) <- CACHOEIRA PAULIS (-23)
+    1,062      295     1.57     1.21     1.75     1.31     1.06     1.55   CACHOEIRA PAULIS (-23) <- CAMPO GRANDE (-20)
+    1,880    2,367     1.37     1.33     1.84     0.98     0.78     1.21   RAMEY (+18) <- BOA VISTA (+3)
+    1,880    2,367     1.58     1.45     2.18     1.27     1.20     1.67   BOA VISTA (+3) <- RAMEY (+18)
+    2,208    2,284     2.11     2.16     2.64     1.42     1.34     2.17   FORTALEZA (-4) <- CACHOEIRA PAULIS (-23)
+    2,208    2,284     1.61     1.58     2.22     1.12     0.88     1.96   CACHOEIRA PAULIS (-23) <- FORTALEZA (-4)
+    2,424    2,267     1.65     1.51     1.94     1.33     1.24     1.63   BOA VISTA (+3) <- JICAMARCA (-12)
+    2,424    2,267     1.11     1.17     1.78     0.90     0.91     1.41   JICAMARCA (-12) <- BOA VISTA (+3)
+    2,508      274     1.17     1.07     1.67     0.72     0.71     1.29   JICAMARCA (-12) <- CAMPO GRANDE (-20)
+    2,508      274     1.96     1.64     2.08     1.58     1.48     1.84   CAMPO GRANDE (-20) <- JICAMARCA (-12)
+    2,576      259     2.97     2.92     3.78     2.21     2.17     2.41   FORTALEZA (-4) <- CAMPO GRANDE (-20)
+    2,576      259     1.94     1.64     4.05     1.53     1.51     3.45   CAMPO GRANDE (-20) <- FORTALEZA (-4)
+    2,588    2,317     1.79     1.89     2.48     1.30     1.26     1.65   FORTALEZA (-4) <- BOA VISTA (+3)
+    2,588    2,317     1.60     1.46     2.45     1.29     1.22     2.18   BOA VISTA (+3) <- FORTALEZA (-4)
+    2,664      285     1.90     1.58     2.27     1.45     1.40     1.85   CAMPO GRANDE (-20) <- BOA VISTA (+3)
+    2,664      285     2.47     2.08     2.23     1.68     1.75     1.81   BOA VISTA (+3) <- CAMPO GRANDE (-20)
+    2,691    1,089     1.75     1.59     2.72     1.23     1.16     1.78   ASCENSION ISLAND (-8) <- FORTALEZA (-4)
+    2,691    1,089     2.21     2.41     3.47     1.27     1.13     1.82   FORTALEZA (-4) <- ASCENSION ISLAND (-8)
+    3,092      476     1.24     1.57     2.33     1.12     1.24     1.53   JICAMARCA (-12) <- SANTA MARIA (-30)
+    3,092      476     0.91     0.81     1.17     0.80     0.72     1.11   SANTA MARIA (-30) <- JICAMARCA (-12)
+    3,290      528     1.49     1.88     2.28     0.93     0.92     1.34   FORTALEZA (-4) <- SANTA MARIA (-30)
+    3,290      528     1.03     0.93     1.36     0.90     0.86     1.00   SANTA MARIA (-30) <- FORTALEZA (-4)
+    3,308    1,737     1.72     1.55     2.48     1.36     1.28     2.02   BOA VISTA (+3) <- CACHOEIRA PAULIS (-23)
+    3,308    1,737     1.57     1.57     2.06     1.09     0.88     1.39   CACHOEIRA PAULIS (-23) <- BOA VISTA (+3)
+    3,399      729     1.72     1.72     1.91     1.45     1.07     1.77   CACHOEIRA PAULIS (-23) <- PORT STANLEY (-52)
+    3,399      729     1.07     1.04     1.38     1.03     0.81     1.36   PORT STANLEY (-52) <- CACHOEIRA PAULIS (-23)
+    3,467      232     2.06     1.69     2.56     1.65     1.55     2.62   CAMPO GRANDE (-20) <- PORT STANLEY (-52)
+    3,467      232     1.09     0.78     1.65     1.10     0.88     1.56   PORT STANLEY (-52) <- CAMPO GRANDE (-20)
+    3,554    2,438     1.15     1.19     1.79     0.92     0.93     1.49   JICAMARCA (-12) <- RAMEY (+18)
+    3,554    2,438     1.37     1.34     1.67     0.98     0.81     1.26   RAMEY (+18) <- JICAMARCA (-12)
+    3,569    1,728     1.08     1.04     1.91     0.84     0.80     1.79   JICAMARCA (-12) <- CACHOEIRA PAULIS (-23)
+    3,569    1,728     1.57     1.59     1.82     1.15     0.89     1.34   CACHOEIRA PAULIS (-23) <- JICAMARCA (-12)
+    3,659    1,102     2.15     1.93     2.67     1.43     1.15     1.71   ASCENSION ISLAND (-8) <- CACHOEIRA PAULIS (-23)
+    3,659    1,102     1.80     1.80     2.85     1.22     1.08     1.57   CACHOEIRA PAULIS (-23) <- ASCENSION ISLAND (-8)
+    3,690      561     1.01     0.92     1.04     0.88     0.84     0.88   SANTA MARIA (-30) <- BOA VISTA (+3)
+    3,690      561     1.21     1.11     1.76     1.06     1.03     1.33   BOA VISTA (+3) <- SANTA MARIA (-30)
+    4,011    2,505     1.86     1.91     2.14     1.34     1.29     1.84   FORTALEZA (-4) <- RAMEY (+18)
+    4,011    2,505     1.37     1.35     1.76     0.98     0.80     1.96   RAMEY (+18) <- FORTALEZA (-4)
+    4,318    2,373     1.96     1.99     2.38     1.43     1.35     1.59   FORTALEZA (-4) <- JICAMARCA (-12)
+    4,318    2,373     1.14     1.19     2.04     0.92     0.93     1.95   JICAMARCA (-12) <- FORTALEZA (-4)
+    4,523      760     0.79     0.75     1.41     0.59     0.54     0.93   HERMANUS (-34) <- ASCENSION ISLAND (-8)
+    4,523      760     1.61     1.38     2.07     1.12     1.14     1.50   ASCENSION ISLAND (-8) <- HERMANUS (-34)
+    4,533      255     1.18     1.44     1.97     0.67     0.86     1.11   RAMEY (+18) <- CAMPO GRANDE (-20)
+    4,533      255     1.76     1.46     2.75     1.28     1.26     1.61   CAMPO GRANDE (-20) <- RAMEY (+18)
+    4,721      951     1.13     1.07     1.73     0.82     0.78     1.53   JICAMARCA (-12) <- PORT STANLEY (-52)
+    4,721      951     1.09     1.04     1.37     1.01     0.81     1.15   PORT STANLEY (-52) <- JICAMARCA (-12)
+    4,758      529     1.02     0.94     1.51     0.89     0.86     1.06   SANTA MARIA (-30) <- ASCENSION ISLAND (-8)
+    4,758      529     1.23     1.14     1.67     0.98     1.21     1.16   ASCENSION ISLAND (-8) <- SANTA MARIA (-30)
+    5,068    1,405     1.23     1.10     2.13     1.09     0.97     1.60   EL ARENOSILLO (+37) <- ASCENSION ISLAND (-8)
+    5,068    1,405     2.14     1.88     2.67     1.44     1.16     2.01   ASCENSION ISLAND (-8) <- EL ARENOSILLO (+37)
+    5,172    1,723     1.32     1.23     1.82     1.01     0.78     1.47   RAMEY (+18) <- CACHOEIRA PAULIS (-23)
+    5,172    1,723     1.50     1.53     1.88     1.11     0.87     1.37   CACHOEIRA PAULIS (-23) <- RAMEY (+18)
+    5,271      588     1.30     1.15     1.40     1.00     1.17     1.14   ASCENSION ISLAND (-8) <- BOA VISTA (+3)
+    5,271      588     1.18     1.03     2.04     1.04     0.97     1.55   BOA VISTA (+3) <- ASCENSION ISLAND (-8)
+    5,549      585     1.44     1.49     1.64     0.96     0.79     1.02   RAMEY (+18) <- SANTA MARIA (-30)
+    5,549      585     0.99     0.90     1.23     0.85     0.82     0.93   SANTA MARIA (-30) <- RAMEY (+18)
+    5,604      945     2.49     2.37     2.79     1.88     1.75     2.41   FORTALEZA (-4) <- PORT STANLEY (-52)
+    5,604      945     1.11     1.05     1.78     1.02     0.81     2.08   PORT STANLEY (-52) <- FORTALEZA (-4)
+    5,616    1,193     2.82     2.78     3.00     1.85     1.69     2.29   FORTALEZA (-4) <- EL ARENOSILLO (+37)
+    5,616    1,193     1.10     0.92     2.03     0.94     0.74     1.91   EL ARENOSILLO (+37) <- FORTALEZA (-4)
+    5,626    2,034     1.92     1.69     2.47     1.31     1.16     1.82   ASCENSION ISLAND (-8) <- ROQUETES (+41)
+    5,626    2,034     1.07     0.91     1.88     0.93     0.78     1.39   ROQUETES (+41) <- ASCENSION ISLAND (-8)
+    6,055      738     1.11     1.06     1.74     1.04     0.84     1.33   PORT STANLEY (-52) <- BOA VISTA (+3)
+    6,055      738     2.19     1.99     2.57     1.68     1.56     2.27   BOA VISTA (+3) <- PORT STANLEY (-52)
+    6,182      615     1.27     1.47     1.67     0.75     0.87     1.23   RAMEY (+18) <- EL ARENOSILLO (+37)
+    6,182      615     1.09     0.85     1.46     0.89     0.74     1.23   EL ARENOSILLO (+37) <- RAMEY (+18)
+    6,242      892     1.07     1.04     1.19     1.00     0.81     1.07   PORT STANLEY (-52) <- HERMANUS (-34)
+    6,242      892     1.02     0.90     1.17     0.94     0.59     1.15   HERMANUS (-34) <- PORT STANLEY (-52)
+    6,302    1,831     1.54     1.56     1.89     1.12     0.88     1.39   CACHOEIRA PAULIS (-23) <- HERMANUS (-34)
+    6,302    1,831     0.83     0.77     1.43     0.69     0.51     1.13   HERMANUS (-34) <- CACHOEIRA PAULIS (-23)
+    6,348    3,231     2.09     2.15     2.43     1.42     1.33     1.85   FORTALEZA (-4) <- ROQUETES (+41)
+    6,348    3,231     0.87     0.69     1.54     0.77     0.56     1.40   ROQUETES (+41) <- FORTALEZA (-4)
+    6,482      613     1.51     1.55     2.64     0.97     0.80     1.46   RAMEY (+18) <- ASCENSION ISLAND (-8)
+    6,482      613     1.27     1.13     2.01     0.97     1.14     1.43   ASCENSION ISLAND (-8) <- RAMEY (+18)
+    6,688      445     2.49     2.26     2.82     1.65     1.66     2.05   BOA VISTA (+3) <- EL ARENOSILLO (+37)
+    6,688      445     1.05     0.88     1.96     0.84     0.78     1.46   EL ARENOSILLO (+37) <- BOA VISTA (+3)
+    6,740      602     0.98     0.90     1.91     0.85     0.82     0.97   SANTA MARIA (-30) <- HERMANUS (-34)
+    6,740      602     0.70     0.71     1.34     0.48     0.44     0.77   HERMANUS (-34) <- SANTA MARIA (-30)
+    6,811    2,727     0.82     0.63     1.23     0.72     0.52     1.10   ROQUETES (+41) <- RAMEY (+18)
+    6,811    2,727     1.35     1.34     1.57     0.96     0.80     1.22   RAMEY (+18) <- ROQUETES (+41)
+    6,821    2,530     0.82     0.77     1.59     0.69     0.49     1.29   HERMANUS (-34) <- FORTALEZA (-4)
+    6,821    2,530     1.84     1.91     2.82     1.34     1.29     1.79   FORTALEZA (-4) <- HERMANUS (-34)
+    6,836      489     1.09     1.42     2.45     0.98     1.11     1.52   JICAMARCA (-12) <- ASCENSION ISLAND (-8)
+    6,836      489     1.27     1.11     1.59     0.98     1.03     1.29   ASCENSION ISLAND (-8) <- JICAMARCA (-12)
+    7,328      294     1.94     1.62     2.18     1.57     1.48     2.08   CAMPO GRANDE (-20) <- HERMANUS (-34)
+    7,328      294     0.91     0.72     1.64     0.68     0.56     1.68   HERMANUS (-34) <- CAMPO GRANDE (-20)
+    7,412    2,500     0.81     0.63     1.45     0.70     0.52     1.15   ROQUETES (+41) <- BOA VISTA (+3)
+    7,412    2,500     1.61     1.47     1.99     1.30     1.22     1.66   BOA VISTA (+3) <- ROQUETES (+41)
+    7,766    1,537     1.20     1.03     1.98     1.01     0.89     1.59   EL ARENOSILLO (+37) <- CACHOEIRA PAULIS (-23)
+    7,766    1,537     1.74     1.65     2.37     1.23     1.04     1.77   CACHOEIRA PAULIS (-23) <- EL ARENOSILLO (+37)
+    7,846      909     1.43     1.38     1.73     1.05     0.84     1.51   RAMEY (+18) <- PORT STANLEY (-52)
+    7,846      909     1.11     1.04     1.35     1.02     0.80     1.22   PORT STANLEY (-52) <- RAMEY (+18)
+    8,161      296     1.94     1.61     2.75     1.57     1.49     2.03   CAMPO GRANDE (-20) <- EL ARENOSILLO (+37)
+    8,161      296     1.01     0.91     1.76     0.72     0.90     1.43   EL ARENOSILLO (+37) <- CAMPO GRANDE (-20)
+    8,390      693     1.04     0.88     1.06     0.86     0.62     0.95   HERMANUS (-34) <- EL ARENOSILLO (+37)
+    8,390      693     1.09     0.91     1.30     0.90     0.80     1.12   EL ARENOSILLO (+37) <- HERMANUS (-34)
+    8,481    2,982     1.64     1.64     2.13     1.16     0.95     1.62   CACHOEIRA PAULIS (-23) <- ROQUETES (+41)
+    8,481    2,982     1.01     0.82     1.69     0.87     0.68     1.38   ROQUETES (+41) <- CACHOEIRA PAULIS (-23)
+    8,578    2,888     0.83     0.65     1.13     0.73     0.53     0.86   ROQUETES (+41) <- HERMANUS (-34)
+    8,578    2,888     0.83     0.77     0.90     0.69     0.51     0.79   HERMANUS (-34) <- ROQUETES (+41)
+    8,901      295     0.95     0.83     1.67     0.69     0.82     1.46   ROQUETES (+41) <- CAMPO GRANDE (-20)
+    8,901      295     1.94     1.61     2.67     1.57     1.49     2.01   CAMPO GRANDE (-20) <- ROQUETES (+41)
+    9,112      622     1.27     1.19     1.92     0.86     0.84     1.45   JICAMARCA (-12) <- EL ARENOSILLO (+37)
+    9,112      622     1.03     0.83     1.71     0.85     0.73     1.12   EL ARENOSILLO (+37) <- JICAMARCA (-12)
+    9,261    2,493     1.61     1.47     2.36     1.30     1.22     1.70   BOA VISTA (+3) <- HERMANUS (-34)
+    9,261    2,493     0.81     0.76     1.66     0.68     0.49     1.30   HERMANUS (-34) <- BOA VISTA (+3)
+    9,619      598     0.98     0.90     1.20     0.85     0.82     1.10   SANTA MARIA (-30) <- ROQUETES (+41)
+    9,619      598     0.59     0.49     1.17     0.51     0.42     0.93   ROQUETES (+41) <- SANTA MARIA (-30)
+    9,797    2,489     0.82     0.76     1.32     0.68     0.48     0.95   HERMANUS (-34) <- JICAMARCA (-12)
+    9,797    2,489     1.14     1.18     1.95     0.91     0.91     1.34   JICAMARCA (-12) <- HERMANUS (-34)
+    9,836    2,587     0.82     0.63     1.28     0.73     0.52     0.97   ROQUETES (+41) <- JICAMARCA (-12)
+    9,836    2,587     1.15     1.19     1.72     0.92     0.92     1.38   JICAMARCA (-12) <- ROQUETES (+41)
+   10,830    2,607     0.81     0.75     1.28     0.68     0.48     1.09   HERMANUS (-34) <- RAMEY (+18)
+   10,830    2,607     1.35     1.32     2.14     0.97     0.79     1.20   RAMEY (+18) <- HERMANUS (-34)
+   11,046      603     1.09     0.91     1.32     0.99     0.83     1.30   PORT STANLEY (-52) <- EL ARENOSILLO (+37)
+   11,046      603     1.04     0.82     1.47     0.91     0.71     1.43   EL ARENOSILLO (+37) <- PORT STANLEY (-52)
+   11,721    1,029     1.03     0.75     1.37     0.95     0.64     1.34   ROQUETES (+41) <- PORT STANLEY (-52)
+   11,721    1,029     1.10     1.04     1.27     1.01     0.81     1.22   PORT STANLEY (-52) <- ROQUETES (+41)

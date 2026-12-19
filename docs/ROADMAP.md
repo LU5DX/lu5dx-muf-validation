@@ -48,6 +48,8 @@ saved as `out/ig_rz.dat`.
 | 11 | `median --offset 0.5 --out out/median-half.npz`, then `pilot-ci --median out/median-half.npz` and `sonde-daily --offset 0.5` | section 6.6; `docs/results/half-hour/` |
 | 12 | `beacons --years 2009 ... 2026`, `beacon-pairs` | `out/beacons/`; the counts of section 6.7 |
 | 13 | `beacon-ci --muf p1240@3000 simple` | `docs/results/beacon-ci-*.txt` (sections 6.7 and 6.8) |
+| 14 | `beacon-recovered` | `docs/results/beacon-recovered.txt` (section 6.9) |
+| 15 | `sonde-transfer` | `docs/results/sonde-transfer.txt` (section 6.10) |
 
 `pilot` and `pilot-skill` are earlier forms of step 8: the first counts hours heard that the
 prediction explains, which rewards upward bias; the second pools the two directions of a path. They
@@ -87,6 +89,9 @@ Done as far as the F2 layer over long paths goes (METHOD.md, sections 4 and 6.4)
 ### 4. Ionosondes
 
 - Every month of the three years, not only March and September, and more stations at low latitudes.
+- More pairs of ionosondes closer than 1,500 km, at several latitudes, to find the distance at which
+  an ionosonde stops doing better than the TEC correction (METHOD.md, section 6.10); and several
+  ionosondes combined with weights by distance, which is nearer to what an assimilating map does.
 - Manually scaled data where it exists; a stricter treatment of nights with spread F.
 - The comparison split by geomagnetic activity.
 - Contact with the providers of the stations, as the Rules of the Road of GIRO ask, before anything

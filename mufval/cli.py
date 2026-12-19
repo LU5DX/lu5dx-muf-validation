@@ -12,9 +12,11 @@
     python -m mufval.cli pilot-misses by UTC hour, the hours heard that the median MUF gave as closed
     python -m mufval.cli beacons     the tables of the NCDXF beacons, from the archive
     python -m mufval.cli beacon-ci   the MUF predictors against the beacons heard at skimmers
+    python -m mufval.cli beacon-recovered the hours given as closed that the TEC correction opens
     python -m mufval.cli beacon-pairs how many pairs of beacon and skimmer can be scored
     python -m mufval.cli sonde-fetch download foF2 measured by ionosondes, by station and month (out/giro/)
     python -m mufval.cli sonde-check the monthly median of the maps against the one measured by the ionosondes
+    python -m mufval.cli sonde-transfer foF2 at one ionosonde from another one, against the TEC correction
     python -m mufval.cli sonde-daily day by day at the ionosondes: the median and the median with TEC against foF2
 """
 
@@ -481,6 +483,94 @@ def cmd_beacon_ci(args):
         print()
 
 
+def cmd_beacon_recovered(args):
+    from . import beacons, pilot
+
+    muf, cap = _muf_choice(args.muf)
+    sky = pilot.Ionosphere(args.years, median_file=Path(args.median))
+
+    def report(done, total):
+        if done % 50 == 0 or done == total:
+            print(f"\r{done}/{total} pairs   ", end="", file=sys.stderr, flush=True)
+
+    scored = beacons.groups(paths.OUT / "beacons", args.years, sky, muf, cap, report=report)
+    print(file=sys.stderr)
+    rows = beacons.recovered(scored, args.below)
+    print("NCDXF beacons heard at skimmers; hours summed over the usable pairs")
+    print(f"MUF of the path: {muf}" + (f", longest hop limited to {cap:,.0f} km" if cap else "")
+          + f"; closed: MUF below {args.below:.2f} of the band")
+    print("\nhours the median gave as closed: how many the TEC correction no longer gives as closed")
+    print("                       heard                             not heard")
+    print("  pairs            hours     moved    share        hours     moved    share    ratio of the shares")
+    scopes = ["all"] + sorted({(r[2], r[1]) for r in rows})
+
+    def table(first, title=None):
+        for scope in scopes:
+            some = [r for r in rows if scope == "all" or (r[2], r[1]) == scope]
+            a, b, c, d = (sum(r[first + k] for r in some) for k in range(4))
+            name = "all" if scope == "all" else f"{scope[0]} {scope[1]}"
+            one, two = (b / a if a else float("nan")), (d / c if c else float("nan"))
+            print(f"  {name:10s} {a:11,d} {b:9,d} {one:8.1%}  {c:11,d} {d:9,d} {two:8.1%}    {one / two if two else float('nan'):6.2f}")
+
+    table(3)
+    print("\nhours the median did not give as closed: how many the TEC correction gives as closed")
+    print("                       heard                             not heard")
+    print("  pairs            hours     moved    share        hours     moved    share    ratio of the shares")
+    table(7)
+
+
+def cmd_sonde_transfer(args):
+    import numpy as np
+
+    from . import solar, sondes, tecgrid
+
+    indices = solar.read_ig_rz(paths.OUT / solar.IG_RZ)
+    tec = dict(np.load(tecgrid.TARGET))
+    cache, rows = {}, []
+    for year in args.years:
+        for month in args.months:
+            if (year, month) not in indices:
+                continue
+            got = {code: sondes.station_month(code, year, month, tec, cache, indices[(year, month)][0]) for code in args.stations}
+            got = {code: value for code, value in got.items() if value is not None}
+            for here in got:
+                for there in got:
+                    if here != there:
+                        r = sondes.transfer(got[here], got[there])
+                        if r is not None:
+                            rows.append((year, month, here, there, got[here]["station"], got[there]["station"], r))
+    keys = ("map", "map_tec", "map_sonde", "own", "own_tec", "own_sonde")
+
+    def together(some):
+        n = sum(r["hours"] for *_, r in some)
+        return n, [(sum(r[key] ** 2 * r["hours"] for *_, r in some) / n) ** 0.5 for key in keys]
+
+    print("foF2 at one ionosonde predicted from another one in the same UTC hour, against the TEC correction")
+    print("root mean square error in MHz over the same hours; each pair of stations counts in both directions")
+    print("  map: median of the maps       +TEC: times the TEC factor at the station")
+    print("  +sonde: times foF2 measured over the median at the other station")
+    print("  own: the station's own median of the month, in place of that of the maps")
+    head = "    map  map+TEC  map+sonde      own  own+TEC  own+sonde"
+    edges = (0, 1500, 3000, 5000, 8000, 20100)
+    for title, pick in [("all years", lambda y: True)] + [(str(year), lambda y, year=year: y == year) for year in args.years]:
+        print(f"\n  {title}\n  distance to the other station   pairs    hours" + head)
+        for low, high in zip(edges, edges[1:]):
+            some = [row for row in rows if pick(row[0]) and low < row[6]["km"] <= high]
+            if not some:
+                continue
+            n, e = together(some)
+            print(f"  {low:6,d} to {high:6,d} km          {len(some):5d} {n:8,d}  " + "  ".join(f"{v:7.2f}" for v in e))
+    print("\n  by pair of stations, all months together, nearest first (predicted <- from)")
+    print("       km    hours" + head + "   predicted <- from")
+    pairs = sorted({(row[2], row[3]) for row in rows}, key=lambda p: next(r[6]["km"] for r in rows if (r[2], r[3]) == p))
+    for here, there in pairs:
+        some = [row for row in rows if (row[2], row[3]) == (here, there)]
+        n, e = together(some)
+        a, b = some[0][4], some[0][5]
+        print(f"  {some[0][6]['km']:7,.0f} {n:8,d}  " + "  ".join(f"{v:7.2f}" for v in e)
+              + f"   {a['name'][:16]} ({a['lat']:+.0f}) <- {b['name'][:16]} ({b['lat']:+.0f})")
+
+
 def cmd_sonde_fetch(args):
     from . import giro
 
@@ -663,17 +753,24 @@ def main(argv=None):
     bi.add_argument("--resamples", type=int, default=2000)
     bi.add_argument("--seed", type=int, default=1)
     bi.set_defaults(run=cmd_beacon_ci)
+    br = sub.add_parser("beacon-recovered", help="the hours the median MUF gave as closed that the TEC correction opens, heard and not heard")
+    br.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
+    br.add_argument("--median", default=str(paths.OUT / "median.npz"))
+    br.add_argument("--muf", default="p1240@3000")
+    br.add_argument("--below", type=float, default=0.85)
+    br.set_defaults(run=cmd_beacon_recovered)
     from . import giro as _giro
     for name, run, text in (("sonde-fetch", cmd_sonde_fetch, "download foF2 measured by ionosondes (GIRO)"),
                             ("sonde-check", cmd_sonde_check, "the median of the maps against the one measured"),
-                            ("sonde-daily", cmd_sonde_daily, "day by day: the median and the median with TEC")):
+                            ("sonde-daily", cmd_sonde_daily, "day by day: the median and the median with TEC"),
+                            ("sonde-transfer", cmd_sonde_transfer, "foF2 at one ionosonde from another, against the TEC correction")):
         sd = sub.add_parser(name, help=text)
         sd.add_argument("--stations", nargs="+", default=list(_giro.STATIONS), help="URSI codes")
         sd.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
         sd.add_argument("--months", type=int, nargs="+", default=[3, 9])
         if name == "sonde-fetch":
             sd.add_argument("--pause", type=float, default=3.0, help="seconds to wait after each request")
-        else:
+        elif name != "sonde-transfer":
             sd.add_argument("--offset", type=float, default=0.0, help="hours after the hour at which the maps are taken; 0.5 for the middle of the hour")
         sd.set_defaults(run=run)
     args = cl.parse_args(argv)

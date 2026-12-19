@@ -284,3 +284,26 @@ def flanks(scored: list, below: float = 0.85, open_from: float = 1.0, least: int
                      float(extra["reports"][closed].mean()), float(extra["reports"][opened].mean()),
                      float(np.median(db[closed])), float(np.median(db[opened]))))
     return rows
+
+
+def recovered(scored: list, below: float = 0.85) -> list:
+    """For each group of groups(): among the testable hours that the median MUF gave as closed (below `below`
+    of the band), how many the TEC-corrected MUF no longer gives as closed, apart for the hours heard and for
+    those not heard; and the reverse among the hours the median did not give as closed.
+
+    Rows (label, year, band, closed and heard, of them moved to not closed, closed and not heard, of them
+    moved, not closed and heard, of them moved to closed, not closed and not heard, of them moved).
+    A correction that only raised or lowered the MUF at random would move the same share of hours heard and
+    not heard.
+    """
+    rows = []
+    for label, year, band, cases, _, _ in scored:
+        heard = cases["heard"]
+        med, tec = cases["scores"]
+        shut, shut_tec = med < below, tec < below
+        rows.append((label, year, band,
+                     int((shut & heard).sum()), int((shut & heard & ~shut_tec).sum()),
+                     int((shut & ~heard).sum()), int((shut & ~heard & ~shut_tec).sum()),
+                     int((~shut & heard).sum()), int((~shut & heard & shut_tec).sum()),
+                     int((~shut & ~heard).sum()), int((~shut & ~heard & shut_tec).sum())))
+    return rows

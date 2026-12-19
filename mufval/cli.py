@@ -391,6 +391,23 @@ def cmd_beacon_ci(args):
     from . import beacons, boot, pilot
 
     names, differences = ("median", "TEC"), (("TEC - median", 1, 0),)
+    past = None
+    if args.history:
+        import duckdb
+
+        from . import solar
+
+        if args.heard != "beacon":
+            raise SystemExit("--history goes with the beacon as what is heard")
+        names, differences = boot.SCORES, boot.DIFFERENCES
+        ig12 = {key: value[0] for key, value in solar.read_ig_rz(paths.OUT / solar.IG_RZ).items()}
+
+        def told(done, total):
+            if done % 50 == 0 or done == total:
+                print(f"\rhistory: {done}/{total} paths   ", end="", file=sys.stderr, flush=True)
+
+        past = beacons.history_scores(paths.OUT / "beacons", range(2009, 2031), args.years, ig12, report=told)
+        print(file=sys.stderr)
     sky = pilot.Ionosphere(args.years, median_file=Path(args.median))
     print("tables of the ionosphere read", file=sys.stderr, flush=True)
 
@@ -411,7 +428,7 @@ def cmd_beacon_ci(args):
                 print(f"\r{text}: {done}/{total} pairs   ", end="", file=sys.stderr, flush=True)
 
         scored = beacons.groups(paths.OUT / "beacons", args.years, sky, muf, cap, every=args.every, report=report,
-                                heard_by=args.heard)
+                                heard_by=args.heard, past=past)
         print(file=sys.stderr)
         done = boot.analyse([g[:5] for g in scored], resamples=args.resamples, seed=args.seed, names=names,
                             differences=differences)
@@ -426,19 +443,25 @@ def cmd_beacon_ci(args):
         for subset, title in (("all", "all the testable hours"), ("edge", "hours on the edge (median MUF within 15 % of the band)")):
             lines += ["", f"== {title}", "",
                       "  mean over the usable pairs; * when the interval of the difference leaves zero out",
-                      f"    {'pairs of':40s} pairs    median      TEC         TEC - median"]
+                      f"    {'pairs of':40s} pairs   " + "  ".join(f"{name:>8s}" for name in names) + "     "
+                      + "   ".join(f"{name:^25s}" for name, _, _ in differences)]
             for entry in done["pooled"]:
                 if entry["subset"] == subset:
-                    lines.append(f"    {str(entry['scope']):40s} {entry['rows']:5d}    {entry['auc'][0]:6.3f}   {entry['auc'][1]:6.3f}     {signed(entry['diff'][0])}")
+                    lines.append(f"    {str(entry['scope']):40s} {entry['rows']:5d}   " + "  ".join(f"{v:8.3f}" for v in entry["auc"])
+                                 + "     " + "   ".join(signed(v) for v in entry["diff"]))
             some = [row for row in done["rows"] if row["subset"] == subset and row["usable"]]
-            clear = [row["diff"][0] for row in some]
-            lines += ["", f"  pairs in which the difference is clear: {sum(1 for d in clear if d[1] > 0)} in favour of TEC, "
-                          f"{sum(1 for d in clear if d[2] < 0)} against, of {len(clear)}",
-                      "", f"    year band   hours  heard    {'median':^22s}   {'TEC':^22s}   {'TEC - median':^25s}  pair"]
+            lines.append("")
+            for k, (name, _, _) in enumerate(differences):
+                clear = [row["diff"][k] for row in some]
+                lines.append(f"  pairs in which the difference is clear, {name}: {sum(1 for d in clear if d[1] > 0)} above zero, "
+                             f"{sum(1 for d in clear if d[2] < 0)} below, of {len(clear)}")
+            lines += ["", "    year band   hours  heard    " + "   ".join(f"{name:^22s}" for name in names) + "   "
+                      + "   ".join(f"{name:^25s}" for name, _, _ in differences) + "  pair"]
             for row in done["rows"]:
                 if row["subset"] == subset:
                     lines.append(f"  {' ' if row['usable'] else '-'} {row['year']} {row['band']:4s} {row['hours']:6,d} {row['heard']:6,d}    "
-                                 + "   ".join(cell(v) for v in row["auc"]) + "   " + signed(row["diff"][0]) + "  " + row["label"])
+                                 + "   ".join(cell(v) for v in row["auc"]) + "   " + "   ".join(signed(v) for v in row["diff"])
+                                 + "  " + row["label"])
         lines += ["", "== signal in the hours heard that the median MUF gave as closed (below 0.85 of the band) against the",
                   "   hours it gave as open (1.00 or more); pairs with at least 10 hours heard of each kind",
                   "   db: the median over the hour of what the skimmer reported; difference: closed minus open, in dB",
@@ -474,7 +497,8 @@ def cmd_beacon_ci(args):
             for r in flank:
                 lines.append(f"    {r[3]:6,d} {r[4]:6,d}   {r[5]:+9.1f}  {r[6]:+13.1f}  {r[7]:9.0f}/{r[8]:<9.0f}  {r[9]:8.2f}/{r[10]:<8.2f}  {r[1]} {r[2]} {r[0]}")
         body = "\n".join(line.rstrip() for line in lines) + "\n"
-        target = Path(args.save) / (f"beacon-ci-{text.replace('@', '-')}" + ("" if args.heard == "beacon" else f"-{args.heard}") + ".txt")
+        target = Path(args.save) / (f"beacon-ci-{text.replace('@', '-')}" + ("" if args.heard == "beacon" else f"-{args.heard}")
+                                    + ("-history" if args.history else "") + ".txt")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(body)
         print(f"{text}: written to {target}", file=sys.stderr, flush=True)
@@ -482,7 +506,7 @@ def cmd_beacon_ci(args):
         for line in body.splitlines():          # everything but the long lists pair by pair
             if line.startswith("    year band") or line.startswith("    closed   open"):
                 skip = True
-            elif line.startswith("==") or line.startswith("  pairs in which") or line.startswith("    stations reported"):
+            elif line.startswith("==") or line.startswith("    stations reported"):
                 skip = False
             if not skip:
                 shown.append(line)
@@ -820,6 +844,8 @@ def main(argv=None):
     bi.add_argument("--every", action="store_true", help="also the beacons that moved")
     bi.add_argument("--heard", choices=["beacon", "either", "stations"], default="beacon",
                     help="what counts as heard: the beacon, some station near it, or either")
+    bi.add_argument("--history", action="store_true",
+                    help="also the predictor from the beacon heard in other years, and that one with TEC")
     bi.add_argument("--resamples", type=int, default=2000)
     bi.add_argument("--seed", type=int, default=1)
     bi.set_defaults(run=cmd_beacon_ci)

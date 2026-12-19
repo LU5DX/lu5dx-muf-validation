@@ -190,7 +190,7 @@ HEARD = ("beacon", "either", "stations")
 
 
 def groups(folder: Path, years, sky, muf: str = "simple", cap=None, least: int = 20, beyond: float = 4000.0,
-           every: bool = False, report=None, heard_by: str = "beacon") -> list:
+           every: bool = False, report=None, heard_by: str = "beacon", past: dict = None) -> list:
     """[(label, year, band, cases, tags, extra)] for every beacon, skimmer, band and year with at least
     `least` testable hours heard and as many not heard, and more than `beyond` km apart.
 
@@ -204,6 +204,8 @@ def groups(folder: Path, years, sky, muf: str = "simple", cap=None, least: int =
     """
     if heard_by not in HEARD:
         raise SystemExit(f"heard by {', '.join(HEARD)}")
+    # past: what history_scores() gives. With it the scores are four: the two of the MUF, the share heard in
+    # other years, and that share moved by what TEC says of the day, as in pilot.scored_cases.
     import numpy as np
 
     from . import geo, pilot
@@ -255,13 +257,24 @@ def groups(folder: Path, years, sky, muf: str = "simple", cap=None, least: int =
         m[ok] = med[rows[ok], hour[start:end][ok]] / pilot.BAND_MHZ[band]
         t[ok] = tec[rows[ok], hour[start:end][ok]] / pilot.BAND_MHZ[band]
         ok = ~np.isnan(m) & ~np.isnan(t)
+        scores = [m, t]
+        if past is not None:
+            share = np.full(rows.size, np.nan)
+            table = past["scores"].get((beacon, de, band))
+            if table is not None:
+                at = np.array([past["row"].get(d, -1) for d in day[start:end]])
+                good = at >= 0
+                share[good] = table[at[good], hour[start:end][good]]
+            ok &= ~np.isnan(share)
+            with np.errstate(invalid="ignore", divide="ignore"):
+                scores += [share, share * np.clip(t / m, 0.5, 2.0)]
         pick = np.arange(start, end)[ok]
         tags = {f"{band} {year}", f"{band}", "%s km" % ("4,000-7,000" if km <= 7000 else "7,000-10,000" if km <= 10000
                                                          else "10,000-13,000" if km <= 13000 else "over 13,000")}
         if beacon == "LU4AA" or geo.distance(*b, *buenos_aires) <= 1000:
             tags.add("an end within 1,000 km of Buenos Aires")
         result.append((f"{beacon} heard at {de} ({grid}), {km:,.0f} km", year, band,
-                       {"day": day[pick], "heard": heard[pick], "scores": [m[ok], t[ok]]}, tags,
+                       {"day": day[pick], "heard": heard[pick], "scores": [x[ok] for x in scores]}, tags,
                        {"hour": hour[pick], "db": db[pick], "stations": stations[pick], "reports": reports[pick]}))
         if report:
             report(n + 1, starts.size)
@@ -409,3 +422,51 @@ def activity(folder: Path, years, least: int = 20, beyond: float = 4000.0, cw_on
                            AND n.utc_hour = c.utc_hour
         GROUP BY ALL ORDER BY ALL
     """).fetchall()
+
+
+def history_scores(folder: Path, every_year, target_years, ig12: dict, least: int = 20, beyond: float = 4000.0,
+                   report=None) -> dict:
+    """The predictor from history for the pairs that groups() uses, from the beacon heard in other years.
+
+    For each beacon, skimmer and band, the share heard among the testable hours of the other years that are
+    near in time of the year, IG12 and UTC hour (mufval.history; the windows of pilot.HIST_STAGES). Returns
+    {"scores": {(beacon, de, band): [target day, 24]}, "row": {date as datetime64[D]: row of a target day}}.
+    every_year: the years to draw on, those of the tables under folder; target_years: the years scored.
+    """
+    import numpy as np
+
+    from . import history
+
+    every_year = [year for year in every_year if (folder / f"heard-{year}.parquet").is_file()]
+    table = pairs(folder, target_years)
+    wanted = sorted({(r[0], r[1], r[3]) for r in table if r[7] >= least and r[6] - r[7] >= least and r[5] > beyond})
+    con = _connection(folder)
+    con.sql("CREATE TEMP TABLE wanted (beacon VARCHAR, de VARCHAR, band VARCHAR, tid INT)")
+    con.executemany("INSERT INTO wanted VALUES (?, ?, ?, ?)", [(*key, i) for i, key in enumerate(wanted)])
+    got = con.sql(f"""
+        SELECT w.tid, c.day, sum(CAST(1 AS BIGINT) << CAST(c.utc_hour AS BIGINT)) AS testable,
+               sum(CASE WHEN c.heard THEN CAST(1 AS BIGINT) << CAST(c.utc_hour AS BIGINT) ELSE 0 END) AS heard
+        FROM ({cases_sql(folder, every_year, used())}) c
+        JOIN wanted w ON w.beacon = c.beacon AND w.de = c.de AND w.band = c.band
+        GROUP BY ALL ORDER BY w.tid, c.day
+    """).fetchnumpy()
+    calendar = history.Calendar(every_year, ig12)
+    targets = np.array([i for i, d in enumerate(calendar.days) if d.year in set(target_years)])
+    near = history.nearness(calendar, targets)
+    first = np.datetime64(calendar.days[0])
+    tid = np.asarray(got["tid"])
+    row = (np.asarray(got["day"]).astype("datetime64[D]") - first).astype(int)
+    bits = np.arange(24)
+    t_mask, h_mask = np.asarray(got["testable"]).astype(np.int64), np.asarray(got["heard"]).astype(np.int64)
+    starts = np.flatnonzero(np.r_[True, tid[1:] != tid[:-1]]) if tid.size else np.array([], dtype=int)
+    ends = np.r_[starts[1:], tid.size]
+    scores = {}
+    for n, (start, end) in enumerate(zip(starts, ends)):
+        testable = np.zeros((len(calendar.days), 24), dtype=np.float32)
+        heard = np.zeros_like(testable)
+        testable[row[start:end]] = (t_mask[start:end, None] >> bits) & 1
+        heard[row[start:end]] = (h_mask[start:end, None] >> bits) & 1
+        scores[wanted[int(tid[start])]] = history.score(testable, heard, calendar, targets, near).astype(np.float32)
+        if report:
+            report(n + 1, starts.size)
+    return {"scores": scores, "row": {np.datetime64(calendar.days[i]): k for k, i in enumerate(targets)}}

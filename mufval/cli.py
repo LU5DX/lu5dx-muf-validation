@@ -1,12 +1,13 @@
 """Commands of the study.
 
     python -m mufval.cli places      where each station heard was (private/station-places.parquet)
-    python -m mufval.cli spots       the base table by day, hour, band and locators (out/spots-hourly.parquet)
+    python -m mufval.cli spots       the base table by day, hour, band and locators (out/spots-hourly/)
     python -m mufval.cli tec-fetch   download the global TEC maps of the years of the study (out/tec/)
     python -m mufval.cli tec-table   the maps as one table by day, hour and cell (out/tec-hourly.npz)
     python -m mufval.cli median      the monthly median foF2 and M(3000)F2 on the same grid (out/median.npz)
     python -m mufval.cli pilot       for the paths of the pilot, what was heard against what each predictor gives
     python -m mufval.cli pilot-skill the same with the hours in which both ends were on the air: hits and false alarms
+    python -m mufval.cli pilot-history the same against a predictor made of what was heard in other years
     python -m mufval.cli sonde-fetch download foF2 measured by ionosondes, by station and month (out/giro/)
     python -m mufval.cli sonde-check the monthly median of the maps against the one measured by the ionosondes
     python -m mufval.cli sonde-daily day by day at the ionosondes: the median and the median with TEC against foF2
@@ -19,7 +20,8 @@ from pathlib import Path
 from . import paths, places, spots, tec
 
 PLACES = paths.PRIVATE / "station-places.parquet"
-SPOTS = paths.OUT / "spots-hourly.parquet"
+SPOTS_FOLDER = paths.OUT / "spots-hourly"
+SPOTS = str(SPOTS_FOLDER / "*.parquet")       # every year together, as DuckDB reads it
 
 
 def cmd_places(args):
@@ -37,10 +39,16 @@ def cmd_spots(args):
     if not PLACES.is_file():
         raise SystemExit(f"no {PLACES}: python -m mufval.cli places")
     started = time.perf_counter()
-    done = spots.build(folder, PLACES, SPOTS, years=args.years)
+
+    def report(year, rows, kept, read):
+        print(f"  {year}: {rows:11,d} rows, {kept:12,d} spots kept of {read:12,d} ({kept / max(read, 1):5.1%}), "
+              f"{time.perf_counter() - started:5.0f} s", flush=True)
+
+    print(f"{SPOTS_FOLDER}/<year>.parquet, a year at a time:")
+    done = spots.build(folder, PLACES, SPOTS_FOLDER, years=args.years, report=report, memory=args.memory)
     read = done["read"] or 1
-    print(f"{SPOTS}: {done['rows']:,d} rows, {time.perf_counter() - started:.0f} s")
-    print(f"  spots read in {', '.join(paths.BANDS)} of {', '.join(map(str, args.years))}: {done['read']:,d}")
+    print(f"{len(done['years'])} years, {done['rows']:,d} rows, {time.perf_counter() - started:.0f} s")
+    print(f"  spots read in {', '.join(paths.BANDS)}: {done['read']:,d}")
     print(f"  kept                              {done['kept']:12,d}  {done['kept'] / read:6.1%}")
     print(f"    of them, station by region only {done['region']:12,d}  {done['region'] / read:6.1%}")
     print(f"  left out, station without a place {done['no_station']:12,d}  {done['no_station'] / read:6.1%}")
@@ -174,6 +182,29 @@ def cmd_pilot_skill(args):
                   f"   {n_edge:11,d} {e1:10.3f} {e2:8.3f}")
 
 
+def cmd_pilot_history(args):
+    import duckdb
+
+    from . import pilot, solar
+
+    ig12 = {key: value[0] for key, value in solar.read_ig_rz(paths.OUT / solar.IG_RZ).items()}
+    all_years = [row[0] for row in duckdb.sql(f"SELECT DISTINCT year(day) FROM '{SPOTS}' ORDER BY 1").fetchall()]
+    print(f"history from the years in {SPOTS}: {all_years[0]} to {all_years[-1]}; the year being predicted is never used")
+    print("separation of the hours heard from the ones not heard, over the testable hours (0.5 chance, 1 perfect)")
+    print("  median: MUF of the monthly median    TEC: the same with the TEC correction")
+    print("  history: share heard in other years at the same hour, time of the year and solar level")
+    print("  hist+TEC: the history moved by what TEC says of the day")
+    for name in args.paths:
+        first, second = pilot.PATHS[name]
+        print(f"\n{name}: {first[0]} and {second[0]}")
+        for label, rows in pilot.skill_with_history(name, args.years, SPOTS, ig12, all_years, Path(args.median)):
+            print(f"  {label}")
+            print("    year band  testable  heard   median    TEC  history  hist+TEC    edge: hours  median    TEC  history  hist+TEC")
+            for (year, band, n, heard, a1, a2, a3, a4, n_edge, e1, e2, e3, e4) in rows:
+                print(f"    {year} {band:4s} {n:8,d} {heard:6.1%}   {a1:6.3f} {a2:6.3f}  {a3:7.3f}  {a4:8.3f}"
+                      f"   {n_edge:11,d}  {e1:6.3f} {e2:6.3f}  {e3:7.3f}  {e4:8.3f}")
+
+
 def cmd_sonde_fetch(args):
     from . import giro
 
@@ -281,6 +312,7 @@ def main(argv=None):
     sub.add_parser("places", help="where each station heard was").set_defaults(run=cmd_places)
     sp = sub.add_parser("spots", help="the base table by day, hour, band and locators")
     sp.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
+    sp.add_argument("--memory", default="8GB", help="memory DuckDB may take; beyond it, it uses the disk")
     sp.set_defaults(run=cmd_spots)
     tf = sub.add_parser("tec-fetch", help="download the global TEC maps (UPC-IonSAT, a map every 15 minutes)")
     tf.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
@@ -306,6 +338,11 @@ def main(argv=None):
     ps.add_argument("--paths", nargs="+", default=["lu-paris", "lu-newyork", "lu-tokyo"])
     ps.add_argument("--median", default=str(paths.OUT / "median.npz"), help="the table of the monthly median to use")
     ps.set_defaults(run=cmd_pilot_skill)
+    ph = sub.add_parser("pilot-history", help="the predictors of MUF against one made of what was heard in other years")
+    ph.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
+    ph.add_argument("--paths", nargs="+", default=["lu-paris", "lu-newyork", "lu-tokyo"])
+    ph.add_argument("--median", default=str(paths.OUT / "median.npz"), help="the table of the monthly median to use")
+    ph.set_defaults(run=cmd_pilot_history)
     from . import giro as _giro
     for name, run, text in (("sonde-fetch", cmd_sonde_fetch, "download foF2 measured by ionosondes (GIRO)"),
                             ("sonde-check", cmd_sonde_check, "the median of the maps against the one measured"),

@@ -154,8 +154,9 @@ def summary(name: str, years, spots_file: Path, median_file: Path = median.TARGE
     return rows, predicted
 
 
-def activity(name: str, years, spots_file: Path) -> dict:
-    """{(day, hour, band): (testable, heard)} for a path.
+def activity(name: str, years, spots_file: Path, directed: bool = False):
+    """{(day, hour, band): (testable, heard)} for a path; with directed, a pair of them, one for each
+    direction: (stations of the first end heard at the second, stations of the second heard at the first).
 
     An hour and band is testable when both ends were demonstrably on the air on that band: a station in one
     circle was heard by some skimmer, wherever it is, and a skimmer in the other circle heard some station,
@@ -178,13 +179,16 @@ def activity(name: str, years, spots_file: Path) -> dict:
         )
         SELECT s.day, s.utc_hour, s.band,
                bool_or(x.in1) AS tx1, bool_or(x.in2) AS tx2, bool_or(e.in1) AS rx1, bool_or(e.in2) AS rx2,
-               bool_or((x.in1 AND e.in2) OR (x.in2 AND e.in1)) AS heard
+               bool_or(x.in1 AND e.in2) AS heard12, bool_or(x.in2 AND e.in1) AS heard21
         FROM '{spots_file}' s JOIN cells x ON x.g = s.dx_grid JOIN cells e ON e.g = s.de_grid
         WHERE year(s.day) IN ({", ".join(str(y) for y in years)}) AND (x.in1 OR x.in2 OR e.in1 OR e.in2)
         GROUP BY ALL
     """).fetchall()
-    return {(day, int(hour), band): (bool((tx1 and rx2) or (tx2 and rx1)), bool(heard))
-            for day, hour, band, tx1, tx2, rx1, rx2, heard in rows}
+    if directed:
+        return ({(day, int(hour), band): (bool(tx1 and rx2), bool(h12)) for day, hour, band, tx1, tx2, rx1, rx2, h12, h21 in rows},
+                {(day, int(hour), band): (bool(tx2 and rx1), bool(h21)) for day, hour, band, tx1, tx2, rx1, rx2, h12, h21 in rows})
+    return {(day, int(hour), band): (bool((tx1 and rx2) or (tx2 and rx1)), bool(h12 or h21))
+            for day, hour, band, tx1, tx2, rx1, rx2, h12, h21 in rows}
 
 
 def auc(score: np.ndarray, outcome: np.ndarray) -> float:
@@ -230,4 +234,89 @@ def skill(name: str, years, spots_file: Path, median_file: Path = median.TARGET,
         near = (med >= edge[0]) & (med <= edge[1])
         row += [int(near.sum()), auc(med[near], heard[near]), auc(tec[near], heard[near])]
         rows.append(row)
+    return rows
+
+
+HIST_STAGES = ((30, 25.0, 0), (45, 40.0, 1), (60, 60.0, 1))     # (days of the year, IG12, hours) either side
+HIST_LEAST = 8      # testable hours of other years needed to trust a stage
+
+
+def history_score(cases: dict, ig12: dict, target_years=None, stages=HIST_STAGES, least: int = HIST_LEAST) -> dict:
+    """{(day, hour, band): score} for every testable hour of cases (of target_years only, when given), from
+    what was heard in OTHER years.
+
+    The score of an hour is the share of the testable hours of other years, on the same band and path, at the
+    same UTC hour, at a near time of the year and with a near solar index IG12, in which the path was heard.
+    The year of the hour itself is never used. When too few hours match, the windows are widened; if even the
+    widest has too few, the score is the share heard over all the other years on that band.
+    cases: {(day, hour, band): (testable, heard)}; ig12: {(year, month): value}.
+    """
+    scores = {}
+    for band in sorted({key[2] for key in cases}):
+        keys = [key for key, (testable, _) in cases.items() if testable and key[2] == band and (key[0].year, key[0].month) in ig12]
+        if not keys:
+            continue
+        year = np.array([k[0].year for k in keys])
+        doy = np.array([k[0].timetuple().tm_yday for k in keys])
+        hour = np.array([k[1] for k in keys])
+        index = np.array([ig12[(k[0].year, k[0].month)] for k in keys])
+        heard = np.array([cases[k][1] for k in keys])
+        for y in np.unique(year):
+            if target_years is not None and y not in target_years:
+                continue
+            others = year != y
+            base = float(heard[others].mean()) if others.any() else float("nan")
+            for i in np.flatnonzero(year == y):
+                apart = np.abs(doy - doy[i])
+                apart = np.minimum(apart, 365 - apart)
+                clock = np.abs(hour - hour[i])
+                clock = np.minimum(clock, 24 - clock)
+                score = base
+                for days, solar, hours in stages:
+                    near = others & (apart <= days) & (np.abs(index - index[i]) <= solar) & (clock <= hours)
+                    if near.sum() >= least:
+                        score = float(heard[near].mean())
+                        break
+                scores[keys[i]] = score
+    return scores
+
+
+def skill_with_history(name: str, years, spots_file: Path, ig12: dict, all_years, median_file: Path = median.TARGET,
+                       edge=(0.85, 1.15)):
+    """[(label of the direction, rows)]: for each direction of the path, rows by year and band over the
+    testable hours of `years`: how many, the share heard, and the separation (auc) of the median, of the
+    median with TEC, of the history of other years, and of the history and TEC together; then the same four
+    over the hours on the edge. Each direction has its own history: the stations, the receivers and the hours
+    of activity of one are not those of the other."""
+    predicted = predict(name, years, median_file=median_file)
+    first, second = PATHS[name]
+    one, two = activity(name, all_years, spots_file, directed=True)
+    return [(f"stations of {first[0]} heard at {second[0]}", _history_rows(one, predicted, years, ig12, edge)),
+            (f"stations of {second[0]} heard at {first[0]}", _history_rows(two, predicted, years, ig12, edge))]
+
+
+def _history_rows(cases: dict, predicted: dict, years, ig12: dict, edge) -> list:
+    row_of = {day: i for i, day in enumerate(predicted["days"])}
+    hist = history_score(cases, ig12, target_years=set(years))
+    grouped = {}
+    for key, (testable, heard) in cases.items():
+        day, hour, band = key
+        if not testable or day not in row_of or key not in hist:
+            continue
+        i = row_of[day]
+        margins = []
+        for kind in ("med", "tec"):
+            ways = np.array([predicted[geo.SHORT][kind][i, hour], predicted[geo.LONG][kind][i, hour]])
+            margins.append(np.nan if np.isnan(ways).all() else np.nanmax(ways) / BAND_MHZ[band])
+        if not np.isnan(margins).any() and not np.isnan(hist[key]):
+            grouped.setdefault((day.year, band), []).append((heard, margins[0], margins[1], hist[key]))
+    rows = []
+    for (year, band), some in sorted(grouped.items()):
+        heard = np.array([c[0] for c in some])
+        med, tec, past = (np.array([c[k] for c in some]) for k in (1, 2, 3))
+        both = past * np.clip(tec / med, 0.5, 2.0)      # the history, moved by what TEC says of the day
+        near = (med >= edge[0]) & (med <= edge[1])
+        rows.append([year, band, heard.size, float(heard.mean())]
+                    + [auc(score, heard) for score in (med, tec, past, both)]
+                    + [int(near.sum())] + [auc(score[near], heard[near]) for score in (med, tec, past, both)])
     return rows

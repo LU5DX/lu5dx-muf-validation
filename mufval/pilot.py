@@ -152,3 +152,82 @@ def summary(name: str, years, spots_file: Path, median_file: Path = median.TARGE
         only_long = np.array([(v["tec"][1] >= mhz) and not (v["tec"][0] >= mhz) for v in some])
         rows.append(row + [float(only_long.mean())])
     return rows, predicted
+
+
+def activity(name: str, years, spots_file: Path) -> dict:
+    """{(day, hour, band): (testable, heard)} for a path.
+
+    An hour and band is testable when both ends were demonstrably on the air on that band: a station in one
+    circle was heard by some skimmer, wherever it is, and a skimmer in the other circle heard some station,
+    wherever it is (one way or the other). It is heard when there is a spot between the two circles. Only
+    testable hours can say that a band was closed; a silent hour with nobody on the air says nothing.
+    """
+    (_, lat1, lon1, r1), (_, lat2, lon2, r2) = PATHS[name]
+    con = duckdb.connect()
+    con.sql("""
+        CREATE MACRO glat(g) AS (ascii(substr(g, 2, 1)) - 65) * 10 - 90 + CAST(substr(g, 4, 1) AS INT) + 0.5;
+        CREATE MACRO glon(g) AS (ascii(substr(g, 1, 1)) - 65) * 20 - 180 + CAST(substr(g, 3, 1) AS INT) * 2 + 1.0;
+        CREATE MACRO km(lat1, lon1, lat2, lon2) AS 2 * 6371 * asin(sqrt(
+          pow(sin(radians(lat2 - lat1) / 2), 2) +
+          cos(radians(lat1)) * cos(radians(lat2)) * pow(sin(radians(lon2 - lon1) / 2), 2)));
+    """)
+    rows = con.sql(f"""
+        WITH cells AS (
+          SELECT g, km(glat(g), glon(g), {lat1}, {lon1}) <= {r1} AS in1, km(glat(g), glon(g), {lat2}, {lon2}) <= {r2} AS in2
+          FROM (SELECT DISTINCT dx_grid AS g FROM '{spots_file}' UNION SELECT DISTINCT de_grid FROM '{spots_file}')
+        )
+        SELECT s.day, s.utc_hour, s.band,
+               bool_or(x.in1) AS tx1, bool_or(x.in2) AS tx2, bool_or(e.in1) AS rx1, bool_or(e.in2) AS rx2,
+               bool_or((x.in1 AND e.in2) OR (x.in2 AND e.in1)) AS heard
+        FROM '{spots_file}' s JOIN cells x ON x.g = s.dx_grid JOIN cells e ON e.g = s.de_grid
+        WHERE year(s.day) IN ({", ".join(str(y) for y in years)}) AND (x.in1 OR x.in2 OR e.in1 OR e.in2)
+        GROUP BY ALL
+    """).fetchall()
+    return {(day, int(hour), band): (bool((tx1 and rx2) or (tx2 and rx1)), bool(heard))
+            for day, hour, band, tx1, tx2, rx1, rx2, heard in rows}
+
+
+def auc(score: np.ndarray, outcome: np.ndarray) -> float:
+    """How well a score separates the hours heard from the ones not heard: the chance that an hour heard has
+    a higher score than one not heard. 0.5 is no better than chance, 1 is a perfect separation."""
+    from scipy.stats import rankdata
+
+    positives = int(outcome.sum())
+    negatives = outcome.size - positives
+    if positives == 0 or negatives == 0:
+        return float("nan")
+    ranks = rankdata(score)
+    return float((ranks[outcome].sum() - positives * (positives + 1) / 2) / (positives * negatives))
+
+
+def skill(name: str, years, spots_file: Path, median_file: Path = median.TARGET, edge=(0.85, 1.15)):
+    """Rows by year and band over the testable hours: how many, the share heard, and for each predictor the
+    share of the hours heard it gives as open (hits), the share of those not heard it gives as open (false
+    alarms) and the separation (auc). The last columns repeat the separation over the hours on the edge, in
+    which the median puts the MUF between edge[0] and edge[1] times the band."""
+    predicted = predict(name, years, median_file=median_file)
+    row_of = {day: i for i, day in enumerate(predicted["days"])}
+    cases = {}
+    for (day, hour, band), (testable, heard) in activity(name, years, spots_file).items():
+        if not testable or day not in row_of:
+            continue
+        i = row_of[day]
+        margins = []
+        for key in ("med", "tec"):
+            ways = np.array([predicted[geo.SHORT][key][i, hour], predicted[geo.LONG][key][i, hour]])
+            margins.append(np.nan if np.isnan(ways).all() else np.nanmax(ways) / BAND_MHZ[band])
+        if not np.isnan(margins).any():
+            cases.setdefault((day.year, band), []).append((heard, margins[0], margins[1]))
+    rows = []
+    for (year, band), some in sorted(cases.items()):
+        heard = np.array([c[0] for c in some])
+        med, tec = np.array([c[1] for c in some]), np.array([c[2] for c in some])
+        row = [year, band, heard.size, float(heard.mean())]
+        for score in (med, tec):
+            hits = float((score[heard] >= 1).mean()) if heard.any() else np.nan
+            alarms = float((score[~heard] >= 1).mean()) if (~heard).any() else np.nan
+            row += [hits, alarms, auc(score, heard)]
+        near = (med >= edge[0]) & (med <= edge[1])
+        row += [int(near.sum()), auc(med[near], heard[near]), auc(tec[near], heard[near])]
+        rows.append(row)
+    return rows

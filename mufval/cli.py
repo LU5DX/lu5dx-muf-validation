@@ -6,6 +6,7 @@
     python -m mufval.cli tec-table   the maps as one table by day, hour and cell (out/tec-hourly.npz)
     python -m mufval.cli median      the monthly median foF2 and M(3000)F2 on the same grid (out/median.npz)
     python -m mufval.cli pilot       for the paths of the pilot, what was heard against what each predictor gives
+    python -m mufval.cli pilot-skill the same with the hours in which both ends were on the air: hits and false alarms
     python -m mufval.cli sonde-fetch download foF2 measured by ionosondes, by station and month (out/giro/)
     python -m mufval.cli sonde-check the monthly median of the maps against the one measured by the ionosondes
     python -m mufval.cli sonde-daily day by day at the ionosondes: the median and the median with TEC against foF2
@@ -157,6 +158,22 @@ def cmd_pilot(args):
                   f"   {only_long:10.1%}")
 
 
+def cmd_pilot_skill(args):
+    from . import pilot
+
+    print("over the hours in which both ends were on the air on the band (testable hours):")
+    print("  heard: share with a spot between the two ends      hits: share of the hours heard given as open")
+    print("  false: share of the hours not heard given as open  auc: separation of heard from not heard (0.5 chance, 1 perfect)")
+    print("  edge: the hours in which the median puts the MUF within 15 % of the band")
+    for name in args.paths:
+        first, second = pilot.PATHS[name]
+        print(f"\n{name}: {first[0]} and {second[0]}")
+        print("    year band  testable  heard   median: hits false   auc    with TEC: hits false   auc    edge: hours  auc median  auc TEC")
+        for (year, band, n, heard, h1, f1, a1, h2, f2, a2, n_edge, e1, e2) in pilot.skill(name, args.years, SPOTS, Path(args.median)):
+            print(f"    {year} {band:4s} {n:8,d} {heard:6.1%}   {h1:11.1%} {f1:5.1%} {a1:5.3f}   {h2:13.1%} {f2:5.1%} {a2:5.3f}"
+                  f"   {n_edge:11,d} {e1:10.3f} {e2:8.3f}")
+
+
 def cmd_sonde_fetch(args):
     from . import giro
 
@@ -284,6 +301,11 @@ def main(argv=None):
     pl.add_argument("--paths", nargs="+", default=["lu-paris", "lu-newyork", "lu-tokyo"])
     pl.add_argument("--median", default=str(paths.OUT / "median.npz"), help="the table of the monthly median to use")
     pl.set_defaults(run=cmd_pilot)
+    ps = sub.add_parser("pilot-skill", help="hits and false alarms over the hours in which both ends were on the air")
+    ps.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
+    ps.add_argument("--paths", nargs="+", default=["lu-paris", "lu-newyork", "lu-tokyo"])
+    ps.add_argument("--median", default=str(paths.OUT / "median.npz"), help="the table of the monthly median to use")
+    ps.set_defaults(run=cmd_pilot_skill)
     from . import giro as _giro
     for name, run, text in (("sonde-fetch", cmd_sonde_fetch, "download foF2 measured by ionosondes (GIRO)"),
                             ("sonde-check", cmd_sonde_check, "the median of the maps against the one measured"),

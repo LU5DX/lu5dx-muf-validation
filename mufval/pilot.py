@@ -64,6 +64,22 @@ def rolling_ratio(days: np.ndarray, series: np.ndarray, window: int = WINDOW, le
     return ratio
 
 
+def rolling_ratio_fast(series: np.ndarray, window: int = WINDOW, least: int = 10) -> np.ndarray:
+    """The same as rolling_ratio for a series whose rows are consecutive days (a day without a map being a
+    row of NaN), worked out for all the days at once. NaN where fewer than `least` of the days before have a
+    value."""
+    padded = np.concatenate([np.full((window,) + series.shape[1:], np.nan, dtype=series.dtype), series])
+    before = np.lib.stride_tricks.sliding_window_view(padded, window, axis=0)[:series.shape[0]]     # [day, hour, window]
+    ordered = np.sort(before, axis=-1)                         # NaN go last
+    count = (~np.isnan(before)).sum(axis=-1)
+    low = np.take_along_axis(ordered, np.maximum((count - 1) // 2, 0)[..., None], axis=-1)[..., 0]
+    high = np.take_along_axis(ordered, np.minimum(count // 2, window - 1)[..., None], axis=-1)[..., 0]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        ratio = series / ((low + high) / 2)
+    ratio[count < least] = np.nan
+    return ratio.astype(np.float32)
+
+
 MUF_METHODS = ("simple", "p1240", "p1240-all")
 
 
@@ -83,11 +99,31 @@ class Ionosphere:
         self.picks = {key: np.array([d.year == key[0] and d.month == key[1] for d in self.days]) for key in months}
         self.cache = {}
 
+    @classmethod
+    def of_year(cls, year: int, median_file: Path = median.TARGET, folder: Path = tecgrid.YEARLY):
+        """The same for one year, from the TEC table of that year (tecgrid.build_year), so that many years do
+        not have to be in memory together."""
+        sky = cls.__new__(cls)
+        sky.tec_days, sky.lat, sky.lon, sky.tec = tecgrid.load_year(year, folder)
+        sky.med = median.Median(median_file)
+        every = sky.tec_days.astype(object)
+        sky.days = np.array([d for d in every if d.year == year], dtype=object)
+        row_of = {day: i for i, day in enumerate(every)}
+        sky.rows = [row_of[d] for d in sky.days]
+        sky.row_of = {day: i for i, day in enumerate(sky.days)}
+        months = sorted({(d.year, d.month) for d in sky.days})
+        sky.picks = {key: np.array([d.year == key[0] and d.month == key[1] for d in sky.days]) for key in months}
+        sky.cache = {}
+        sky.consecutive = True
+        return sky
+
     def at(self, lat, lon, with_e: bool):
         """(median foF2, M3000, foE or None, TEC over its median): each [day, hour] at a point."""
         key = (round(lat, 3), round(lon, 3), with_e)
         if key not in self.cache:
-            ratio = rolling_ratio(self.tec_days, geo.sample(self.tec, self.lat, self.lon, lat, lon))[self.rows]
+            series = geo.sample(self.tec, self.lat, self.lon, lat, lon)
+            ratio = (rolling_ratio_fast(series) if getattr(self, "consecutive", False)
+                     else rolling_ratio(self.tec_days, series))[self.rows]
             fo = np.empty((len(self.days), 24), dtype=np.float32)
             m3 = np.empty_like(fo)
             fe = np.empty_like(fo) if with_e else None

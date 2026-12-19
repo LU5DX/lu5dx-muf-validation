@@ -326,6 +326,101 @@ def build_cases(years, report=None, memory: str = "8GB", force: bool = False, fo
     return done
 
 
+PRIMARY = ("p1240", 3000.0)       # the path MUF of the columns without a suffix
+
+
+def build_predictions(years, median_file: Path, report=None, memory: str = "8GB", force: bool = False,
+                      folder: Path = FOLDER, chunk: int = 150) -> list:
+    """Write predictions/<year>-<nnn>.parquet: the predicted MUF for each beacon and locator of a skimmer with
+    the beacon heard at least once in the year, for every UTC hour of the year.
+
+        beacon, de_grid, day, utc_hour
+        muf_med, muf_tec            MHz, the better of the two ways round; path MUF by Recommendation ITU-R
+                                    P.1240-2 with the longest hop limited to 3000 km; with the monthly median
+                                    foF2 and with that median corrected by TEC
+        muf_med_short, muf_tec_short, muf_med_long, muf_tec_long    each way apart
+        muf_med_simple, muf_tec_simple   the better way with the simple path MUF (control points 2000 km from
+                                    each end, 1.1 foF2 M(3000)F2)
+        hops_short, hops_long       hops of each way
+        fof2_near, fof2_far         median foF2 (MHz) at the control point of the short way next to the beacon,
+                                    and next to the skimmer
+        tec_near, tec_far           TEC over its median of the 15 days before, at the same two points
+
+    Needs the TEC table of the year (tec-table --by-year) and the median for its months. Returns
+    [(year, pairs, rows)]; a year without its TEC table is left out.
+    """
+    import numpy as np
+    import pandas
+
+    from . import geo, pilot, tecgrid
+
+    target_folder = folder / "predictions"
+    con = _connection(target_folder, memory)
+    done = []
+    for year in years:
+        files = sorted((folder / "cases").glob(f"{year}-*.parquet"))
+        if not files or not (tecgrid.YEARLY / f"{year}.npz").is_file():
+            continue
+        existing = sorted(target_folder.glob(f"{year}-*.parquet"))
+        if existing and not force:
+            done.append((year, None, con.sql(f"SELECT count(*) FROM read_parquet({[str(p) for p in existing]})").fetchall()[0][0]))
+            if report:
+                report(*done[-1])
+            continue
+        for path in existing:
+            path.unlink()
+        pairs = con.sql(f"SELECT DISTINCT beacon, de_grid FROM read_parquet({[str(p) for p in files]}) WHERE heard ORDER BY ALL").fetchall()
+        try:
+            sky = pilot.Ionosphere.of_year(year, median_file)
+            sky.med.month(year, 1)
+        except KeyError:
+            raise SystemExit(f"the table of the median has no {year}: python -m mufval.cli median --years ...")
+        days = np.array(sky.days, dtype="datetime64[D]")
+        day_column, hour_column = np.repeat(days, 24), np.tile(np.arange(24, dtype=np.int8), days.size)
+        rows, block, part = 0, [], 0
+
+        def flush():
+            nonlocal block, part
+            if block:
+                frame = pandas.concat(block, ignore_index=True)
+                con.register("frame", frame)
+                con.sql(f"COPY (SELECT * REPLACE (CAST(day AS DATE) AS day) FROM frame) TO '{target_folder / f'{year}-{part:03d}.parquet'}' (FORMAT parquet, COMPRESSION zstd)")
+                con.unregister("frame")
+                block, part = [], part + 1
+
+        for n, (beacon, grid) in enumerate(pairs, 1):
+            a, b = beacons.place(beacon), geo.grid_centre(grid)
+            main, simple = sky.path(a, b, *PRIMARY), sky.path(a, b, "simple")
+            with np.errstate(all="ignore"), __import__("warnings").catch_warnings():
+                __import__("warnings").simplefilter("ignore", RuntimeWarning)
+                best = {kind: np.nanmax(np.stack([main[geo.SHORT][kind], main[geo.LONG][kind]]), axis=0) for kind in ("med", "tec")}
+                plain = {kind: np.nanmax(np.stack([simple[geo.SHORT][kind], simple[geo.LONG][kind]]), axis=0) for kind in ("med", "tec")}
+            points = main[geo.SHORT]["points"]
+            near, far = sky.at(*points[0], True), sky.at(*points[-1], True)
+            flat = lambda x: np.asarray(x, dtype=np.float32).ravel()                              # noqa: E731
+            block.append(pandas.DataFrame({
+                "beacon": beacon, "de_grid": grid, "day": day_column, "utc_hour": hour_column,
+                "muf_med": flat(best["med"]), "muf_tec": flat(best["tec"]),
+                "muf_med_short": flat(main[geo.SHORT]["med"]), "muf_tec_short": flat(main[geo.SHORT]["tec"]),
+                "muf_med_long": flat(main[geo.LONG]["med"]), "muf_tec_long": flat(main[geo.LONG]["tec"]),
+                "muf_med_simple": flat(plain["med"]), "muf_tec_simple": flat(plain["tec"]),
+                "hops_short": np.int8(max(main[geo.SHORT]["hops"], key=main[geo.SHORT]["hops"].get)),
+                "hops_long": np.int8(max(main[geo.LONG]["hops"], key=main[geo.LONG]["hops"].get)),
+                "fof2_near": flat(near[0]), "fof2_far": flat(far[0]),
+                "tec_near": flat(near[3] ** 2), "tec_far": flat(far[3] ** 2)}))
+            rows += day_column.size
+            if n % chunk == 0:
+                flush()
+                sky.cache.clear()
+                if report:
+                    report(year, n, rows, len(pairs))
+        flush()
+        done.append((year, len(pairs), rows))
+        if report:
+            report(year, len(pairs), rows, len(pairs))
+    return done
+
+
 def connect(folder: Path = FOLDER, memory: str = "8GB"):
     """A connection with every table of the data set as a view, and the macros: cases, hours, paths, stations,
     beacons, crowd (and predictions, history when they are there). stations, beacons and crowd carry the year

@@ -14,6 +14,7 @@
     python -m mufval.cli beacon-ci   the MUF predictors against the beacons heard at skimmers
     python -m mufval.cli beacon-recovered the hours given as closed that the TEC correction opens
     python -m mufval.cli data-base   the base tables of the data set, from the archive (stations, beacons)
+    python -m mufval.cli data-predictions  the predicted MUF of every pair, for the years with TEC maps
     python -m mufval.cli data-cases  the table of analysis, from the base tables
     python -m mufval.cli q "SQL"     a question to the data set
     python -m mufval.cli data-hours  the conditions of each UTC hour, downloaded and put in one table
@@ -740,6 +741,30 @@ def cmd_q(args):
     con.sql(text).show(max_rows=args.rows, max_width=args.width)
 
 
+def cmd_data_predictions(args):
+    from . import dataset, tecgrid
+
+    started = time.perf_counter()
+    if not args.no_tec:
+        print(f"{tecgrid.YEARLY}/<year>.npz")
+        for year in args.years:
+            if (tecgrid.YEARLY / f"{year}.npz").is_file() and not args.force:
+                continue
+            got = tecgrid.build_year(year, workers=args.workers)
+            if got["days"]:
+                print(f"  {year}: {got['days']} of {got['of']} days, {len(got['bad'])} unreadable   {time.perf_counter() - started:5.0f} s", flush=True)
+    print(f"{dataset.FOLDER}/predictions/<year>-<part>.parquet")
+
+    def report(year, pairs, rows, total=None):
+        if pairs is None:
+            print(f"  {year}: already there, {rows:,d} rows")
+        else:
+            print(f"\r  {year}: {pairs:,d}/{total:,d} pairs, {rows:,d} rows   {time.perf_counter() - started:5.0f} s   ",
+                  end="\n" if pairs == total else "", flush=True)
+
+    dataset.build_predictions(args.years, Path(args.median), report=report, memory=args.memory, force=args.force)
+
+
 def cmd_sonde_fetch(args):
     from . import giro
 
@@ -964,6 +989,14 @@ def main(argv=None):
     qq.add_argument("--width", type=int, default=220)
     qq.add_argument("--memory", default="8GB")
     qq.set_defaults(run=cmd_q)
+    dp = sub.add_parser("data-predictions", help="the TEC table of each year and the predicted MUF of every pair of beacon and locator")
+    dp.add_argument("--years", type=int, nargs="+", default=list(range(2011, 2027)))
+    dp.add_argument("--median", default=str(paths.OUT / "median.npz"))
+    dp.add_argument("--workers", type=int, default=4)
+    dp.add_argument("--memory", default="8GB")
+    dp.add_argument("--no-tec", action="store_true", help="do not build the TEC tables of the years")
+    dp.add_argument("--force", action="store_true")
+    dp.set_defaults(run=cmd_data_predictions)
     from . import giro as _giro
     for name, run, text in (("sonde-fetch", cmd_sonde_fetch, "download foF2 measured by ionosondes (GIRO)"),
                             ("sonde-check", cmd_sonde_check, "the median of the maps against the one measured"),

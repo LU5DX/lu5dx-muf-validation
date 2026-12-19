@@ -165,3 +165,46 @@ def check_storm(folder: Path = tec.FOLDER, date=dt.date(2024, 5, 11), hours=(0, 
         rows.append((hour, global_mean(median, lat), global_mean(today[i], lat),
                      global_mean(median, lat, True), global_mean(today[i], lat, True)))
     return rows
+
+
+YEARLY = paths.OUT / "tec-hourly"
+
+
+def build_year(year: int, folder: Path = tec.FOLDER, target_folder: Path = YEARLY, workers: int = 4) -> dict:
+    """Write target_folder/<year>.npz: the same arrays as build(), for every day of the year in order, with
+    NaN for the days whose file is not there. Returns {"days": read, "of": in the year, "bad": [...]}."""
+    first = dt.date(year, 1, 1)
+    every = [first + dt.timedelta(days=k) for k in range((dt.date(year + 1, 1, 1) - first).days)]
+    have = [day for day in every if tec.file_of(day, folder).is_file()]
+    if not have:
+        return {"days": 0, "of": len(every), "bad": []}
+    grids, bad = {}, []
+    with ProcessPoolExecutor(max_workers=max(1, workers)) as pool:
+        for day, result in zip(have, _safe(pool, [tec.file_of(day, folder) for day in have])):
+            if isinstance(result, Exception):
+                bad.append((day, str(result)))
+            else:
+                grids[day] = result
+    if not grids:
+        return {"days": 0, "of": len(every), "bad": bad}
+    lat, lon, sample = next(iter(grids.values()))
+    cube = np.full((len(every),) + sample.shape, np.nan, dtype=np.float32)
+    for i, day in enumerate(every):
+        if day in grids:
+            cube[i] = grids[day][2]
+    target_folder.mkdir(parents=True, exist_ok=True)
+    np.savez_compressed(target_folder / f"{year}.npz", days=np.array(every, dtype="datetime64[D]"), lat=lat, lon=lon, tec=cube)
+    return {"days": len(grids), "of": len(every), "bad": bad}
+
+
+def load_year(year: int, folder: Path = YEARLY, before: int = WINDOW):
+    """(days, lat, lon, tec) for the year, with the last `before` days of the year before in front when that
+    year is there (NaN otherwise), so that the median of the days before exists from the first of January."""
+    data = np.load(folder / f"{year}.npz")
+    days, lat, lon, cube = data["days"], data["lat"], data["lon"], data["tec"]
+    front_days = days[0] - np.arange(before, 0, -1).astype("timedelta64[D]")
+    front = np.full((before,) + cube.shape[1:], np.nan, dtype=np.float32)
+    earlier = folder / f"{year - 1}.npz"
+    if earlier.is_file():
+        front = np.load(earlier)["tec"][-before:]
+    return np.concatenate([front_days, days]), lat, lon, np.concatenate([front, cube])

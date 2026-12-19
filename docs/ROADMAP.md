@@ -50,6 +50,8 @@ saved as `out/ig_rz.dat`.
 | 13 | `beacon-ci --muf p1240@3000 simple` | `docs/results/beacon-ci-*.txt` (sections 6.7 and 6.8) |
 | 14 | `beacon-recovered` | `docs/results/beacon-recovered.txt` (section 6.9) |
 | 15 | `sonde-transfer` | `docs/results/sonde-transfer.txt` (section 6.10) |
+| 16 | `beacon-near`, `beacon-activity`, `beacon-activity --cw` | `out/beacons/near-<year>.parquet`; `docs/results/beacon-activity*.txt` (section 6.11) |
+| 17 | `beacon-ci --heard either`, `beacon-ci --heard stations` | `docs/results/beacon-ci-p1240-3000-either.txt`, `-stations.txt` (section 6.12) |
 
 `pilot` and `pilot-skill` are earlier forms of step 8: the first counts hours heard that the
 prediction explains, which rewards upward bias; the second pools the two directions of a path. They
@@ -116,6 +118,13 @@ Beacons remove most of the ambiguity of a testable hour without a spot (METHOD.m
 - The hours heard that the MUF gave as closed (sections 6.5 and 6.8): the same count with the
   TEC-corrected MUF; by local time at each end; and against the ratios of operational to basic MUF of
   Recommendation ITU-R P.1240-2.
+- A model of how often the stations of a region make an open path visible, by region, local time,
+  day of the week and contest calendar, fitted on the hours in which the beacon is heard (section
+  6.11), to weigh the hours without a spot on bands and paths that have no beacon; and a check of
+  it on the bands that have both.
+- The beacons on 14100, 18110 and 24930 kHz, which the archive also holds.
+- Whether the higher score of the median with stations (section 6.12) is activity following the
+  usual hours of opening: the same scoring with the hours of the day and the months resampled apart.
 - Pairs shorter than 4000 km, with E modes.
 - A resampling that also draws skimmers, since many pairs share a receiver.
 - For ordinary stations: counting an end as active only when it was heard beyond some distance in a

@@ -13,6 +13,8 @@
     python -m mufval.cli beacons     the tables of the NCDXF beacons, from the archive
     python -m mufval.cli beacon-ci   the MUF predictors against the beacons heard at skimmers
     python -m mufval.cli beacon-recovered the hours given as closed that the TEC correction opens
+    python -m mufval.cli beacon-near the stations near each beacon heard by each skimmer
+    python -m mufval.cli beacon-activity the beacon heard against the stations near it heard
     python -m mufval.cli beacon-pairs how many pairs of beacon and skimmer can be scored
     python -m mufval.cli sonde-fetch download foF2 measured by ionosondes, by station and month (out/giro/)
     python -m mufval.cli sonde-check the monthly median of the maps against the one measured by the ionosondes
@@ -408,11 +410,16 @@ def cmd_beacon_ci(args):
             if done % 50 == 0 or done == total:
                 print(f"\r{text}: {done}/{total} pairs   ", end="", file=sys.stderr, flush=True)
 
-        scored = beacons.groups(paths.OUT / "beacons", args.years, sky, muf, cap, every=args.every, report=report)
+        scored = beacons.groups(paths.OUT / "beacons", args.years, sky, muf, cap, every=args.every, report=report,
+                                heard_by=args.heard)
         print(file=sys.stderr)
         done = boot.analyse([g[:5] for g in scored], resamples=args.resamples, seed=args.seed, names=names,
                             differences=differences)
+        what = {"beacon": "the skimmer reported the beacon",
+                "stations": f"the skimmer reported some station within {beacons.NEAR_KM:,.0f} km of the beacon",
+                "either": f"the skimmer reported the beacon or some station within {beacons.NEAR_KM:,.0f} km of it"}[args.heard]
         lines = ["NCDXF beacons heard at skimmers; a pair is a beacon, a skimmer, a band and a year",
+                 f"heard: {what}; the pairs and their testable hours are those of the beacon",
                  f"MUF of the path: {muf}" + (f", longest hop limited to {cap:,.0f} km" if cap else ""),
                  f"separation (AUC) with 95 % intervals from {args.resamples:,d} resamples of whole days (seed {args.seed})",
                  "a row marked - has fewer than 20 hours heard or not heard and is left out of the pooled figures"]
@@ -467,7 +474,7 @@ def cmd_beacon_ci(args):
             for r in flank:
                 lines.append(f"    {r[3]:6,d} {r[4]:6,d}   {r[5]:+9.1f}  {r[6]:+13.1f}  {r[7]:9.0f}/{r[8]:<9.0f}  {r[9]:8.2f}/{r[10]:<8.2f}  {r[1]} {r[2]} {r[0]}")
         body = "\n".join(line.rstrip() for line in lines) + "\n"
-        target = Path(args.save) / f"beacon-ci-{text.replace('@', '-')}.txt"
+        target = Path(args.save) / (f"beacon-ci-{text.replace('@', '-')}" + ("" if args.heard == "beacon" else f"-{args.heard}") + ".txt")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(body)
         print(f"{text}: written to {target}", file=sys.stderr, flush=True)
@@ -569,6 +576,67 @@ def cmd_sonde_transfer(args):
         a, b = some[0][4], some[0][5]
         print(f"  {some[0][6]['km']:7,.0f} {n:8,d}  " + "  ".join(f"{v:7.2f}" for v in e)
               + f"   {a['name'][:16]} ({a['lat']:+.0f}) <- {b['name'][:16]} ({b['lat']:+.0f})")
+
+
+def cmd_beacon_near(args):
+    from . import beacons
+
+    archive = paths.archive(args.archive)
+    if not PLACES.is_file():
+        raise SystemExit(f"no {PLACES}: python -m mufval.cli places")
+    started = time.perf_counter()
+    print(f"stations within {beacons.NEAR_KM:,.0f} km of a beacon, by skimmer and hour")
+    print("year           rows          spots")
+
+    def report(year, rows, spots):
+        print(f"{year}  {rows:13,d}  {spots:13,d}   {time.perf_counter() - started:.0f} s", flush=True)
+
+    if not beacons.build_near(archive, PLACES, paths.OUT / "beacons", args.years, report=report, memory=args.memory):
+        raise SystemExit("none of those years is in the archive")
+
+
+def cmd_beacon_activity(args):
+    from . import beacons
+
+    rows = beacons.activity(paths.OUT / "beacons", args.years, cw_only=args.cw)
+    print("NCDXF beacons and the stations near them, heard by the same skimmer in the same hour, over the testable")
+    print(f"hours of the usable pairs beyond 4,000 km; near: within {beacons.NEAR_KM:,.0f} km of the beacon"
+          + ("; stations in CW only" if args.cw else ""))
+    print("  given the beacon: of the hours in which the beacon was heard, the share with some station heard")
+    print("  given stations:   of the hours in which some station was heard, the share with the beacon heard")
+    head = "       hours  beacon  stations  either   given the beacon   given stations   neither beacon nor stations"
+
+    def line(name, some):
+        n, b, s, both = (sum(r[k] for r in some) for k in (5, 6, 7, 8))
+        if not n:
+            return
+        either = b + s - both
+        print(f"  {name:24s} {n:10,d} {b / n:7.1%} {s / n:9.1%} {either / n:7.1%} "
+              f"{both / b if b else float('nan'):18.1%} {both / s if s else float('nan'):16.1%} {1 - either / n:14.1%}")
+
+    print("\n  " + f"{'':24s}" + head)
+    line("all", rows)
+    for year in args.years:
+        for band in ("15m", "10m"):
+            line(f"{band} {year}", [r for r in rows if r[2] == year and r[1] == band])
+    print("\n  by day of the week (UTC)")
+    line("Monday to Friday", [r for r in rows if not r[3]])
+    line("Saturday and Sunday", [r for r in rows if r[3]])
+    print("\n  by local solar time at the beacon")
+    for block, name in enumerate(("00 to 06", "06 to 12", "12 to 18", "18 to 24")):
+        line(name, [r for r in rows if r[4] == block])
+        line(name + ", weekend", [r for r in rows if r[4] == block and r[3]])
+    print("\n  by beacon")
+    for name in beacons.used():
+        line(f"{name} {beacons.BEACONS[name][0][:15]}", [r for r in rows if r[0] == name])
+    print("\n  by beacon, Saturday and Sunday over Monday to Friday: the share with stations given the beacon")
+    for name in beacons.used():
+        cells = []
+        for weekend in (False, True):
+            some = [r for r in rows if r[0] == name and r[3] == weekend]
+            b, both = sum(r[6] for r in some), sum(r[8] for r in some)
+            cells.append(both / b if b else float("nan"))
+        print(f"  {name:8s} weekdays {cells[0]:6.1%}   weekend {cells[1]:6.1%}")
 
 
 def cmd_sonde_fetch(args):
@@ -750,6 +818,8 @@ def main(argv=None):
     bi.add_argument("--muf", nargs="+", default=["p1240@3000"], help="simple, p1240, p1240-all, p1240@3000 ...; several can be given")
     bi.add_argument("--save", default="docs/results", help="the folder for beacon-ci-<muf>.txt, with the list pair by pair")
     bi.add_argument("--every", action="store_true", help="also the beacons that moved")
+    bi.add_argument("--heard", choices=["beacon", "either", "stations"], default="beacon",
+                    help="what counts as heard: the beacon, some station near it, or either")
     bi.add_argument("--resamples", type=int, default=2000)
     bi.add_argument("--seed", type=int, default=1)
     bi.set_defaults(run=cmd_beacon_ci)
@@ -759,6 +829,15 @@ def main(argv=None):
     br.add_argument("--muf", default="p1240@3000")
     br.add_argument("--below", type=float, default=0.85)
     br.set_defaults(run=cmd_beacon_recovered)
+    bn = sub.add_parser("beacon-near", help="the stations near each beacon heard by each skimmer, by hour")
+    bn.add_argument("--archive")
+    bn.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
+    bn.add_argument("--memory", default="8GB")
+    bn.set_defaults(run=cmd_beacon_near)
+    ba = sub.add_parser("beacon-activity", help="the beacon heard against the stations near it heard, by the same skimmer")
+    ba.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
+    ba.add_argument("--cw", action="store_true", help="count only stations heard in CW")
+    ba.set_defaults(run=cmd_beacon_activity)
     from . import giro as _giro
     for name, run, text in (("sonde-fetch", cmd_sonde_fetch, "download foF2 measured by ionosondes (GIRO)"),
                             ("sonde-check", cmd_sonde_check, "the median of the maps against the one measured"),

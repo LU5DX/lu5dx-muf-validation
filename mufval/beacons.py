@@ -186,15 +186,24 @@ def _connection(folder: Path):
     return con
 
 
+HEARD = ("beacon", "either", "stations")
+
+
 def groups(folder: Path, years, sky, muf: str = "simple", cap=None, least: int = 20, beyond: float = 4000.0,
-           every: bool = False, report=None) -> list:
+           every: bool = False, report=None, heard_by: str = "beacon") -> list:
     """[(label, year, band, cases, tags, extra)] for every beacon, skimmer, band and year with at least
     `least` testable hours heard and as many not heard, and more than `beyond` km apart.
 
     cases: {"day", "heard", "scores": [median MUF over the band, the same with TEC]}; extra: {"hour", "db",
     "stations", "reports"}, in the same order. The hours in which a predictor has no value are left out.
     sky: a pilot.Ionosphere for those years. tags: the classes of the pair, for the pooled figures.
+
+    heard_by: what counts as heard in an hour. "beacon": the skimmer reported the beacon. "stations": it
+    reported some station within NEAR_KM of the beacon (build_near). "either": one or the other. The pairs
+    and their testable hours are the same in the three cases, chosen by the beacon alone.
     """
+    if heard_by not in HEARD:
+        raise SystemExit(f"heard by {', '.join(HEARD)}")
     import numpy as np
 
     from . import geo, pilot
@@ -204,16 +213,26 @@ def groups(folder: Path, years, sky, muf: str = "simple", cap=None, least: int =
     con = _connection(folder)
     con.sql("CREATE TEMP TABLE keep (beacon VARCHAR, de VARCHAR, band VARCHAR, year INT, gid INT)")
     con.executemany("INSERT INTO keep VALUES (?, ?, ?, ?, ?)", [(r[0], r[1], r[3], r[4], i) for i, r in enumerate(keep)])
+    near_column = near_join = ""
+    if heard_by != "beacon":
+        near = "read_parquet([" + ", ".join(f"'{folder / f'near-{year}.parquet'}'" for year in years) + "])"
+        near_column = ", coalesce(n.stations, 0) AS near"
+        near_join = (f"LEFT JOIN {near} n ON n.beacon = c.beacon AND n.de = c.de AND n.band = c.band "
+                     "AND n.day = c.day AND n.utc_hour = c.utc_hour")
     got = con.sql(f"""
-        SELECT k.gid, c.day, c.utc_hour, c.heard, c.db, c.stations, c.reports
+        SELECT k.gid, c.day, c.utc_hour, c.heard, c.db, c.stations, c.reports{near_column}
         FROM ({cases_sql(folder, years, used(every))}) c
         JOIN keep k ON k.beacon = c.beacon AND k.de = c.de AND k.band = c.band AND k.year = year(c.day)
+        {near_join}
         ORDER BY k.gid, c.day, c.utc_hour
     """).fetchnumpy()
     gid = np.asarray(got["gid"])
     day = np.asarray(got["day"]).astype("datetime64[D]")
     hour = np.asarray(got["utc_hour"]).astype(int)
     heard = np.asarray(got["heard"]).astype(bool)
+    if heard_by != "beacon":
+        others = np.asarray(got["near"]).astype(int) > 0
+        heard = others if heard_by == "stations" else heard | others
     db = np.ma.filled(np.ma.masked_invalid(np.ma.asarray(got["db"], dtype=float)), np.nan)
     stations = np.asarray(got["stations"]).astype(int)
     reports = np.asarray(got["reports"]).astype(int)
@@ -307,3 +326,86 @@ def recovered(scored: list, below: float = 0.85) -> list:
                      int((~shut & heard).sum()), int((~shut & heard & shut_tec).sum()),
                      int((~shut & ~heard).sum()), int((~shut & ~heard & shut_tec).sum())))
     return rows
+
+
+NEAR_KM = 500.0     # a station is near a beacon when the centre of its locator is within this distance
+
+
+def build_near(archive: Path, places_file: Path, folder: Path, years, radius: float = NEAR_KM, report=None,
+               memory: str = "8GB") -> list:
+    """near-<year>.parquet under folder: beacon, de, band, day, utc_hour, stations, cw_stations, spots.
+
+    One row for each hour in which a skimmer reported, on 15 or 10 m, some station whose place is within
+    `radius` km of a beacon: how many different stations, how many of them in CW, and how many spots. The
+    beacons themselves are not counted, nor anything within 0.5 kHz of their frequencies. de is the station
+    that runs the skimmer, as in the other tables. Returns [(year, rows, spots)].
+    """
+    con = _connection(folder)
+    con.sql(f"SET memory_limit = '{memory}'")
+    con.sql(f"CREATE TEMP TABLE skimmer AS {places.skimmers_sql(archive)}")
+    con.sql("CREATE TEMP TABLE b (beacon VARCHAR, lat DOUBLE, lon DOUBLE)")
+    con.executemany("INSERT INTO b VALUES (?, ?, ?)", [(beacon, *place(beacon)) for beacon in BEACONS])
+    con.sql("""
+        CREATE MACRO glat(g) AS (ascii(substr(g, 2, 1)) - 65) * 10 - 90 + CAST(substr(g, 4, 1) AS INT) + 0.5;
+        CREATE MACRO glon(g) AS (ascii(substr(g, 1, 1)) - 65) * 20 - 180 + CAST(substr(g, 3, 1) AS INT) * 2 + 1.0;
+        CREATE MACRO km(lat1, lon1, lat2, lon2) AS 2 * 6371 * asin(sqrt(
+          pow(sin(radians(lat2 - lat1) / 2), 2) +
+          cos(radians(lat1)) * cos(radians(lat2)) * pow(sin(radians(lon2 - lon1) / 2), 2)));
+    """)
+    names = ", ".join(f"'{beacon}'" for beacon in BEACONS)
+    con.sql(f"""
+        CREATE TEMP TABLE close AS
+        SELECT st.dx, b.beacon FROM '{places_file}' st, b
+        WHERE st.dx NOT IN ({names}) AND km(glat(st.grid), glon(st.grid), b.lat, b.lon) <= {radius}""")
+    done = []
+    for year in years:
+        if not any((archive / "rbn-parquet" / f"year={year}").glob("**/*.parquet")):
+            continue
+        raw = f"read_parquet({paths.spot_files(archive, [year])}, hive_partitioning = true)"
+        part, target = folder / f"near-{year}.part", folder / f"near-{year}.parquet"
+        con.sql(f"""
+            COPY (
+              SELECT c.beacon, sk.base AS de, {paths.band_case('s.freq')} AS band, CAST(s.ts AS DATE) AS day,
+                     CAST(hour(s.ts) AS TINYINT) AS utc_hour, count(DISTINCT s.dx) AS stations,
+                     count(DISTINCT s.dx) FILTER (WHERE s.tx_mode = 'CW') AS cw_stations, count(*) AS spots
+              FROM {raw} s JOIN skimmer sk ON sk.de = s.de JOIN close c ON c.dx = s.dx
+              WHERE {paths.band_filter('s.freq')} AND NOT {_near('s.freq', BAND_OF)}
+              GROUP BY ALL
+            ) TO '{part}' (FORMAT parquet, COMPRESSION zstd)""")
+        part.replace(target)
+        row = (year,) + con.sql(f"SELECT count(*), coalesce(sum(spots), 0) FROM '{target}'").fetchall()[0]
+        done.append(row)
+        if report:
+            report(*row)
+    return done
+
+
+def activity(folder: Path, years, least: int = 20, beyond: float = 4000.0, cw_only: bool = False) -> list:
+    """Over the testable hours of the pairs that groups() uses: the beacon heard or not, against stations near
+    the beacon heard or not by the same skimmer in the same hour.
+
+    Rows (beacon, band, year, weekend (true for Saturday and Sunday, UTC), block of local solar time at the
+    beacon (0 to 3, six hours each from midnight), testable hours, beacon heard, stations heard, both).
+    """
+    table = pairs(folder, years)
+    keep = [r for r in table if r[7] >= least and r[6] - r[7] >= least and r[5] > beyond]
+    con = _connection(folder)
+    con.sql("CREATE TEMP TABLE keep (beacon VARCHAR, de VARCHAR, band VARCHAR, year INT)")
+    con.executemany("INSERT INTO keep VALUES (?, ?, ?, ?)", [(r[0], r[1], r[3], r[4]) for r in keep])
+    con.sql("CREATE TEMP TABLE b (beacon VARCHAR, lon DOUBLE)")
+    con.executemany("INSERT INTO b VALUES (?, ?)", [(beacon, place(beacon)[1]) for beacon in used()])
+    near = "read_parquet([" + ", ".join(f"'{folder / f'near-{year}.parquet'}'" for year in years) + "])"
+    column = "cw_stations" if cw_only else "stations"
+    return con.sql(f"""
+        SELECT c.beacon, c.band, year(c.day) AS year, dayofweek(c.day) IN (0, 6) AS weekend,
+               CAST(floor((((c.utc_hour + b.lon / 15.0) % 24 + 24) % 24) / 6) AS INT) AS block,
+               count(*) AS testable, count(*) FILTER (WHERE c.heard) AS beacon_heard,
+               count(*) FILTER (WHERE coalesce(n.{column}, 0) > 0) AS stations_heard,
+               count(*) FILTER (WHERE c.heard AND coalesce(n.{column}, 0) > 0) AS both_heard
+        FROM ({cases_sql(folder, years, used())}) c
+        JOIN keep k ON k.beacon = c.beacon AND k.de = c.de AND k.band = c.band AND k.year = year(c.day)
+        JOIN b ON b.beacon = c.beacon
+        LEFT JOIN {near} n ON n.beacon = c.beacon AND n.de = c.de AND n.band = c.band AND n.day = c.day
+                           AND n.utc_hour = c.utc_hour
+        GROUP BY ALL ORDER BY ALL
+    """).fetchall()

@@ -857,6 +857,93 @@ hundred kilometres at mid-latitudes and less at low latitudes, and the TEC corre
 available everywhere. With two pairs closer than 1,500 km, the distance at which one overtakes the
 other is not determined.
 
+### 6.11 The beacon and the stations near it
+
+A beacon is always on the air but is a weak transmitter; the stations around it are stronger and
+many, but are on the air when their operators choose. For each testable hour of the 833 pairs, the
+same skimmer either reported the beacon or not, and either reported or not some station whose place
+is within 500 km of the beacon, on the same band, away from the beacon frequency
+([results/beacon-activity.txt](results/beacon-activity.txt)). Over 3,005,470 testable hours:
+
+| | Share of the testable hours |
+|---|---|
+| Beacon heard | 7.6 % |
+| Some station near the beacon heard | 8.9 % |
+| Either | 14.8 % |
+| Of the hours with the beacon heard, some station heard | 22.2 % |
+| Of the hours with some station heard, the beacon heard | 19.2 % |
+
+The two overlap little: each misses about four in five of the hours in which the other shows the
+path to be open. Counting only stations heard in CW changes nothing of note (8.5 %, 21.5 % and
+19.3 %; [results/beacon-activity-cw.txt](results/beacon-activity-cw.txt)).
+
+The share of hours with some station heard, given that the beacon is heard, measures how often the
+stations of a region make an open path visible. It is ordered, and far from uniform:
+
+| | Stations heard, given the beacon |
+|---|---|
+| Monday to Friday / Saturday and Sunday (UTC) | 19.4 % / 29.6 % |
+| Local solar time at the beacon, 00–06 / 06–12 / 12–18 / 18–24 | 4.7 % / 27.4 % / 24.6 % / 15.2 % |
+| 15 m: 2015 / 2019 / 2024 | 23.4 % / 10.3 % / 15.9 % |
+| 10 m: 2015 / 2024 | 24.1 % / 37.6 % |
+| New York, Lohja, Mt. Asama, Mt. Umunhum | 74.5 %, 63.0 %, 54.2 %, 50.5 % |
+| Buenos Aires | 40.2 % |
+| Novosibirsk, Tel Aviv, Masterton, Maui, Hong Kong | 23.5 %, 15.8 %, 15.5 %, 13.6 %, 10.3 % |
+| Colombo, Madeira, Pretoria, Caracas, Roleystone, Lima | 7.3 %, 6.5 %, 5.6 %, 4.6 %, 3.6 %, 1.3 % |
+
+It follows the day of the week, the local time and, above all, how many stations there are in the
+region. Where they are few, the beacon is nearly the only evidence that a path is open: from Lima,
+Caracas, Madeira or Pretoria the beacon is heard three to nine times as often as any station.
+
+The reverse share, the beacon heard given that stations are, lies between 10 % and 28 % for every
+beacon. It does not follow the population, as expected of a property of the transmitter.
+
+The places of the stations are those of section 2.2, with their errors; a station within 500 km is
+not on the same path as the beacon; and a skimmer does not repeat every report, so "heard in the
+hour" is a coarse measure for both.
+
+### 6.12 The same paths judged by the beacon, by the stations, and by either
+
+The predictors were scored again on the same pairs and the same testable hours, changing only what
+counts as heard: the beacon (section 6.7), some station within 500 km of the beacon, or either. Path
+MUF by P.1240 with dmax ≤ 3000 km; mean AUC over the usable pairs
+([results/](results/), files `beacon-ci-p1240-3000*.txt`).
+
+All testable hours:
+
+| Heard | Usable pairs | Median | With TEC | TEC − median | Clear for / against |
+|---|---|---|---|---|---|
+| The beacon | 833 | 0.663 | 0.681 | +0.018 [+0.015, +0.020] | 305 / 38 |
+| Either | 833 | 0.683 | 0.693 | +0.011 [+0.007, +0.014] | 261 / 40 |
+| Stations near the beacon | 710 | 0.689 | 0.691 | +0.002 [−0.004, +0.010] | 100 / 31 |
+
+Edge hours:
+
+| Heard | Usable pairs | Median | With TEC | TEC − median | Clear for / against |
+|---|---|---|---|---|---|
+| The beacon | 610 | 0.550 | 0.594 | +0.045 [+0.039, +0.050] | 230 / 26 |
+| Either | 733 | 0.568 | 0.599 | +0.031 [+0.023, +0.039] | 232 / 35 |
+| Stations near the beacon | 553 | 0.585 | 0.597 | +0.013 [−0.002, +0.028] | 87 / 26 |
+
+- On the same paths and hours, the gain of the TEC correction is clear when the beacon is the
+  observation and is not distinguishable from zero when the stations are. With either, it lies
+  between the two.
+- The median scores higher with the stations than with the beacon (0.689 against 0.663). Part of
+  that is sensitivity. Part is likely to be that operators are on the air at the hours in which a
+  band is usually open, so that activity follows the same daily and seasonal pattern as the median;
+  this was not separated.
+- The TEC correction carries only what is particular to the day. The activity of stations also
+  varies from day to day, for reasons that have nothing to do with the ionosphere, and that
+  variation falls on the same scale. This is the most direct explanation available for the weak and
+  uneven gain found with ordinary stations in section 6.3, including its absence over the edge hours
+  of 2024: the observation was too noisy from day to day to show an effect of this size.
+- The numbers of usable pairs differ between the three rows, so the means are not over identical
+  sets.
+
+For judging a correction that acts from day to day, the beacon alone is the cleaner observation.
+The stations add sensitivity and coverage, which matter for describing when a path opens, and they
+bring with them the habits of their operators.
+
 ## 7. Conclusions of the pilot
 
 1. With these data, the TEC correction improves foF2 at mid-latitudes and not consistently at low
@@ -891,7 +978,14 @@ other is not determined.
    predicts foF2 much better than the TEC correction. Farther away, and at low latitudes even at
    1,000 km, a single ionosonde does not help and the TEC correction does, modestly. The two sources
    are complementary rather than equivalent.
-10. No comparison was made with nowcasts that assimilate ionosonde measurements, nor with any
+10. A beacon and the stations around it show the same path open in different hours: each misses
+    about four in five of the hours shown by the other. How often stations make an open path visible
+    runs from 1 % to 75 % with the region, and follows the day of the week and the local time.
+11. Judged by stations instead of by the beacon, on the same paths and hours, the gain of the TEC
+    correction is no longer distinguishable from zero. Spots of ordinary stations are too noisy
+    from day to day to measure a correction of this size; this qualifies conclusion 3, and beacons
+    are the observation on which conclusion 7 rests.
+12. No comparison was made with nowcasts that assimilate ionosonde measurements, nor with any
    prediction program in its full form; the median used here is not such a program.
 
 ## 8. Limits

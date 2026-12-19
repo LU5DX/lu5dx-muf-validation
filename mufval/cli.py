@@ -13,6 +13,10 @@
     python -m mufval.cli beacons     the tables of the NCDXF beacons, from the archive
     python -m mufval.cli beacon-ci   the MUF predictors against the beacons heard at skimmers
     python -m mufval.cli beacon-recovered the hours given as closed that the TEC correction opens
+    python -m mufval.cli data-base   the base tables of the data set, from the archive (stations, beacons)
+    python -m mufval.cli data-cases  the table of analysis, from the base tables
+    python -m mufval.cli q "SQL"     a question to the data set
+    python -m mufval.cli data-hours  the conditions of each UTC hour, downloaded and put in one table
     python -m mufval.cli beacon-near the stations near each beacon heard by each skimmer
     python -m mufval.cli beacon-activity the beacon heard against the stations near it heard
     python -m mufval.cli beacon-pairs how many pairs of beacon and skimmer can be scored
@@ -663,6 +667,79 @@ def cmd_beacon_activity(args):
         print(f"  {name:8s} weekdays {cells[0]:6.1%}   weekend {cells[1]:6.1%}")
 
 
+def cmd_data_base(args):
+    from . import dataset
+
+    archive = paths.archive(args.archive)
+    if not PLACES.is_file():
+        raise SystemExit(f"no {PLACES}: python -m mufval.cli places")
+    started = time.perf_counter()
+    totals = {}
+    print(f"{dataset.FOLDER}/beacons/<year>-<band>.parquet")
+    print("year band     rows    reports  beacons")
+
+    def told(year, band, rows, reports, heard):
+        print(f"{year} {band:4s} {rows:8,d} {int(reports):10,d} {heard:8d}   {time.perf_counter() - started:5.0f} s", flush=True)
+
+    dataset.build_beacons(archive, args.years, report=told, memory=args.memory, force=args.force)
+    print(f"\n{dataset.FOLDER}/stations/<year>-<band>.parquet")
+    print("year band         rows         spots   with a place      MB")
+
+    def report(year, band, rows, spots, placed, size):
+        for key, value in (("rows", rows), ("spots", spots), ("placed", placed), ("size", size)):
+            totals[key] = totals.get(key, 0) + value
+            totals[(band, key)] = totals.get((band, key), 0) + value
+        print(f"{year} {band:4s} {rows:12,d} {spots:13,d} {placed / max(spots, 1):14.1%} {size:7,.0f}   "
+              f"{time.perf_counter() - started:5.0f} s", flush=True)
+
+    dataset.build_stations(archive, PLACES, args.years, bands=args.bands, report=report, memory=args.memory, force=args.force)
+    print(f"\n{dataset.FOLDER}/crowd/<year>-<band>.parquet: {sum(r[2] for r in dataset.build_crowd(archive, args.years, memory=args.memory, force=args.force)):,d} rows")
+    print("\nby band, all the years")
+    for band in args.bands:
+        if (band, "rows") in totals:
+            print(f"     {band:4s} {totals[(band, 'rows')]:12,d} {totals[(band, 'spots')]:13,d} "
+                  f"{totals[(band, 'placed')] / max(totals[(band, 'spots')], 1):14.1%} {totals[(band, 'size')]:7,.0f}")
+    if totals:
+        print(f"     all  {totals['rows']:12,d} {totals['spots']:13,d} {totals['placed'] / max(totals['spots'], 1):14.1%} {totals['size']:7,.0f}")
+
+
+def cmd_data_hours(args):
+    from . import hours, solar
+
+    if not args.no_fetch:
+        hours.fetch(args.years)
+    share = hours.build(args.years, paths.OUT / solar.IG_RZ)
+    print(f"\n{hours.TARGET}: hours with a value, {min(args.years)} to {max(args.years)}")
+    for name, value in share.items():
+        print(f"  {name:20s} {value:6.1%}")
+
+
+def cmd_data_cases(args):
+    from . import dataset
+
+    started = time.perf_counter()
+    print(f"{dataset.FOLDER}/paths.parquet: {dataset.build_paths(memory=args.memory):,d} pairs of beacon and locator")
+    print(f"{dataset.FOLDER}/cases/<year>-<band>.parquet")
+    print("year band         rows      MB")
+    total = [0, 0.0]
+
+    def report(year, band, rows, size):
+        total[0] += rows
+        total[1] += size
+        print(f"{year} {band:4s} {rows:12,d} {size:7,.0f}   {time.perf_counter() - started:5.0f} s", flush=True)
+
+    dataset.build_cases(args.years, report=report, memory=args.memory, force=args.force)
+    print(f"     all  {total[0]:12,d} {total[1]:7,.0f}")
+
+
+def cmd_q(args):
+    from . import dataset
+
+    con = dataset.connect(memory=args.memory)
+    text = Path(args.sql).read_text() if args.sql.endswith(".sql") and Path(args.sql).is_file() else args.sql
+    con.sql(text).show(max_rows=args.rows, max_width=args.width)
+
+
 def cmd_sonde_fetch(args):
     from . import giro
 
@@ -864,6 +941,29 @@ def main(argv=None):
     ba.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
     ba.add_argument("--cw", action="store_true", help="count only stations heard in CW")
     ba.set_defaults(run=cmd_beacon_activity)
+    from . import dataset as _dataset
+    db = sub.add_parser("data-base", help="the two base tables of the data set, from the archive: stations and beacons")
+    db.add_argument("--archive")
+    db.add_argument("--years", type=int, nargs="+", default=list(range(2009, 2031)))
+    db.add_argument("--bands", nargs="+", default=list(_dataset.BANDS), choices=list(_dataset.BANDS))
+    db.add_argument("--memory", default="8GB")
+    db.add_argument("--force", action="store_true", help="build again the files that are already there")
+    db.set_defaults(run=cmd_data_base)
+    dh = sub.add_parser("data-hours", help="the conditions of each UTC hour: Sun, solar wind, geomagnetic field, contests")
+    dh.add_argument("--years", type=int, nargs="+", default=list(range(2009, 2027)))
+    dh.add_argument("--no-fetch", action="store_true", help="do not download; use the files already there")
+    dh.set_defaults(run=cmd_data_hours)
+    dc = sub.add_parser("data-cases", help="the table of analysis, from the base tables: beacon, skimmer, band and hour")
+    dc.add_argument("--years", type=int, nargs="+", default=list(range(2009, 2031)))
+    dc.add_argument("--memory", default="8GB")
+    dc.add_argument("--force", action="store_true")
+    dc.set_defaults(run=cmd_data_cases)
+    qq = sub.add_parser("q", help="put a question to the data set in SQL; the tables are cases, hours, paths, stations, beacons, crowd")
+    qq.add_argument("sql", help="the query, or the name of a file .sql that holds it")
+    qq.add_argument("--rows", type=int, default=60)
+    qq.add_argument("--width", type=int, default=220)
+    qq.add_argument("--memory", default="8GB")
+    qq.set_defaults(run=cmd_q)
     from . import giro as _giro
     for name, run, text in (("sonde-fetch", cmd_sonde_fetch, "download foF2 measured by ionosondes (GIRO)"),
                             ("sonde-check", cmd_sonde_check, "the median of the maps against the one measured"),

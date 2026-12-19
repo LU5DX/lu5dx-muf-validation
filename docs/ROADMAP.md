@@ -101,6 +101,10 @@ Done as far as the F2 layer over long paths goes (METHOD.md, sections 4 and 6.4)
 
 ### 4. Ionosondes
 
+- Tucumán and Bahía Blanca, the two ionosondes of Argentina, from INGV (eSWua): what they cover in
+  time, under what terms, and then both in every comparison. They are the stations nearest to the
+  paths of the study and the ones that decide whether the TEC correction or an ionosonde serves
+  central Argentina better.
 - Every month of the three years, not only March and September, and more stations at low latitudes.
 - More pairs of ionosondes closer than 1,500 km, at several latitudes, to find the distance at which
   an ionosonde stops doing better than the TEC correction (METHOD.md, section 6.10); and several

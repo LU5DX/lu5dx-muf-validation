@@ -125,7 +125,13 @@ hour.
 | HE13N | Hermanus | −34.4 | +19.2 |
 | PSJ5J | Port Stanley | −51.6 | −57.9 |
 
-Tucumán (codes TUJ2O and TNJ2O) has no data in the database for the months examined.
+Argentina has two ionosondes, both AIS-INGV instruments run by Argentine universities with the
+Istituto Nazionale di Geofisica e Vulcanologia: San Miguel de Tucumán (26.9° S, 65.4° W) and Bahía
+Blanca (38.7° S, 62.3° W). Neither is in this comparison. Tucumán (codes TUJ2O and TNJ2O) has no data
+in the GIRO database for the months examined, and Bahía Blanca was not looked for there; the data of
+both are distributed by INGV (eSWua), which was not used. Their absence here says nothing about how
+long they have been in operation. Bahía Blanca is some 570 km from Buenos Aires, within the distance
+at which, at mid-latitudes, an ionosonde does better than the TEC correction (section 6.10).
 
 The data is released under CC BY-NC-SA 4.0 with the Rules of the Road of the Lowell GIRO Data Center.
 It is not redistributed here; only figures derived from it are reported. The providers of the

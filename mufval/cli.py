@@ -6,6 +6,9 @@
     python -m mufval.cli tec-table   the maps as one table by day, hour and cell (out/tec-hourly.npz)
     python -m mufval.cli median      the monthly median foF2 and M(3000)F2 on the same grid (out/median.npz)
     python -m mufval.cli pilot       for the paths of the pilot, what was heard against what each predictor gives
+    python -m mufval.cli sonde-fetch download foF2 measured by ionosondes, by station and month (out/giro/)
+    python -m mufval.cli sonde-check the monthly median of the maps against the one measured by the ionosondes
+    python -m mufval.cli sonde-daily day by day at the ionosondes: the median and the median with TEC against foF2
 """
 
 import argparse
@@ -154,6 +157,105 @@ def cmd_pilot(args):
                   f"   {only_long:10.1%}")
 
 
+def cmd_sonde_fetch(args):
+    from . import giro
+
+    wanted = [(code, year, month) for code in args.stations for year in args.years for month in args.months]
+    print(f"{len(wanted)} station-months wanted, one request at a time, from {giro.URL}")
+    counts, failed = {}, []
+    for i, (code, year, month) in enumerate(wanted, 1):
+        result = giro.fetch_one(code, year, month)
+        kind = result if result in ("have", "new", "empty") else "failed"
+        counts[kind] = counts.get(kind, 0) + 1
+        if kind == "failed":
+            failed.append(f"{code} {year}-{month:02d} ({result})")
+        print(f"\r{i}/{len(wanted)}  {code} {year}-{month:02d}: {kind}        ", end="", flush=True)
+        if kind != "have":
+            time.sleep(args.pause)
+    print(f"\r{giro.FOLDER}: already there {counts.get('have', 0)}, with data {counts.get('new', 0)}, "
+          f"nothing at the service {counts.get('empty', 0)}, failed {counts.get('failed', 0)}" + " " * 20)
+    for item in failed[:12]:
+        print(f"  failed: {item}")
+    if failed:
+        print("  run it again to try the failed ones")
+    print("  Data of GIRO (Reinisch and Galkin, 2011), licence CC BY-NC-SA 4.0; see mufval/giro.py")
+
+
+def cmd_sonde_check(args):
+    import numpy as np
+
+    from . import giro, median, solar
+
+    indices = solar.read_ig_rz(paths.OUT / solar.IG_RZ)
+    blocks = (("night", (22, 23, 0, 1, 2, 3, 4)), ("morning", (5, 6, 7, 8, 9)), ("midday", (10, 11, 12, 13, 14)),
+              ("evening", (15, 16, 17, 18, 19, 20, 21)))
+    print("monthly median foF2 of the maps over the one measured, by local solar time; 1.00 is agreement")
+    print("  A: the maps at the IG12 of the month      B: the same with IG12 not taken below 0")
+    print("  station                  lat    lon  month    IG12  hours " + "  ".join(f"{name:>7s} A    B " for name, _ in blocks))
+    for code in args.stations:
+        for year in args.years:
+            for month in args.months:
+                path = giro.file_of(code, year, month)
+                if not path.is_file():
+                    continue
+                station, times, values = giro.read(path)
+                if station is None or values.size == 0:
+                    continue
+                measured, days = giro.hourly_median(times, values)
+                if np.isnan(measured).all():
+                    continue
+                ig12 = indices[(year, month)][0]
+                lat, lon = np.array([station["lat"]]), np.array([station["lon"]])
+                a = median.maps(year, month, ig12, lat, lon)[0][:, 0, 0]
+                b = median.maps(year, month, ig12, lat, lon, floor=0.0)[0][:, 0, 0]
+                local = (np.arange(24) + station["lon"] / 15.0) % 24
+                cells = []
+                for _, wanted in blocks:
+                    pick = np.isin(np.floor(local).astype(int), wanted) & ~np.isnan(measured)
+                    cells.append(f"{np.median(a[pick] / measured[pick]):8.2f} {np.median(b[pick] / measured[pick]):5.2f}"
+                                 if pick.any() else "       -     -")
+                print(f"  {code} {station['name'][:16]:16s} {station['lat']:+5.1f} {station['lon']:+6.1f}  {year}-{month:02d}"
+                      f"  {ig12:6.1f}  {int((~np.isnan(measured)).sum()):5d} " + "  ".join(cells))
+
+
+def cmd_sonde_daily(args):
+    import numpy as np
+
+    from . import solar, sondes, tecgrid
+
+    indices = solar.read_ig_rz(paths.OUT / solar.IG_RZ)
+    tec = dict(np.load(tecgrid.TARGET))
+    cache, rows = {}, []
+    print("error of each prediction of foF2, hour by hour and day by day (root mean square, MHz)")
+    print("  map: median of the maps   own: median of the station itself that month   +TEC: with the TEC correction")
+    print("  corr: correlation between the day-to-day change of foF2 measured and the TEC correction")
+    print("  station                  lat  month    hours    map  map+TEC  change     own  own+TEC  change   corr")
+    for code in args.stations:
+        for year in args.years:
+            for month in args.months:
+                if (year, month) not in indices:
+                    continue
+                r = sondes.compare(code, year, month, tec, cache, indices[(year, month)][0])
+                if r is None:
+                    continue
+                rows.append((year, r))
+                s = r["station"]
+                print(f"  {code} {s['name'][:16]:16s} {s['lat']:+5.1f}  {year}-{month:02d}  {r['hours']:5d}"
+                      f"  {r['map']:5.2f}  {r['map_tec']:7.2f}  {r['map_tec'] / r['map'] - 1:+6.0%}"
+                      f"   {r['own']:5.2f}  {r['own_tec']:7.2f}  {r['own_tec'] / r['own'] - 1:+6.0%}  {r['corr']:5.2f}")
+    print("  all the hours together, by year (errors weighted by the number of hours):")
+    for year in sorted({y for y, _ in rows}):
+        some = [r for y, r in rows if y == year]
+        n = sum(r["hours"] for r in some)
+
+        def together(key):
+            return (sum(r[key] ** 2 * r["hours"] for r in some) / n) ** 0.5
+
+        print(f"    {year}  {n:6,d} hours   map {together('map'):5.2f} -> {together('map_tec'):5.2f} "
+              f"({together('map_tec') / together('map') - 1:+.0%})    own {together('own'):5.2f} -> {together('own_tec'):5.2f} "
+              f"({together('own_tec') / together('own') - 1:+.0%})")
+
+
 def main(argv=None):
     cl = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     cl.add_argument("--archive", help="folder with rbn-parquet/, station-grids.csv and skimmer-grids.csv "
@@ -182,6 +284,17 @@ def main(argv=None):
     pl.add_argument("--paths", nargs="+", default=["lu-paris", "lu-newyork", "lu-tokyo"])
     pl.add_argument("--median", default=str(paths.OUT / "median.npz"), help="the table of the monthly median to use")
     pl.set_defaults(run=cmd_pilot)
+    from . import giro as _giro
+    for name, run, text in (("sonde-fetch", cmd_sonde_fetch, "download foF2 measured by ionosondes (GIRO)"),
+                            ("sonde-check", cmd_sonde_check, "the median of the maps against the one measured"),
+                            ("sonde-daily", cmd_sonde_daily, "day by day: the median and the median with TEC")):
+        sd = sub.add_parser(name, help=text)
+        sd.add_argument("--stations", nargs="+", default=list(_giro.STATIONS), help="URSI codes")
+        sd.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
+        sd.add_argument("--months", type=int, nargs="+", default=[3, 9])
+        if name == "sonde-fetch":
+            sd.add_argument("--pause", type=float, default=3.0, help="seconds to wait after each request")
+        sd.set_defaults(run=run)
     args = cl.parse_args(argv)
     args.run(args)
 

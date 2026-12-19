@@ -23,6 +23,8 @@ stands, how to reproduce it, and what remains, in the order it would be taken up
 - Path MUF by Recommendation ITU-R P.1240-2, with and without a limit on the hop length and at every
   hop, compared with the simple computation; hours heard that the MUF gave as closed, by UTC hour;
   the median maps at the hour against the middle of the hour.
+- A data set that every question can be put to with a query (DATASET.md): stations on nine bands,
+  beacons on five, conditions by hour, contests, paths, and predictions for 2011 to 2026.
 - Tables of the NCDXF beacons from the archive, 2011 to 2026; the MUF predictors scored on 833 pairs
   of beacon and skimmer; signal and number of reports in the hours heard that the MUF gave as closed.
 
@@ -58,6 +60,15 @@ prediction explains, which rewards upward bias; the second pools the two directi
 are kept for reference and should not be used for conclusions.
 
 ## Next, in order
+
+### 0. The analyses on the data set
+
+The scoring of METHOD.md sections 6.7 to 6.12 was done with programs that worked out everything
+again each time, on two bands and three years. To be repeated as queries on the data set, with the
+resampling as a separate step: the separation of each predictor and its intervals on five bands and
+sixteen years; the definition of a testable hour, which is now a matter of choosing columns (in
+particular, requiring that the skimmer reported some beacon in the same hour); the history predictor
+with the conditions of the day (`hours`); and then the bands without beacons, from `stations`.
 
 ### 1. Uncertainty
 

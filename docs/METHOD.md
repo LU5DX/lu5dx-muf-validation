@@ -944,6 +944,31 @@ For judging a correction that acts from day to day, the beacon alone is the clea
 The stations add sensitivity and coverage, which matter for describing when a path opens, and they
 bring with them the habits of their operators.
 
+### 6.13 Five bands and sixteen years
+
+After the pilot, the tables were rebuilt as a data set covering nine bands for stations, five for the
+beacons, and 2011 to 2026 for the predictions ([DATASET.md](DATASET.md)). The first question put to
+it repeats section 6.9 on all of it: the share of hours in which the beacon is heard, by what the
+median MUF and the TEC-corrected MUF say. "Closed" is a MUF below 0.85 of the lower edge of the band;
+hours with the beacon reported somewhere that day, pairs more than 4000 km apart with the beacon heard
+at least once in the year; 106.8 million hours in all.
+
+| Band | Hours (millions) | Both open | Median closed, TEC open | Median open, TEC closed | Both closed |
+|---|---|---|---|---|---|
+| 20 m | 38.6 | 4.89 % | 3.69 % | 2.65 % | 1.75 % |
+| 17 m | 23.4 | 6.95 % | 5.57 % | 3.71 % | 2.00 % |
+| 15 m | 22.6 | 5.99 % | 4.02 % | 2.75 % | 1.19 % |
+| 12 m | 10.7 | 8.74 % | 5.33 % | 3.60 % | 1.48 % |
+| 10 m | 11.5 | 6.46 % | 3.18 % | 2.22 % | 0.55 % |
+
+On every band the four shares fall in the same order as in section 6.9. The hours that the
+correction opens are heard two to six times as often as those it leaves closed, and the hours it
+closes about half as often as those it leaves open; the contrast grows with frequency, as it should
+if the MUF matters more the higher the band. These are sums of hours without intervals, over pairs
+that are not the 833 of section 6.7, and with a looser condition for a testable hour; they show that
+the pattern is not particular to two bands and three years, and no more than that. The scoring of
+sections 6.7 and 6.12 has not yet been repeated on the data set.
+
 ## 7. Conclusions of the pilot
 
 1. With these data, the TEC correction improves foF2 at mid-latitudes and not consistently at low

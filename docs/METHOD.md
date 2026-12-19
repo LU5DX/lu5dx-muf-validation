@@ -1,8 +1,9 @@
 # Method and results of the pilot
 
 This document describes what was done, with which data, and what came out, in enough detail to be
-reproduced or challenged. It reports a pilot: three paths, two bands, three years for the ionospheric
-predictors. The scores of the paths carry confidence intervals from a resampling of whole days
+reproduced or challenged. It reports a pilot on two bands and three years, with two kinds of
+observation: the spots of ordinary stations on three paths out of Buenos Aires, and the beacons of
+the International Beacon Project heard at receivers over the globe. The scores of the paths carry confidence intervals from a resampling of whole days
 (section 5.5); the comparisons with ionosondes do not (section 8.1).
 
 ## 1. Questions
@@ -13,6 +14,8 @@ predictors. The scores of the paths carry confidence intervals from a resampling
 2. Does that correction improve the prediction of whether an HF path out of central Argentina is
    actually open on 21 and 28 MHz, judged against the spots of the Reverse Beacon Network (RBN)?
 3. How does a predictor built only from the RBN spots of other years compare with both?
+4. Do the answers hold when the transmitter is a beacon of known place that is always on the air,
+   and over paths in every part of the globe?
 
 ## 2. Data
 
@@ -23,6 +26,7 @@ predictors. The scores of the paths carry confidence intervals from a resampling
 | Monthly median foF2 and M(3000)F2 | CCIR maps as computed by PyIRI 0.1.7 (Forsythe et al., 2024) | median ionosphere |
 | IG12 and Rz12 | IRI indices file `ig_rz.dat`, irimodel.org/indices (file dated 19 August 2025) | solar level |
 | foF2 measured | GIRO Digital Ionogram Database, service `fastchar/getbest` (Reinisch and Galkin, 2011) | validation of foF2 |
+| Places of the beacons | NCDXF/IARU International Beacon Project, list of locations at ncdxf.org/beacon (read December 2026) | geometry |
 | Positions of stations | HamQTH.com, HamDB.org, QRZ.com, a file of Japanese licences, callsign rules | geometry |
 
 ### 2.1 Spots
@@ -126,6 +130,28 @@ Tucumán (codes TUJ2O and TNJ2O) has no data in the database for the months exam
 The data is released under CC BY-NC-SA 4.0 with the Rules of the Road of the Lowell GIRO Data Center.
 It is not redistributed here; only figures derived from it are reported. The providers of the
 individual stations have not yet been contacted, which the Rules ask for before use in a publication.
+
+### 2.7 Beacons
+
+The eighteen beacons of the NCDXF/IARU International Beacon Project transmit in turn on 14100,
+18110, 21150, 24930 and 28200 kHz: ten seconds every three minutes on each frequency, day and
+night, beginning with the callsign at 100 W to a vertical antenna. The skimmers of the RBN report
+them like any other station. Unlike a station, a beacon is on the air whether or not anybody is on
+the band, its place and power are known, and its frequency lies outside the busiest segments.
+
+The spots of the beacons are taken from the archive by callsign and frequency (within 0.5 kHz), not
+by the label the RBN gives them, which was introduced after 2015. Three tables are made, by year:
+the hours in which each skimmer reported each beacon on 21150 or 28200 kHz, with the number of
+reports and the median of the signal-to-noise ratio; the days in which each beacon was reported by
+any skimmer on any of the five frequencies; and the hours in which each skimmer reported anything on
+each band.
+
+Places are the grid squares of the list of the project. Two beacons are left out because they moved
+during the period by more than a cell of the maps and the dates were not established: VE8AT (Eureka
+to Inuvik) and 5Z4B (within Kenya). The beacon of Hawaii changed callsign and island and is treated
+as two (KH6WO to 2015, KH6RS after). The place of YV5B is taken from a copy of an older list. Up to
+sixteen beacons are therefore in use at a time. A beacon that was reported on
+28200 kHz under a different callsign, or a station calling on a beacon frequency, is not counted.
 
 ## 3. Predictors of foF2
 
@@ -299,6 +325,28 @@ every row the same weight whatever its number of hours: the question asked is wh
 does better across cases, not across hours, which would let the two busiest paths decide.
 
 What the intervals do not cover is in section 8.1.
+
+### 5.6 Beacons as transmitters
+
+The unit is a beacon, a skimmer, a band and an hour.
+
+- **Testable**: the beacon was reported that day by some skimmer on any of its five frequencies; the
+  skimmer reported something on the band in that hour; and the skimmer reported some beacon on that
+  band during that calendar month, which shows that it covers the beacon frequency (many do not,
+  above all on 10 m).
+- **Heard**: the skimmer reported the beacon in that hour.
+
+A pair is a beacon, a skimmer, a band and a year. Pairs are used when the short way between them is
+longer than 4000 km (so that E modes do not enter) and they have at least 20 testable hours heard
+and 20 not heard. Only one direction exists, from the beacon to the skimmer.
+
+Scoring is that of sections 5.3 and 5.5 for the median and the TEC-corrected MUF. Within a year the
+same resampled days are used for every pair. The pooled figures give every pair the same weight. The
+history predictor of section 5.4 was not computed for the beacons.
+
+The ambiguity of section 5.2 is reduced, not removed: a testable hour not heard may still be one in
+which the skimmer was busy elsewhere in its passband, or the beacon was off for part of a day in which
+it was reported.
 
 ## 6. Results
 
@@ -633,6 +681,107 @@ Aires, March 2024, 10 UTC: 6.4 to 7.3 MHz). The effect on the results is small:
 Neither the spots nor the ionosondes distinguish the two conventions. A shift in time moves both
 edges of the predicted opening the same way, and cannot widen it. The maps at the hour are kept.
 
+### 6.7 Beacons heard at skimmers
+
+Usable pairs beyond 4000 km:
+
+| Year | 15 m | 10 m | Skimmers (15 m / 10 m) | Testable hours (15 m / 10 m) |
+|---|---|---|---|---|
+| 2015 | 116 | 51 | 27 / 16 | 378,473 / 116,892 |
+| 2019 | 76 | 1 | 26 / 1 | 133,225 / 1,195 |
+| 2024 | 371 | 218 | 63 / 51 | 1,595,598 / 780,079 |
+
+833 pairs in all, of which 139 between 10,000 and 13,000 km and 79 beyond; 83 have an end within
+1,000 km of Buenos Aires. Between 5 % and 9 % of the testable hours are heard.
+
+Mean AUC over the usable pairs, path MUF by P.1240 with dmax ≤ 3000 km, with 95 % intervals for the
+difference. The list pair by pair is in
+[results/beacon-ci-p1240-3000.txt](results/beacon-ci-p1240-3000.txt).
+
+All testable hours:
+
+| Pairs | Number | Median | With TEC | TEC − median |
+|---|---|---|---|---|
+| All | 833 | 0.663 | 0.681 | +0.018 [+0.015, +0.020] |
+| 2015 | 167 | 0.690 | 0.708 | +0.018 [+0.013, +0.024] |
+| 2019 | 77 | 0.730 | 0.759 | +0.028 [+0.024, +0.033] |
+| 2024 | 589 | 0.647 | 0.663 | +0.016 [+0.013, +0.019] |
+| 15 m | 563 | 0.620 | 0.643 | +0.023 [+0.020, +0.026] |
+| 10 m | 270 | 0.753 | 0.760 | +0.007 [+0.003, +0.010] |
+| 4,000–7,000 km | 316 | 0.688 | 0.701 | +0.012 [+0.009, +0.015] |
+| 7,000–10,000 km | 299 | 0.643 | 0.661 | +0.018 [+0.015, +0.021] |
+| 10,000–13,000 km | 139 | 0.630 | 0.654 | +0.024 [+0.020, +0.028] |
+| Over 13,000 km | 79 | 0.696 | 0.723 | +0.028 [+0.022, +0.033] |
+| An end within 1,000 km of Buenos Aires | 83 | 0.653 | 0.669 | +0.016 [+0.011, +0.022] |
+
+Edge hours:
+
+| Pairs | Number | Median | With TEC | TEC − median |
+|---|---|---|---|---|
+| All | 610 | 0.550 | 0.594 | +0.045 [+0.039, +0.050] |
+| 2015 | 125 | 0.533 | 0.590 | +0.057 [+0.044, +0.069] |
+| 2019 | 40 | 0.539 | 0.613 | +0.074 [+0.060, +0.088] |
+| 2024 | 445 | 0.555 | 0.594 | +0.038 [+0.032, +0.045] |
+| 15 m | 391 | 0.534 | 0.587 | +0.053 [+0.046, +0.060] |
+| 10 m | 219 | 0.578 | 0.607 | +0.030 [+0.021, +0.037] |
+| An end within 1,000 km of Buenos Aires | 60 | 0.579 | 0.600 | +0.021 [+0.010, +0.031] |
+
+The difference is clear, pair by pair, in favour of the TEC correction in 305 pairs and against it
+in 38, of 833; over the edge hours, in 230 and 26 of 610. With no effect, about 21 pairs on each
+side would be expected in the first case and 15 in the second.
+
+Reading:
+
+- The gain of the TEC correction is clear in every class of pairs: each year, each band, each range
+  of distance. Over the edge hours it is about three times the gain found with ordinary stations
+  (section 6.3), and it is clear in 2024, where with stations it was not.
+- It is larger at solar minimum, on 15 m and on the longer paths, and about half the overall value
+  for the pairs with an end near Buenos Aires, which agrees with the weaker result of the
+  correction at low latitudes against ionosondes (section 6.2).
+- In absolute terms the scores stay modest. Over the edge hours the correction takes the mean AUC
+  from 0.55 to 0.59. On 15 m in 2024 the median scores 0.584 even with a transmitter that is always
+  on: when the band is predicted open most of the time, the MUF does not decide whether it is heard.
+- The simple path MUF gives the same picture: 0.657 and 0.674 over all hours, a difference of +0.016
+  [+0.014, +0.019]; +0.046 [+0.039, +0.051] over the edge hours.
+- The mean scores are higher than those of section 6.3 (0.66 against 0.61 for the median), but the
+  paths are not the same, so the two cannot be compared as a measure of what the ambiguity of
+  activity costs.
+
+The intervals cover the sampling of days. The 833 pairs share at most 63 skimmers a band, and a
+receiver with a fault of its own affects all its pairs together; that is not in the intervals.
+
+### 6.8 Signal in the hours heard that the median MUF gave as closed
+
+If the hours of section 6.5 were reception above the basic MUF, by scatter or other marginal
+modes, their signals should be weaker than those of the hours given as open. For the beacons the
+transmitter, its power, its antenna and its frequency are the same in both, and the comparison is
+made within each pair, so that the receiver is the same too. For each pair with at least ten hours
+heard of each kind (377 pairs), with the median MUF below 0.85 of the band for "closed" and at or
+above 1.00 for "open":
+
+| Quantity | Closed | Open | Closed against open, median over pairs [quartiles] |
+|---|---|---|---|
+| Signal-to-noise ratio reported, dB (median of pairs) | 9.0 | 10.0 | −1.0 [−2.2, 0.0]; lower in 61 % of pairs |
+| The same within thirds of the occupation of the band | | | −0.5 [−2.0, +1.0]; lower in 56 % of 359 pairs |
+| Reports of the beacon in an hour heard (mean of pairs) | 1.43 | 1.61 | ratio 0.90 [0.80, 1.01]; lower in 73 % of pairs |
+| Stations reported by the skimmer in the hour (median of pairs) | 11 | 26 | |
+
+The hours given as closed carry signals about 1 dB weaker and are decoded about 10 % fewer times
+than the hours given as open. Both differences have the sign expected of weaker signals and both
+are small. On this evidence the hours heard and given as closed are not, in the main, marginal
+reception: the band was open much as in the other hours, and it is the median MUF that is too low
+there.
+
+Three reservations. The signal-to-noise ratio of the RBN is relative to the noise of that receiver
+at that moment, not a field strength; the band is less occupied in the hours given as closed (11
+stations reported against 26), which changes the conditions of the receiver, and comparing hours of
+similar occupation is only a partial control. A skimmer reports only what it decodes, so the ratio
+reported is cut off from below and would not show a population of signals near the threshold; the
+number of reports in the hour is not cut off in that way, but the RBN does not repeat a report at
+every transmission, and with about 1.5 reports an hour its range is narrow. And the same count with
+the TEC-corrected MUF, which would show how many of these hours the correction recovers, was not
+made.
+
 ## 7. Conclusions of the pilot
 
 1. With these data, the TEC correction improves foF2 at mid-latitudes and not consistently at low
@@ -651,8 +800,15 @@ edges of the predicted opening the same way, and cannot widen it. The maps at th
    length, or at every hop, changes the mean score by 0.013 at most. What limits the MUF predictors
    here is not the formula that takes foF2 to the MUF.
 6. The band is heard at the start and at the end of an opening in hours that the median basic MUF
-   gives as closed. The quantity observed is closer to an operational MUF than to the basic one.
-7. No comparison was made with nowcasts that assimilate ionosonde measurements, nor with any
+   gives as closed. With beacons, the signals of those hours are within about 1 dB of those of the
+   hours given as open and are decoded nearly as often, which points to a median MUF that is too
+   low there rather than to marginal reception above it.
+7. With beacons as transmitters, over 833 pairs of beacon and receiver on paths of 4,000 to 20,000
+   km, the TEC correction improves the separation in every class of pairs: by 0.018 [0.015, 0.020]
+   over all testable hours and by 0.045 [0.039, 0.050] over the hours in which the median cannot
+   decide, in 2024 as well. For pairs with an end near Buenos Aires the gain is about half of that.
+   The scores remain modest in absolute terms.
+8. No comparison was made with nowcasts that assimilate ionosonde measurements, nor with any
    prediction program in its full form; the median used here is not such a program.
 
 ## 8. Limits
@@ -677,8 +833,11 @@ in RMS error given there are descriptive.
 
 ### 8.2 Scope
 
-Three paths from one region, two bands, three years for the ionospheric predictors, two months for
-the ionosondes. Nothing is claimed for other paths, for the low bands or for other seasons.
+Two bands, three years for the ionospheric predictors, two months for the ionosondes. With ordinary
+stations, three paths from one region. With beacons, up to sixteen transmitters, all of 100 W
+to a vertical antenna, in one direction, heard by at most 63 receivers a band, and nothing on 10 m at
+solar minimum. Nothing is claimed for the low bands, for paths shorter than 4000 km, or for stations
+with directive antennas.
 
 ### 8.3 Model
 

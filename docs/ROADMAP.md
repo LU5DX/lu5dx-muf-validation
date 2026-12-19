@@ -23,6 +23,8 @@ stands, how to reproduce it, and what remains, in the order it would be taken up
 - Path MUF by Recommendation ITU-R P.1240-2, with and without a limit on the hop length and at every
   hop, compared with the simple computation; hours heard that the MUF gave as closed, by UTC hour;
   the median maps at the hour against the middle of the hour.
+- Tables of the NCDXF beacons from the archive, 2011 to 2026; the MUF predictors scored on 833 pairs
+  of beacon and skimmer; signal and number of reports in the hours heard that the MUF gave as closed.
 
 ## Reproducing it
 
@@ -44,6 +46,8 @@ saved as `out/ig_rz.dat`.
 | 9 | `pilot-ci --muf simple p1240 p1240@4000 p1240@3000 p1240-all --save docs/results` | the same scores with intervals, and the differences, for each computation of the path MUF (sections 6.3 and 6.4) |
 | 10 | `pilot-misses --muf p1240 --dmax-cap 3000` | `docs/results/pilot-misses-p1240-3000.txt` (section 6.5) |
 | 11 | `median --offset 0.5 --out out/median-half.npz`, then `pilot-ci --median out/median-half.npz` and `sonde-daily --offset 0.5` | section 6.6; `docs/results/half-hour/` |
+| 12 | `beacons --years 2009 ... 2026`, `beacon-pairs` | `out/beacons/`; the counts of section 6.7 |
+| 13 | `beacon-ci --muf p1240@3000 simple` | `docs/results/beacon-ci-*.txt` (sections 6.7 and 6.8) |
 
 `pilot` and `pilot-skill` are earlier forms of step 8: the first counts hours heard that the
 prediction explains, which rewards upward bias; the second pools the two directions of a path. They
@@ -95,17 +99,22 @@ Done as far as the F2 layer over long paths goes (METHOD.md, sections 4 and 6.4)
 - The skimmers still without a position (1.6 % of the spots).
 - Beacons placed from published lists of beacons instead of the address of their keeper.
 
-### 6. Activity control
+### 6. Activity control and beacons
 
-The band is heard at both ends of an opening in hours given as closed (METHOD.md, section 6.5). To be
-examined: the ratios of operational to basic MUF of Recommendation ITU-R P.1240-2 as a predictor in
-their own right; the signal-to-noise ratio of the spots of those hours against that of mid-opening,
-which would tell reception above the MUF from an error of the maps; and the same count with the
-TEC-corrected MUF.
+Beacons remove most of the ambiguity of a testable hour without a spot (METHOD.md, sections 5.6 and
+6.7). What remains:
 
-A testable hour without a spot is ambiguous (METHOD.md, section 5.2). Options to narrow it: beacons
-as transmitters of known schedule and place; counting an end as active only when it was heard beyond
-some distance in a comparable direction; separating modes with different decoding thresholds.
+- The dates at which VE8AT and 5Z4B moved, to bring them in; the periods in which each beacon was off
+  or at reduced power, from the records of the project.
+- The predictor from history on the beacons, where it cannot learn habits of activity. It needs a
+  faster form than the present one.
+- The hours heard that the MUF gave as closed (sections 6.5 and 6.8): the same count with the
+  TEC-corrected MUF; by local time at each end; and against the ratios of operational to basic MUF of
+  Recommendation ITU-R P.1240-2.
+- Pairs shorter than 4000 km, with E modes.
+- A resampling that also draws skimmers, since many pairs share a receiver.
+- For ordinary stations: counting an end as active only when it was heard beyond some distance in a
+  comparable direction; separating modes with different decoding thresholds.
 
 ### 7. Predictor from history
 

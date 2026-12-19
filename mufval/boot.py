@@ -58,31 +58,45 @@ def interval(values: np.ndarray, level: float = 0.95):
     return tuple(float(v) for v in np.quantile(values, [(1 - level) / 2, 1 - (1 - level) / 2]))
 
 
-def analyse(groups: list, resamples: int = 2000, seed: int = 1, edge=(0.85, 1.15), least_heard: int = 20) -> dict:
-    """groups: [(label, year, band, cases)], cases as pilot.scored_cases gives them. Returns
+def _columns(cases, columns, first_day):
+    """(day index, heard, [scores]) from cases given as a list of tuples or as a dict of arrays with the keys
+    "day" (dates as datetime64[D]), "heard" and "scores" (a list of arrays)."""
+    if isinstance(cases, dict):
+        day = (cases["day"].astype("datetime64[D]") - np.datetime64(first_day)).astype(int)
+        return day, cases["heard"].astype(bool), [np.asarray(s, dtype=float) for s in cases["scores"]]
+    return (np.array([(c[0] - first_day).days for c in cases]), np.array([c[1] for c in cases]),
+            [np.array([c[k] for c in cases]) for k in columns])
 
-    {"rows": [dict for each group and for its edge hours], "pooled": [dict for each year and for all years]}
+
+def analyse(groups: list, resamples: int = 2000, seed: int = 1, edge=(0.85, 1.15), least_heard: int = 20,
+            names=SCORES, columns=(2, 3, 4, 5), differences=DIFFERENCES) -> dict:
+    """groups: [(label, year, band, cases)] or [(label, year, band, cases, tags)]; cases as
+    pilot.scored_cases gives them, or as a dict of arrays (see _columns); tags, a set of names of the
+    classes the group belongs to. Returns
+
+    {"rows": [dict for each group and for its edge hours], "pooled": [dict for each year, for all years and
+    for each tag]}
 
     A row holds the point value and the interval of each score and of each difference. The pooled figures
     are the mean of each difference over the rows with at least `least_heard` hours heard and as many not
-    heard, resample by resample.
+    heard, resample by resample. The first score is the one that defines the edge.
     """
     rng = np.random.default_rng(seed)
-    years = sorted({year for _, year, _, _ in groups})
+    years = sorted({group[1] for group in groups})
     drawn, first_day, n_days = {}, {}, {}
     for year in years:
         first_day[year] = dt.date(year, 1, 1)
         n_days[year] = (dt.date(year + 1, 1, 1) - first_day[year]).days
         drawn[year] = draw(n_days[year], resamples, rng)
     rows = []
-    for label, year, band, cases in groups:
-        day = np.array([(c[0] - first_day[year]).days for c in cases])
-        heard = np.array([c[1] for c in cases])
-        scores = [np.array([c[k] for c in cases]) for k in (2, 3, 4, 5)]
+    for group in groups:
+        label, year, band, cases = group[:4]
+        tags = set(group[4]) if len(group) > 4 else set()
+        day, heard, scores = _columns(cases, columns, first_day[year])
         near = (scores[0] >= edge[0]) & (scores[0] <= edge[1])
         for subset, pick in (("all", np.ones(heard.size, dtype=bool)), ("edge", near)):
             h, d = heard[pick], day[pick]
-            row = {"label": label, "year": year, "band": band, "subset": subset, "hours": int(h.size),
+            row = {"label": label, "year": year, "band": band, "subset": subset, "hours": int(h.size), "tags": tags,
                    "heard": int(h.sum()), "usable": int(h.sum()) >= least_heard and int((~h).sum()) >= least_heard}
             samples, points = [], []
             for score in scores:
@@ -90,24 +104,32 @@ def analyse(groups: list, resamples: int = 2000, seed: int = 1, edge=(0.85, 1.15
                 points.append(float(auc_of(np.ones((1, n_days[year])), k, positives, negatives)[0]))
                 samples.append(auc_of(drawn[year], k, positives, negatives))
             row["auc"] = [(point, *interval(sample)) for point, sample in zip(points, samples)]
-            row["diff"] = [(points[a] - points[b], *interval(samples[a] - samples[b])) for _, a, b in DIFFERENCES]
+            row["diff"] = [(points[a] - points[b], *interval(samples[a] - samples[b])) for _, a, b in differences]
             row["_samples"] = samples
             row["_points"] = points
             rows.append(row)
+    every_tag = sorted({tag for row in rows for tag in row["tags"]})
     pooled = []
     for subset in ("all", "edge"):
         usable = [row for row in rows if row["subset"] == subset and row["usable"]]
-        for scope in years + ["all years"]:
-            some = [row for row in usable if scope == "all years" or row["year"] == scope]
+        for scope in years + ["all years"] + every_tag:
+            some = [row for row in usable if scope == "all years" or row["year"] == scope or scope in row["tags"]]
             if not some:
                 continue
             entry = {"subset": subset, "scope": scope, "rows": len(some), "diff": [],
-                     "auc": [float(np.mean([row["_points"][k] for row in some])) for k in range(len(SCORES))]}
-            for _, a, b in DIFFERENCES:
+                     "auc": [float(np.mean([row["_points"][k] for row in some])) for k in range(len(names))]}
+            for _, a, b in differences:
                 point = float(np.mean([row["_points"][a] - row["_points"][b] for row in some]))
                 # rows of different years are resampled independently; of the same year, with the same days
-                sample = np.nanmean(np.stack([row["_samples"][a] - row["_samples"][b] for row in some]), axis=0)
-                entry["diff"].append((point, *interval(sample)))
+                total = np.zeros(resamples)
+                count = np.zeros(resamples)
+                for row in some:
+                    delta = row["_samples"][a] - row["_samples"][b]
+                    ok = ~np.isnan(delta)
+                    total[ok] += delta[ok]
+                    count[ok] += 1
+                with np.errstate(invalid="ignore", divide="ignore"):
+                    entry["diff"].append((point, *interval(np.where(count > 0, total / count, np.nan))))
             pooled.append(entry)
     for row in rows:
         del row["_samples"], row["_points"]

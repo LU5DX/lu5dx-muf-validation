@@ -10,6 +10,9 @@
     python -m mufval.cli pilot-history the same against a predictor made of what was heard in other years
     python -m mufval.cli pilot-ci    the same scores with intervals from resampling whole days
     python -m mufval.cli pilot-misses by UTC hour, the hours heard that the median MUF gave as closed
+    python -m mufval.cli beacons     the tables of the NCDXF beacons, from the archive
+    python -m mufval.cli beacon-ci   the MUF predictors against the beacons heard at skimmers
+    python -m mufval.cli beacon-pairs how many pairs of beacon and skimmer can be scored
     python -m mufval.cli sonde-fetch download foF2 measured by ionosondes, by station and month (out/giro/)
     python -m mufval.cli sonde-check the monthly median of the maps against the one measured by the ionosondes
     python -m mufval.cli sonde-daily day by day at the ionosondes: the median and the median with TEC against foF2
@@ -325,6 +328,159 @@ def cmd_pilot_misses(args):
                 print(f"    {year} {band:4s} {cells}   {sum(closed):,d}/{sum(heard):,d}")
 
 
+def cmd_beacons(args):
+    from . import beacons
+
+    archive = paths.archive(args.archive)
+    started = time.perf_counter()
+    print("year   hours heard   beacon spots   days on the air (all beacons)   skimmer hours")
+
+    def report(year, rows, spots, days, hours):
+        print(f"{year}  {rows:12,d}  {spots:13,d}  {days:30,d}  {hours:14,d}   {time.perf_counter() - started:.0f} s", flush=True)
+
+    done = beacons.build(archive, paths.OUT / "beacons", args.years, report=report, memory=args.memory)
+    if not done:
+        raise SystemExit("none of those years is in the archive")
+
+
+def cmd_beacon_pairs(args):
+    from . import beacons
+
+    rows = beacons.pairs(paths.OUT / "beacons", args.years, every=args.every)
+    left = [f"{name} ({why})" for name, (_, _, why) in beacons.BEACONS.items() if why and not args.every]
+    if left:
+        print("left out: " + "; ".join(left))
+    least = args.least
+    print(f"a pair is a beacon and a skimmer on a band in a year; usable: at least {least} hours heard and {least} not heard")
+    print("\nyear band   pairs  usable  usable beyond 4000 km   their testable hours   heard   skimmers  beacons")
+    for year in args.years:
+        for band in ("15m", "10m"):
+            some = [r for r in rows if r[4] == year and r[3] == band]
+            usable = [r for r in some if r[7] >= least and r[6] - r[7] >= least]
+            far = [r for r in usable if r[5] > 4000]
+            hours, heard = sum(r[6] for r in far), sum(r[7] for r in far)
+            print(f"{year} {band:4s} {len(some):7,d} {len(usable):7,d} {len(far):22,d} {hours:22,d} {heard / hours if hours else 0:7.1%}"
+                  f" {len({r[1] for r in far}):10,d} {len({r[0] for r in far}):8,d}")
+    print("\nusable pairs beyond 4000 km by beacon (15m / 10m), and by distance")
+    print("beacon   place                      " + "   ".join(f"{year:>9d}" for year in args.years))
+    for name in beacons.used(args.every):
+        cells = []
+        for year in args.years:
+            n = [sum(1 for r in rows if r[0] == name and r[4] == year and r[3] == band and r[5] > 4000
+                     and r[7] >= least and r[6] - r[7] >= least) for band in ("15m", "10m")]
+            cells.append(f"{n[0]:4d}/{n[1]:<4d}")
+        print(f"{name:8s} {beacons.BEACONS[name][0]:26s} " + "   ".join(cells))
+    edges = (0, 2000, 4000, 7000, 10000, 13000, 16000, 20100)
+    print("km               " + "   ".join(f"{year:>9d}" for year in args.years))
+    for low, high in zip(edges, edges[1:]):
+        cells = []
+        for year in args.years:
+            n = [sum(1 for r in rows if r[4] == year and r[3] == band and low < r[5] <= high
+                     and r[7] >= least and r[6] - r[7] >= least) for band in ("15m", "10m")]
+            cells.append(f"{n[0]:4d}/{n[1]:<4d}")
+        print(f"{low:6,d}-{high:<6,d}    " + "   ".join(cells))
+
+
+def cmd_beacon_ci(args):
+    import numpy as np
+
+    from . import beacons, boot, pilot
+
+    names, differences = ("median", "TEC"), (("TEC - median", 1, 0),)
+    sky = pilot.Ionosphere(args.years, median_file=Path(args.median))
+    print("tables of the ionosphere read", file=sys.stderr, flush=True)
+
+    def cell(value):
+        point, low, high = value
+        return f"{point:6.3f} [{low:5.3f}, {high:5.3f}]" if point == point else "     -                "
+
+    def signed(value):
+        point, low, high = value
+        mark = "*" if low == low and (low > 0 or high < 0) else " "
+        return f"{point:+6.3f} [{low:+6.3f}, {high:+6.3f}]{mark}" if point == point else "      -                  "
+
+    for text in args.muf:
+        muf, cap = _muf_choice(text)
+
+        def report(done, total):
+            if done % 50 == 0 or done == total:
+                print(f"\r{text}: {done}/{total} pairs   ", end="", file=sys.stderr, flush=True)
+
+        scored = beacons.groups(paths.OUT / "beacons", args.years, sky, muf, cap, every=args.every, report=report)
+        print(file=sys.stderr)
+        done = boot.analyse([g[:5] for g in scored], resamples=args.resamples, seed=args.seed, names=names,
+                            differences=differences)
+        lines = ["NCDXF beacons heard at skimmers; a pair is a beacon, a skimmer, a band and a year",
+                 f"MUF of the path: {muf}" + (f", longest hop limited to {cap:,.0f} km" if cap else ""),
+                 f"separation (AUC) with 95 % intervals from {args.resamples:,d} resamples of whole days (seed {args.seed})",
+                 "a row marked - has fewer than 20 hours heard or not heard and is left out of the pooled figures"]
+        for subset, title in (("all", "all the testable hours"), ("edge", "hours on the edge (median MUF within 15 % of the band)")):
+            lines += ["", f"== {title}", "",
+                      "  mean over the usable pairs; * when the interval of the difference leaves zero out",
+                      f"    {'pairs of':40s} pairs    median      TEC         TEC - median"]
+            for entry in done["pooled"]:
+                if entry["subset"] == subset:
+                    lines.append(f"    {str(entry['scope']):40s} {entry['rows']:5d}    {entry['auc'][0]:6.3f}   {entry['auc'][1]:6.3f}     {signed(entry['diff'][0])}")
+            some = [row for row in done["rows"] if row["subset"] == subset and row["usable"]]
+            clear = [row["diff"][0] for row in some]
+            lines += ["", f"  pairs in which the difference is clear: {sum(1 for d in clear if d[1] > 0)} in favour of TEC, "
+                          f"{sum(1 for d in clear if d[2] < 0)} against, of {len(clear)}",
+                      "", f"    year band   hours  heard    {'median':^22s}   {'TEC':^22s}   {'TEC - median':^25s}  pair"]
+            for row in done["rows"]:
+                if row["subset"] == subset:
+                    lines.append(f"  {' ' if row['usable'] else '-'} {row['year']} {row['band']:4s} {row['hours']:6,d} {row['heard']:6,d}    "
+                                 + "   ".join(cell(v) for v in row["auc"]) + "   " + signed(row["diff"][0]) + "  " + row["label"])
+        lines += ["", "== signal in the hours heard that the median MUF gave as closed (below 0.85 of the band) against the",
+                  "   hours it gave as open (1.00 or more); pairs with at least 10 hours heard of each kind",
+                  "   db: the median over the hour of what the skimmer reported; difference: closed minus open, in dB",
+                  "   within thirds: the same difference among hours of similar occupation of the band at the skimmer",
+                  "   reports: how many times the skimmer reported the beacon in an hour heard (it transmits 20 times an hour);",
+                  "   unlike db, which only exists for what was decoded, this is not cut off at the threshold of the skimmer"]
+        flank = beacons.flanks(scored)
+
+        def spread(values):
+            values = np.array([v for v in values if v == v])
+            if not values.size:
+                return "      -"
+            low, mid, high = np.quantile(values, [0.25, 0.5, 0.75])
+            return f"{mid:+5.1f} [{low:+5.1f}, {high:+5.1f}]  below zero in {np.mean(values < 0):4.0%} of {values.size}"
+
+        lines += ["", f"    {'pairs':18s} {'difference: median [quartiles]':52s} within thirds of occupation"]
+        for scope in ["all"] + sorted({(r[2], r[1]) for r in flank}):
+            some = [r for r in flank if scope == "all" or (r[2], r[1]) == scope]
+            name = "all" if scope == "all" else f"{scope[0]} {scope[1]}"
+            lines.append(f"    {name:18s} {spread([r[5] for r in some]):52s} {spread([r[6] for r in some])}")
+        if flank:
+            lines += ["", f"    {'pairs':18s} reports in an hour heard, mean over pairs: closed, open; closed over open: median [quartiles]; db closed, open"]
+            for scope in ["all"] + sorted({(r[2], r[1]) for r in flank}):
+                some = [r for r in flank if scope == "all" or (r[2], r[1]) == scope]
+                name = "all" if scope == "all" else f"{scope[0]} {scope[1]}"
+                low, mid, high = np.quantile([r[9] / r[10] for r in some], [0.25, 0.5, 0.75])
+                lines.append(f"    {name:18s} {np.mean([r[9] for r in some]):5.2f}  {np.mean([r[10] for r in some]):5.2f}    "
+                             f"{mid:4.2f} [{low:4.2f}, {high:4.2f}]  below one in {np.mean([r[9] < r[10] for r in some]):4.0%} of {len(some)}"
+                             f"    {np.median([r[11] for r in some]):4.1f}  {np.median([r[12] for r in some]):4.1f}")
+            lines += ["", f"    stations reported by the skimmer in the hour, median over pairs: closed hours "
+                          f"{np.median([r[7] for r in flank]):.0f}, open hours {np.median([r[8] for r in flank]):.0f}",
+                      "", "    closed   open   difference  within thirds  stations closed/open  reports closed/open  pair"]
+            for r in flank:
+                lines.append(f"    {r[3]:6,d} {r[4]:6,d}   {r[5]:+9.1f}  {r[6]:+13.1f}  {r[7]:9.0f}/{r[8]:<9.0f}  {r[9]:8.2f}/{r[10]:<8.2f}  {r[1]} {r[2]} {r[0]}")
+        body = "\n".join(line.rstrip() for line in lines) + "\n"
+        target = Path(args.save) / f"beacon-ci-{text.replace('@', '-')}.txt"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(body)
+        print(f"{text}: written to {target}", file=sys.stderr, flush=True)
+        shown, skip = [], False
+        for line in body.splitlines():          # everything but the long lists pair by pair
+            if line.startswith("    year band") or line.startswith("    closed   open"):
+                skip = True
+            elif line.startswith("==") or line.startswith("  pairs in which") or line.startswith("    stations reported"):
+                skip = False
+            if not skip:
+                shown.append(line)
+        print("\n".join(shown))
+        print()
+
+
 def cmd_sonde_fetch(args):
     from . import giro
 
@@ -488,6 +644,25 @@ def main(argv=None):
     pm.add_argument("--dmax-cap", type=float, default=None)
     pm.add_argument("--below", type=float, default=0.85, help="closed: MUF over the band below this")
     pm.set_defaults(run=cmd_pilot_misses)
+    bc = sub.add_parser("beacons", help="the tables of the NCDXF beacons: hours heard, days on the air, hours of each skimmer")
+    bc.add_argument("--archive")
+    bc.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
+    bc.add_argument("--memory", default="8GB")
+    bc.set_defaults(run=cmd_beacons)
+    bp = sub.add_parser("beacon-pairs", help="how many pairs of beacon and skimmer have enough hours to be scored")
+    bp.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
+    bp.add_argument("--least", type=int, default=20)
+    bp.add_argument("--every", action="store_true", help="also the beacons that moved")
+    bp.set_defaults(run=cmd_beacon_pairs)
+    bi = sub.add_parser("beacon-ci", help="the MUF predictors against the beacons heard at skimmers, with intervals")
+    bi.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
+    bi.add_argument("--median", default=str(paths.OUT / "median.npz"))
+    bi.add_argument("--muf", nargs="+", default=["p1240@3000"], help="simple, p1240, p1240-all, p1240@3000 ...; several can be given")
+    bi.add_argument("--save", default="docs/results", help="the folder for beacon-ci-<muf>.txt, with the list pair by pair")
+    bi.add_argument("--every", action="store_true", help="also the beacons that moved")
+    bi.add_argument("--resamples", type=int, default=2000)
+    bi.add_argument("--seed", type=int, default=1)
+    bi.set_defaults(run=cmd_beacon_ci)
     from . import giro as _giro
     for name, run, text in (("sonde-fetch", cmd_sonde_fetch, "download foF2 measured by ionosondes (GIRO)"),
                             ("sonde-check", cmd_sonde_check, "the median of the maps against the one measured"),

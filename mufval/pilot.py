@@ -67,6 +67,98 @@ def rolling_ratio(days: np.ndarray, series: np.ndarray, window: int = WINDOW, le
 MUF_METHODS = ("simple", "p1240", "p1240-all")
 
 
+class Ionosphere:
+    """The TEC table and the median, read once, to work out the MUF of as many paths as needed."""
+
+    def __init__(self, years, tec_file: Path = tecgrid.TARGET, median_file: Path = median.TARGET):
+        tec = np.load(tec_file)
+        self.tec_days, self.tec, self.lat, self.lon = tec["days"], tec["tec"], tec["lat"], tec["lon"]
+        self.med = median.Median(median_file)
+        every = self.tec_days.astype(object)
+        self.days = np.array([d for d in every if d.year in set(years)], dtype=object)
+        row_of = {day: i for i, day in enumerate(every)}
+        self.rows = [row_of[d] for d in self.days]
+        self.row_of = {day: i for i, day in enumerate(self.days)}
+        months = sorted({(d.year, d.month) for d in self.days})
+        self.picks = {key: np.array([d.year == key[0] and d.month == key[1] for d in self.days]) for key in months}
+        self.cache = {}
+
+    def at(self, lat, lon, with_e: bool):
+        """(median foF2, M3000, foE or None, TEC over its median): each [day, hour] at a point."""
+        key = (round(lat, 3), round(lon, 3), with_e)
+        if key not in self.cache:
+            ratio = rolling_ratio(self.tec_days, geo.sample(self.tec, self.lat, self.lon, lat, lon))[self.rows]
+            fo = np.empty((len(self.days), 24), dtype=np.float32)
+            m3 = np.empty_like(fo)
+            fe = np.empty_like(fo) if with_e else None
+            for (year, month), pick in self.picks.items():
+                fof2, m3000 = self.med.month(year, month)
+                fo[pick] = geo.sample(fof2, self.med.lat, self.med.lon, lat, lon)
+                m3[pick] = geo.sample(m3000, self.med.lat, self.med.lon, lat, lon)
+                if with_e:
+                    fe[pick] = geo.sample(self.med.month_e(year, month), self.med.lat, self.med.lon, lat, lon)
+            with np.errstate(invalid="ignore"):
+                self.cache[key] = (fo, m3, fe, np.sqrt(ratio))       # no value where TEC or its median is not positive
+        return self.cache[key]
+
+    def path(self, a, b, muf: str = "simple", cap=None) -> dict:
+        """{way: {"points", "hop", "length", "med": [day, hour], "tec": [day, hour]}} for the path from a to
+        b, each (lat, lon). muf and cap as in predict."""
+        if muf not in MUF_METHODS:
+            raise SystemExit(f"unknown way of working out the MUF: {muf}")
+        result = {}
+        for way in (geo.SHORT, geo.LONG):
+            if muf == "simple":
+                points, hop, length = geo.control_points(a, b, way)
+                by_point = {"med": [], "tec": []}
+                for lat, lon in points:
+                    fo, m3, _, root = self.at(lat, lon, False)
+                    by_point["med"].append(hop_muf(fo, m3, hop))
+                    by_point["tec"].append(hop_muf(fo * root, m3, hop))
+                result[way] = {"points": points, "hop": hop, "length": length,
+                               "med": np.min(by_point["med"], axis=0), "tec": np.min(by_point["tec"], axis=0)}
+                continue
+            length, point = geo.along(a, b, way)
+            # the number of hops, from the longest hop of the median layer at the middle of the path; it is the
+            # same for both predictors, which then differ only in the foF2 put at the same points
+            fo, m3, fe, _ = self.at(*point(length / 2), True)
+            hops = np.maximum(np.ceil(length / itu.layer(fo, m3, fe, cap)[1]), 1).astype(int)
+            values = {"med": np.full(hops.shape, np.nan, dtype=np.float32), "tec": np.full(hops.shape, np.nan, dtype=np.float32)}
+            shares = {}
+            for n in np.unique(hops):
+                n = int(n)
+                where = hops == n
+                shares[n] = float(where.mean())
+                hop = length / n
+                if n == 1:
+                    places = [length / 2]
+                elif muf == "p1240":
+                    places = [hop / 2, length - hop / 2]
+                else:
+                    places = [(k + 0.5) * hop for k in range(n)]
+                by_point = {"med": [], "tec": []}
+                for km in places:
+                    fo, m3, fe, root = self.at(*point(km), True)
+                    distance = hop if n == 1 else None
+                    by_point["med"].append(itu.muf(fo, m3, fe, distance, cap))
+                    by_point["tec"].append(itu.muf(fo * root, m3, fe, distance, cap))
+                for kind in values:
+                    values[kind][where] = np.min(by_point[kind], axis=0)[where]
+            usual = max(shares, key=shares.get)
+            hop = length / usual
+            places = [length / 2] if usual == 1 else [hop / 2, length - hop / 2]
+            result[way] = {"points": [point(km) for km in places], "hop": hop, "length": length, "hops": shares,
+                           "med": values["med"], "tec": values["tec"]}
+        return result
+
+    def best(self, a, b, muf: str = "simple", cap=None):
+        """(median MUF, MUF with TEC): each [day, hour] in MHz, the better of the two ways round."""
+        ways = self.path(a, b, muf, cap)
+        with np.errstate(all="ignore"), __import__("warnings").catch_warnings():
+            __import__("warnings").simplefilter("ignore", RuntimeWarning)
+            return tuple(np.nanmax(np.stack([ways[geo.SHORT][kind], ways[geo.LONG][kind]]), axis=0) for kind in ("med", "tec"))
+
+
 def predict(name: str, years, tec_file: Path = tecgrid.TARGET, median_file: Path = median.TARGET,
             muf: str = "simple", cap=None) -> dict:
     """{way: {"points", "hop", "length", "med": [day, hour], "tec": [day, hour]}, "days": dates} for a path.
@@ -77,80 +169,10 @@ def predict(name: str, years, tec_file: Path = tecgrid.TARGET, median_file: Path
       p1240-all  the same MUF at the middle of every hop, not only the first and the last
     cap: with p1240, a limit in km for the longest hop.
     """
-    if muf not in MUF_METHODS:
-        raise SystemExit(f"unknown way of working out the MUF: {muf}")
     first, second = PATHS[name]
-    a, b = first[1:3], second[1:3]
-    tec = np.load(tec_file)
-    med = median.Median(median_file)
-    tec_days = tec["days"].astype(object)
-    days = np.array([d for d in tec_days if d.year in set(years)], dtype=object)
-    row_of = {day: i for i, day in enumerate(tec_days)}
-    rows = [row_of[d] for d in days]
-    months = sorted({(d.year, d.month) for d in days})
-    picks = {key: np.array([d.year == key[0] and d.month == key[1] for d in days]) for key in months}
-    cache = {}
-
-    def at(lat, lon):
-        """(median foF2, M3000, foE or None, TEC over its median): each [day, hour] at a point."""
-        key = (round(lat, 3), round(lon, 3))
-        if key not in cache:
-            ratio = rolling_ratio(tec["days"], geo.sample(tec["tec"], tec["lat"], tec["lon"], lat, lon))[rows]
-            fo = np.empty((len(days), 24), dtype=np.float32)
-            m3 = np.empty_like(fo)
-            fe = np.empty_like(fo) if muf != "simple" else None
-            for (year, month), pick in picks.items():
-                fof2, m3000 = med.month(year, month)
-                fo[pick] = geo.sample(fof2, med.lat, med.lon, lat, lon)
-                m3[pick] = geo.sample(m3000, med.lat, med.lon, lat, lon)
-                if fe is not None:
-                    fe[pick] = geo.sample(med.month_e(year, month), med.lat, med.lon, lat, lon)
-            cache[key] = (fo, m3, fe, ratio)
-        return cache[key]
-
-    result = {"days": days}
-    for way in (geo.SHORT, geo.LONG):
-        if muf == "simple":
-            points, hop, length = geo.control_points(a, b, way)
-            by_point = {"med": [], "tec": []}
-            for lat, lon in points:
-                fo, m3, _, ratio = at(lat, lon)
-                by_point["med"].append(hop_muf(fo, m3, hop))
-                by_point["tec"].append(hop_muf(fo * np.sqrt(ratio), m3, hop))
-            result[way] = {"points": points, "hop": hop, "length": length,
-                           "med": np.min(by_point["med"], axis=0), "tec": np.min(by_point["tec"], axis=0)}
-            continue
-        length, point = geo.along(a, b, way)
-        # the number of hops, from the longest hop of the median layer at the middle of the path; it is the same
-        # for both predictors, which then differ only in the foF2 put at the same points
-        fo, m3, fe, _ = at(*point(length / 2))
-        hops = np.maximum(np.ceil(length / itu.layer(fo, m3, fe, cap)[1]), 1).astype(int)
-        values = {"med": np.full(hops.shape, np.nan, dtype=np.float32), "tec": np.full(hops.shape, np.nan, dtype=np.float32)}
-        shares = {}
-        for n in np.unique(hops):
-            n = int(n)
-            where = hops == n
-            shares[n] = float(where.mean())
-            hop = length / n
-            if n == 1:
-                places = [length / 2]
-            elif muf == "p1240":
-                places = [hop / 2, length - hop / 2]
-            else:
-                places = [(k + 0.5) * hop for k in range(n)]
-            by_point = {"med": [], "tec": []}
-            for km in places:
-                fo, m3, fe, ratio = at(*point(km))
-                distance = hop if n == 1 else None
-                by_point["med"].append(itu.muf(fo, m3, fe, distance, cap))
-                by_point["tec"].append(itu.muf(fo * np.sqrt(ratio), m3, fe, distance, cap))
-            for kind in values:
-                values[kind][where] = np.min(by_point[kind], axis=0)[where]
-        usual = max(shares, key=shares.get)
-        hop = length / usual
-        places = [length / 2] if usual == 1 else [hop / 2, length - hop / 2]
-        result[way] = {"points": [point(km) for km in places], "hop": hop, "length": length, "hops": shares,
-                       "med": values["med"], "tec": values["tec"]}
+    sky = Ionosphere(years, tec_file, median_file)
+    result = sky.path(first[1:3], second[1:3], muf, cap)
+    result["days"] = sky.days
     return result
 
 

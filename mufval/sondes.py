@@ -128,3 +128,47 @@ def transfer(here: dict, there: dict, least: int = 120):
     return {"km": geo.distance(a["lat"], a["lon"], b["lat"], b["lon"]), "hours": int(ok.sum()),
             "map": rms(grid_map[ok], obs[ok]), "map_tec": rms((grid_map * factor)[ok], obs[ok]), "map_sonde": rms(by_map[ok], obs[ok]),
             "own": rms(grid_own[ok], obs[ok]), "own_tec": rms((grid_own * factor)[ok], obs[ok]), "own_sonde": rms(by_own[ok], obs[ok])}
+
+
+def catalog(years, month: int = 3, least: int = 500, folder=None) -> list:
+    """The ionosondes with a kept answer for `month` of some of the years: [(code, name, lat, lon, {year: foF2
+    values})], only those with at least `least` values in one of the years. Places as the database gives them."""
+    folder = folder or giro.FOLDER
+    rows = []
+    for path in sorted(folder.glob("*")):
+        if not path.is_dir():
+            continue
+        station, counts = None, {}
+        for year in years:
+            file = giro.file_of(path.name, year, month, folder)
+            if file.is_file():
+                got, _, values = giro.read(file)
+                if got is not None:
+                    station = got
+                    counts[year] = int(values.size)
+        if station is not None and max(counts.values(), default=0) >= least:
+            rows.append((path.name, station["name"], station["lat"], station["lon"], counts))
+    return rows
+
+
+def cover(pairs: list, stations: list, year: int, hop: float = 3000.0, least: int = 500) -> list:
+    """For each pair (beacon, de_grid, (lat, lon) of the beacon, hours heard): the hops of the short way with
+    hops of `hop` km at most, the points of reflection that matter (the middle for one hop, the first and the
+    last for more) and, for each, the nearest ionosonde with data in the year and its distance.
+
+    Returns [(beacon, de_grid, km, hops, heard, [(distance, code), ...])].
+    """
+    have = [(code, lat, lon) for code, _, lat, lon, counts in stations if counts.get(year, 0) >= least]
+    result = []
+    for beacon, grid, a, heard in pairs:
+        b = geo.grid_centre(grid)
+        length, point = geo.along(a, b, geo.SHORT)
+        hops = max(1, int(np.ceil(length / hop)))
+        each = length / hops
+        places = [length / 2] if hops == 1 else [each / 2, length - each / 2]
+        nearest = []
+        for km in places:
+            lat, lon = point(km)
+            nearest.append(min(((geo.distance(lat, lon, la, lo), code) for code, la, lo in have), default=(float("inf"), None)))
+        result.append((beacon, grid, length, hops, heard, nearest))
+    return result

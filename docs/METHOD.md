@@ -975,6 +975,93 @@ that are not the 833 of section 6.7, and with a looser condition for a testable 
 the pattern is not particular to two bands and three years, and no more than that. The scoring of
 sections 6.7 and 6.12 has not yet been repeated on the data set.
 
+### 6.14 The ionosonde, the TEC correction and the median on the same paths
+
+Sections 6.2 and 6.10 compared the predictors of foF2 with foF2. Here the three are taken to the
+path and judged by what was heard, in the regions where ionosondes, beacons and receivers are dense.
+
+**Ionosondes.** foF2 was requested from GIRO for 2011 to 2026 and for every station code known to us
+(those listed by the station table of prop.kc2g.com, which gives only codes and places, and
+others): 73 stations returned data, 4.58 million hours with foF2 (`sondes`, [DATASET.md](DATASET.md)).
+The value of an hour is the median of the soundings from hh:00 to hh:59, the hour over which reports
+are counted.
+
+**Paths.** Short way only, from 1,000 km up to three hops. The geometry is fixed: the fewest hops of
+at most 3,000 km, and as points of reflection the middle of the path for one hop and the middle of
+the first and of the last hop for more. A pair of beacon and locator is used in a year when each of
+those points has an ionosonde with at least 1,000 hours of that year within 1,000 km; the nearest one
+is taken. Between 52 (2011) and 312 (2026) pairs of beacon and locator a year.
+
+**Predictors.** At each point the MUF for the length of the hop by Recommendation ITU-R P.1240-2
+(section 4), with M(3000)F2 and foE of the monthly median in all three, and with foF2 from the monthly
+median, from that median corrected by TEC, or as measured in that hour by the ionosonde of the point.
+The MUF of the path is the lower of the two points. The three differ in foF2 and in nothing else.
+The measured foF2 is used as it is, without carrying it from the ionosonde to the point.
+
+**Hours.** The skimmer reported something on the band, the beacon was reported by someone that day,
+and the three predictions exist: 18.4 of the 25.2 million hours with the first two have a sounding
+(73.1 %). Scoring and intervals as in sections 5.3 and 5.5; a pair is a beacon, a skimmer, a band
+and a year; 5,392 usable pairs over all hours and 4,033 over the hours on the edge.
+
+Heard: the skimmer reported the beacon. Mean separation (AUC) and differences with 95 % intervals.
+
+| Hours | Pairs | Median | TEC | Ionosonde | TEC − median | Ionosonde − median | Ionosonde − TEC |
+|---|---|---|---|---|---|---|---|
+| All | 5,392 | 0.659 | 0.675 | 0.687 | +0.015 [+0.014, +0.016] | +0.028 [+0.026, +0.029] | +0.013 [+0.012, +0.014] |
+| Edge | 4,033 | 0.573 | 0.619 | 0.668 | +0.046 [+0.043, +0.048] | +0.095 [+0.092, +0.097] | +0.049 [+0.048, +0.052] |
+
+By the distance from the point to its ionosonde (the farther of the two for more than one hop),
+ionosonde minus TEC:
+
+| Hops | Distance (km) | Pairs, all hours | All hours | Pairs, edge | Edge |
+|---|---|---|---|---|---|
+| 1 | 0 to 250 | 504 | +0.029 [+0.026, +0.031] | 336 | +0.118 [+0.113, +0.123] |
+| 1 | 250 to 500 | 1,051 | +0.022 [+0.020, +0.023] | 789 | +0.075 [+0.072, +0.079] |
+| 1 | 500 to 750 | 608 | +0.016 [+0.013, +0.018] | 495 | +0.063 [+0.059, +0.067] |
+| 1 | 750 to 1,000 | 330 | −0.007 [−0.010, −0.004] | 224 | +0.033 [+0.028, +0.039] |
+| 2 | 0 to 250 | 52 | +0.022 [+0.016, +0.028] | 39 | +0.044 [+0.031, +0.056] |
+| 2 | 250 to 500 | 933 | +0.014 [+0.012, +0.015] | 751 | +0.028 [+0.024, +0.031] |
+| 2 | 500 to 750 | 599 | +0.012 [+0.010, +0.014] | 422 | +0.029 [+0.024, +0.033] |
+| 2 | 750 to 1,000 | 324 | +0.000 [−0.003, +0.003] | 239 | +0.015 [+0.010, +0.021] |
+| 3 | 500 to 750 | 160 | +0.020 [+0.016, +0.024] | 102 | +0.033 [+0.024, +0.042] |
+| 3 | 750 to 1,000 | 831 | −0.001 [−0.003, +0.002] | 636 | +0.031 [+0.026, +0.036] |
+
+The order ionosonde, TEC, median holds on the five bands (edge: ionosonde − TEC from +0.047 to
++0.060) and in every year from 2014 on; 2011 to 2013 have 1 to 16 usable pairs on the edge. Over the
+edge hours the difference ionosonde − TEC is smallest in 2019 (+0.011) and largest in 2024 and 2026
+(+0.067, +0.066). Pair by pair on the edge, the ionosonde is clearly above TEC in 1,922 and clearly
+below in 297 of 4,033; TEC is clearly above the median in 1,624 and below in 166.
+
+The advantage of the ionosonde falls with its distance from the point: on one hop and the edge hours,
+from +0.118 within 250 km to +0.033 between 750 and 1,000 km; over all hours it is gone beyond 750 km.
+This agrees with section 6.10. The TEC correction, which needs no ionosonde, gives about half of the
+gain of the ionosonde over the median on the edge hours (+0.046 of +0.095).
+
+**Judged by the stations near the beacon.** The same pairs and hours, with "heard" as some station
+within 500 km of the beacon reported by the same skimmer, or as either that or the beacon
+(`docs/results/sonde-ci-*.txt`).
+
+| Heard | Hours | Pairs | Median | TEC | Ionosonde | TEC − median | Ionosonde − TEC |
+|---|---|---|---|---|---|---|---|
+| Beacon | All | 5,392 | 0.659 | 0.675 | 0.687 | +0.015 [+0.014, +0.016] | +0.013 [+0.012, +0.014] |
+| Beacon or stations | All | 8,440 | 0.692 | 0.703 | 0.706 | +0.011 [+0.009, +0.012] | +0.003 [+0.002, +0.004] |
+| Stations | All | 7,769 | 0.686 | 0.693 | 0.690 | +0.007 [+0.005, +0.009] | −0.003 [−0.005, −0.001] |
+| Beacon | Edge | 4,033 | 0.573 | 0.619 | 0.668 | +0.046 [+0.043, +0.048] | +0.049 [+0.048, +0.052] |
+| Beacon or stations | Edge | 6,330 | 0.574 | 0.614 | 0.653 | +0.039 [+0.036, +0.042] | +0.039 [+0.037, +0.041] |
+| Stations | Edge | 5,608 | 0.568 | 0.596 | 0.623 | +0.029 [+0.025, +0.032] | +0.027 [+0.024, +0.030] |
+
+On the edge hours the three ways of observing give the same order, with smaller differences the
+more the observation rests on stations. Over all hours and judged by stations alone, the ionosonde
+is not above TEC on the whole (−0.003) and is above it for one hop with the ionosonde within 500 km
+(+0.008 [+0.007, +0.011]). Unlike section 6.12, on these shorter paths between dense regions the
+gain of the TEC correction is measurable with stations as well.
+
+What this does not settle: 27 % of the hours have no sounding and are left out, and whether they
+differ from the rest has not been looked at; skimmers at one locator share beacon and ionosonde, so
+the pairs are not independent and the intervals describe the variation between days, not between
+places; the number of hops is fixed by the length of the path and not by the layer of each hour; and
+no score reaches 0.76, so most of what decides reception is outside foF2 here as well.
+
 ## 7. Conclusions of the pilot
 
 1. With these data, the TEC correction improves foF2 at mid-latitudes and not consistently at low
@@ -1018,6 +1105,12 @@ sections 6.7 and 6.12 has not yet been repeated on the data set.
     are the observation on which conclusion 7 rests.
 12. No comparison was made with nowcasts that assimilate ionosonde measurements, nor with any
    prediction program in its full form; the median used here is not such a program.
+13. On paths of one to three hops with an ionosonde within 1,000 km of each point of reflection, 2011
+    to 2026, the foF2 measured by the ionosonde separates heard from not heard better than the
+    TEC-corrected median, and that better than the median: over the hours in which the median cannot
+    decide, 0.668, 0.619 and 0.573. The advantage of the ionosonde over TEC falls from 0.118 with
+    the ionosonde within 250 km of the point to 0.033 at 750 to 1,000 km. The order is the same
+    judged by the beacon, by the stations near it, or by either.
 
 ## 8. Limits
 

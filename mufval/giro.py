@@ -28,6 +28,27 @@ HEADER = "# Global Ionospheric Radio Observatory"
 NO_DATA = "STATUS: ERROR (No measurement"
 # stations near the control points of the pilot and in three bands of latitude
 STATIONS = ("EB040", "EA036", "PRJ18", "BVJ03", "FZA0M", "JI91J", "AS00Q", "CAJ2M", "CGK21", "SMK29", "HE13N", "PSJ5J")
+# Codes to ask the database about when looking for ionosondes near the paths. They are candidates written
+# down from memory of the stations that have contributed to GIRO; the database decides: a code it does not
+# know, or a station without data in the months asked, simply yields nothing. The place of each station is
+# read from the answer of the database, not from this list.
+CANDIDATES = (
+    # Europe and around
+    "EB040", "EA036", "DB049", "JR055", "PQ052", "RL052", "FF051", "RO041", "AT138", "NI135", "SO148", "VT139",
+    "GM037", "TR169", "MO155", "WA951", "LN047", "SQ832",
+    # North America and Greenland
+    "MHJ45", "WP937", "BC840", "AU930", "EG931", "PA836", "IF843", "AL945", "GA762", "CO764", "EI764", "THJ76",
+    "THJ77", "GSJ53", "PRJ18", "ME929", "DS932", "SMJ67", "NQJ61", "KS759", "WI937",
+    # Africa and the Atlantic
+    "HE13N", "GR13L", "LV12P", "MU12K", "AS00Q", "IL008", "NKK1N",
+    # Asia and the Pacific
+    "KJ609", "GU513", "IC437", "JJ433", "WU430", "BP440", "SA418", "MH453", "KS526", "OK426", "TO536", "WK545",
+    "YG431", "CHK11", "KR835", "NO369", "ZH466", "IR352", "TK356", "KB548", "PK553",
+    # Australia and New Zealand
+    "LM42B", "PE43K", "DW41K", "TV51R", "BR52P", "CB53N", "HO54K", "NI63_", "CW46O", "MW26P", "EUJ5A",
+    # South America
+    "JI91J", "FZA0M", "BVJ03", "CAJ2M", "CGK21", "SMK29", "SAA0K", "PSJ5J", "TUJ2O", "TNJ2O", "BLJ03", "BHB01",
+)
 _LOCATION = re.compile(r"Location: GEO \(\s*([\d.]+)\s*([NS])\s+([\d.]+)\s*([EW])\s*\), URSI-Code (\w+), (.+)")
 
 
@@ -65,6 +86,57 @@ def fetch_one(code: str, year: int, month: int, folder: Path = FOLDER, waits=(10
         if wait is not None:
             time.sleep(wait)
     return problem
+
+
+def year_url(code: str, year: int) -> str:
+    return (f"{URL}?ursiCode={code}&charName=foF2&DMUF=3000"
+            f"&fromDate={year}/01/01+00:00:00&toDate={year}/12/31+23:59:59")
+
+
+def fetch_year(code: str, year: int, folder: Path = FOLDER, waits=(10, 30, 60), timeout=600,
+               opener=urllib.request.urlopen) -> str:
+    """A whole year in one request, kept as the twelve answers by month that the rest of the package reads:
+    the lines of the heading of the answer in each, and under them the measurements of that month. A month
+    without measurements gets the heading and the notice of no data, so that it is not asked for again.
+
+    Returns "have" (the twelve files were there), "new", "empty" (nothing in the year) or an error text.
+    """
+    targets = [file_of(code, year, month, folder) for month in range(1, 13)]
+    if all(t.is_file() and t.stat().st_size > 0 for t in targets):
+        return "have"
+    request = urllib.request.Request(year_url(code, year), headers={"User-Agent": AGENT})
+    problem = "failed"
+    for wait in tuple(waits) + (None,):
+        try:
+            with opener(request, timeout=timeout) as response:
+                text = response.read().decode("utf-8", "replace")
+            if text.startswith(HEADER):
+                break
+            problem = f"an answer that is not the service's ({len(text.splitlines())} lines)"
+        except (urllib.error.HTTPError, OSError) as error:
+            problem = str(error)
+        if wait is not None:
+            time.sleep(wait)
+    else:
+        return problem
+    lines = text.splitlines()
+    heading = [line for line in lines if line.startswith("#")]
+    months = {month: [] for month in range(1, 13)}
+    for line in lines:
+        if line[:5] == f"{year}-" and line[5:7].isdigit() and 1 <= int(line[5:7]) <= 12:
+            months[int(line[5:7])].append(line)
+    nothing = NO_DATA in text or not any(months.values())
+    if nothing:
+        heading = [line for line in heading if NO_DATA not in line]
+    for month, target in enumerate(targets, 1):
+        if target.is_file() and target.stat().st_size > 0:
+            continue
+        body = months[month] or [f"# {NO_DATA} in this month of the answer for the whole year)"]
+        target.parent.mkdir(parents=True, exist_ok=True)
+        part = target.with_suffix(".part")
+        part.write_text("\n".join(heading + body) + "\n", encoding="utf-8")
+        part.replace(target)
+    return "empty" if nothing else "new"
 
 
 def read(path: Path, least_score: int = 70):

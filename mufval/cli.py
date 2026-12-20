@@ -23,6 +23,7 @@
     python -m mufval.cli beacon-pairs how many pairs of beacon and skimmer can be scored
     python -m mufval.cli sonde-fetch download foF2 measured by ionosondes, by station and month (out/giro/)
     python -m mufval.cli sonde-check the monthly median of the maps against the one measured by the ionosondes
+    python -m mufval.cli sonde-cover which paths have an ionosonde near their points of reflection
     python -m mufval.cli sonde-transfer foF2 at one ionosonde from another one, against the TEC correction
     python -m mufval.cli sonde-daily day by day at the ionosondes: the median and the median with TEC against foF2
 """
@@ -765,14 +766,172 @@ def cmd_data_predictions(args):
     dataset.build_predictions(args.years, Path(args.median), report=report, memory=args.memory, force=args.force)
 
 
+def cmd_sonde_cover(args):
+    from . import beacons, dataset, sondes
+
+    stations = sondes.catalog(args.years, args.month)
+    print(f"ionosondes with data in month {args.month} of some of the years (foF2 values kept, by year)")
+    for code, name, lat, lon, counts in sorted(stations, key=lambda r: -r[2]):
+        print(f"  {code}  {name[:22]:22s} {lat:+6.1f} {lon:+7.1f}   " + "  ".join(f"{year}: {counts.get(year, 0):5d}" for year in args.years))
+    con = dataset.connect()
+    names = ", ".join(f"'{name}'" for name in beacons.used())
+    print(f"\npairs of beacon and locator with the beacon heard in at least {args.least} hours of the year, on any band,")
+    print(f"by hops of {args.hop:,.0f} km at most and by how many of the points of reflection that matter have an")
+    print("ionosonde within the distance; one hop: the middle; two or three: the first and the last")
+    for year in args.years:
+        got = con.sql(f"""
+            SELECT beacon, de_grid, count(*) FILTER (WHERE heard) AS heard FROM cases
+            WHERE year(day) = {year} AND beacon IN ({names}) GROUP BY ALL HAVING count(*) FILTER (WHERE heard) >= {args.least}
+        """).fetchall()
+        rows = sondes.cover([(b, g, beacons.place(b), h) for b, g, h in got], stations, year, args.hop)
+        rows = [r for r in rows if r[3] <= 3]
+        print(f"\n  {year}: {len(rows):,d} pairs of up to three hops")
+        print("    within     hops   pairs    none covered     one      both (or the one)     hours heard with all covered")
+        for radius in args.radius:
+            for hops in (1, 2, 3):
+                some = [r for r in rows if r[3] == hops]
+                if not some:
+                    continue
+                covered = [sum(1 for d, _ in r[5] if d <= radius) for r in some]
+                full = [r for r, n in zip(some, covered) if n == len(r[5])]
+                one = sum(1 for r, n in zip(some, covered) if 0 < n < len(r[5]))
+                print(f"    {radius:5,.0f} km   {hops}   {len(some):6,d}   {sum(1 for n in covered if n == 0):10,d}   {one:7,d}   {len(full):10,d}   {sum(r[4] for r in full):26,d}")
+        radius = args.radius[0]
+        used = {}
+        for r in rows:
+            for d, code in r[5]:
+                if d <= radius:
+                    used[code] = used.get(code, 0) + 1
+        print(f"    ionosondes within {radius:,.0f} km of a point, by pairs: " + ", ".join(f"{code} {n}" for code, n in sorted(used.items(), key=lambda kv: -kv[1])[:20]))
+
+
+def cmd_data_sondes(args):
+    from . import dataset
+
+    started = time.perf_counter()
+
+    def told(done, total, stations):
+        print(f"\r  {done}/{total} folders, {stations} stations with data   {time.perf_counter() - started:5.0f} s   ", end="", flush=True)
+
+    if args.force or not (dataset.FOLDER / "sondes.parquet").is_file():
+        stations, rows = dataset.build_sondes(report=told)
+        print(f"\r{dataset.FOLDER}/sondes.parquet: {stations} stations, {rows:,d} hours with foF2" + " " * 30)
+    print(f"{dataset.FOLDER}/sonde_predictions/<year>.parquet")
+
+    def report(year, pairs, rows, total=None):
+        if pairs is None:
+            print(f"  {year}: already there, {rows:,d} rows")
+        elif rows is None:
+            print(f"\r  {year}: {pairs:,d}/{total:,d} pairs   {time.perf_counter() - started:5.0f} s   ", end="", flush=True)
+        else:
+            print(f"\r  {year}: {pairs:,d} pairs, {rows:,d} rows   {time.perf_counter() - started:5.0f} s   ", flush=True)
+
+    dataset.build_sonde_predictions(args.years, Path(args.median), report=report, memory=args.memory, force=args.force)
+
+
+def cmd_sonde_ci(args):
+    import numpy as np
+
+    from . import boot, dataset
+
+    con = dataset.connect(memory=args.memory)
+    heard = {"beacon": "c.heard", "stations": f"c.near{args.near}_stations > 0",
+             "either": f"(c.heard OR c.near{args.near}_stations > 0)"}[args.heard]
+    names = ("median", "TEC", "ionosonde")
+    differences = (("TEC - median", 1, 0), ("ionosonde - median", 2, 0), ("ionosonde - TEC", 2, 1))
+    mhz = {band: khz / 1000.0 for band, khz in dataset.BEACON_KHZ.items()}
+    steps = (250, 500, 750, 1000)
+    groups, hours, lost = [], 0, [0, 0]
+    for year in args.years:
+        base = f"""FROM cases c JOIN sonde_predictions p ON p.beacon = c.beacon AND p.de_grid = c.de_grid AND p.day = c.day AND p.utc_hour = c.utc_hour
+                   LEFT JOIN hours h ON h.day = c.day AND h.utc_hour = c.utc_hour
+                   WHERE c.day BETWEEN DATE '{year}-01-01' AND DATE '{year}-12-31' AND p.day BETWEEN DATE '{year}-01-01' AND DATE '{year}-12-31'
+                     AND c.bcn_skimmers_day > 0 AND p.muf_med IS NOT NULL AND p.muf_tec IS NOT NULL AND ({args.where})"""
+        try:
+            both = con.sql(f"SELECT count(*), count(p.muf_snd) {base}").fetchall()[0]
+        except Exception as error:
+            if "sonde_predictions" in str(error) or "does not exist" in str(error):
+                raise SystemExit(f"{error}\nbuild the tables first: python -m mufval.cli data-sondes")
+            raise
+        lost[0] += both[0]
+        lost[1] += both[1]
+        got = con.sql(f"""SELECT c.beacon, c.de, c.band, c.day, {heard} AS heard, p.muf_med, p.muf_tec, p.muf_snd, p.hops,
+                                 greatest(p.sonde1_km, coalesce(p.sonde2_km, 0)) AS far
+                          {base} AND p.muf_snd IS NOT NULL ORDER BY c.beacon, c.de, c.band""").fetchnumpy()
+        if not got["day"].size:
+            continue
+        hours += got["day"].size
+        key = np.char.add(np.char.add(got["beacon"].astype(str), " "), np.char.add(np.char.add(got["de"].astype(str), " "), got["band"].astype(str)))
+        starts = np.flatnonzero(np.r_[True, key[1:] != key[:-1], True])
+        for a, b in zip(starts[:-1], starts[1:]):
+            band = str(got["band"][a])
+            hops, far = int(got["hops"][a]), float(got["far"][a])
+            step = next(s for s in steps if far <= s + 1e-6)
+            plural = "s" if hops > 1 else ""
+            tags = {f"{hops} hop{plural}, ionosonde within {s:,d} km of every point" for s in steps if far <= s}
+            tags |= {f"band {band}", f"{hops} hop{plural}, farthest ionosonde {steps[steps.index(step) - 1] if step > 250 else 0:,d} to {step:,d} km away"}
+            groups.append((str(key[a]), year, band, {"day": got["day"][a:b], "heard": got["heard"][a:b],
+                           "scores": [got[f"muf_{kind}"][a:b] / mhz[band] for kind in ("med", "tec", "snd")]}, tags))
+        print(f"\r{year}: {len(groups):,d} pairs so far   ", end="", file=sys.stderr, flush=True)
+    print(file=sys.stderr)
+    if not groups:
+        raise SystemExit("no hours with the three predictions")
+    done = boot.analyse(groups, resamples=args.resamples, seed=args.seed, names=names, differences=differences)
+
+    def signed(value):
+        point, low, high = value
+        mark = "*" if low == low and (low > 0 or high < 0) else " "
+        return f"{point:+6.3f} [{low:+6.3f}, {high:+6.3f}]{mark}" if point == point else "      -                  "
+
+    what = {"beacon": "the skimmer reported the beacon",
+            "stations": f"the skimmer reported some station within {args.near:,d} km of the beacon",
+            "either": f"the skimmer reported the beacon or some station within {args.near:,d} km of it"}[args.heard]
+    lines = ["MUF of the path with foF2 from the monthly median, from the median corrected by TEC and from the ionosonde",
+             "near each point of reflection; a pair is a beacon, a skimmer, a band and a year",
+             f"heard: {what}",
+             f"hours: the skimmer reported something on the band, the beacon was reported by someone that day, and: {args.where}",
+             f"only hours with the three predictions: {lost[1]:,d} of the {lost[0]:,d} with the first two have a sounding ({lost[1] / max(lost[0], 1):.1%})",
+             f"separation (AUC) with 95 % intervals from {args.resamples:,d} resamples of whole days (seed {args.seed})",
+             "pairs with fewer than 20 hours heard or not heard are left out; * when the interval leaves zero out"]
+    for subset, title in (("all", "all the hours"), ("edge", "hours on the edge (median MUF within 15 % of the band)")):
+        lines += ["", f"== {title}", "",
+                  f"    {'pairs of':58s} pairs   " + "  ".join(f"{name:>9s}" for name in names) + "     "
+                  + "   ".join(f"{name:^25s}" for name, _, _ in differences)]
+        for entry in done["pooled"]:
+            if entry["subset"] == subset:
+                lines.append(f"    {str(entry['scope']):58s} {entry['rows']:5d}   " + "  ".join(f"{v:9.3f}" for v in entry["auc"])
+                             + "     " + "   ".join(signed(v) for v in entry["diff"]))
+        some = [row for row in done["rows"] if row["subset"] == subset and row["usable"]]
+        lines.append("")
+        for k, (name, _, _) in enumerate(differences):
+            clear = [row["diff"][k] for row in some]
+            lines.append(f"  pairs in which the difference is clear, {name}: {sum(1 for d in clear if d[1] > 0)} above zero, "
+                         f"{sum(1 for d in clear if d[2] < 0)} below, of {len(clear)}")
+    text = "\n".join(lines)
+    print(text)
+    if args.save:
+        Path(args.save).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.save).write_text(text + "\n")
+
+
 def cmd_sonde_fetch(args):
     from . import giro
 
-    wanted = [(code, year, month) for code in args.stations for year in args.years for month in args.months]
-    print(f"{len(wanted)} station-months wanted, one request at a time, from {giro.URL}")
+    if args.known:
+        import json
+
+        listed = paths.OUT / "kc2g-stations.json"
+        codes = {s["station"]["code"] for s in json.loads(listed.read_text())} if listed.is_file() else set()
+        args.stations = sorted(set(args.stations) | codes | set(giro.CANDIDATES))
+    if args.whole:
+        wanted = [(code, year, 0) for code in args.stations for year in args.years]
+        print(f"{len(wanted)} station-years wanted, one request for each, from {giro.URL}")
+    else:
+        wanted = [(code, year, month) for code in args.stations for year in args.years for month in args.months]
+        print(f"{len(wanted)} station-months wanted, one request at a time, from {giro.URL}")
     counts, failed = {}, []
     for i, (code, year, month) in enumerate(wanted, 1):
-        result = giro.fetch_one(code, year, month)
+        result = giro.fetch_year(code, year) if args.whole else giro.fetch_one(code, year, month)
         kind = result if result in ("have", "new", "empty") else "failed"
         counts[kind] = counts.get(kind, 0) + 1
         if kind == "failed":
@@ -1008,9 +1167,34 @@ def main(argv=None):
         sd.add_argument("--months", type=int, nargs="+", default=[3, 9])
         if name == "sonde-fetch":
             sd.add_argument("--pause", type=float, default=3.0, help="seconds to wait after each request")
+            sd.add_argument("--whole", action="store_true", help="one request for each station and year, kept by month")
+            sd.add_argument("--known", action="store_true", help="add to the stations those of out/kc2g-stations.json and the candidates of the package")
         elif name != "sonde-transfer":
             sd.add_argument("--offset", type=float, default=0.0, help="hours after the hour at which the maps are taken; 0.5 for the middle of the hour")
         sd.set_defaults(run=run)
+    sc = sub.add_parser("sonde-cover", help="which paths of the data set have an ionosonde near their points of reflection")
+    sc.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
+    sc.add_argument("--month", type=int, default=3)
+    sc.add_argument("--hop", type=float, default=3000.0)
+    sc.add_argument("--radius", type=float, nargs="+", default=[500.0, 750.0, 1000.0])
+    sc.add_argument("--least", type=int, default=20)
+    sc.set_defaults(run=cmd_sonde_cover)
+    ds = sub.add_parser("data-sondes", help="the table of foF2 by ionosonde and hour, and the MUF of the paths with an ionosonde near their points")
+    ds.add_argument("--years", type=int, nargs="+", default=list(range(2011, 2027)))
+    ds.add_argument("--median", default=str(paths.OUT / "median.npz"))
+    ds.add_argument("--memory", default="8GB")
+    ds.add_argument("--force", action="store_true")
+    ds.set_defaults(run=cmd_data_sondes)
+    si = sub.add_parser("sonde-ci", help="median, TEC and ionosonde against what was heard, with intervals")
+    si.add_argument("--years", type=int, nargs="+", default=list(range(2011, 2027)))
+    si.add_argument("--heard", choices=("beacon", "stations", "either"), default="beacon")
+    si.add_argument("--near", type=int, choices=(250, 500, 1000), default=500, help="km around the beacon for the stations")
+    si.add_argument("--where", default="true", help="a condition in SQL on the hours; c is cases, p sonde_predictions, h hours")
+    si.add_argument("--resamples", type=int, default=2000)
+    si.add_argument("--seed", type=int, default=1)
+    si.add_argument("--memory", default="8GB")
+    si.add_argument("--save")
+    si.set_defaults(run=cmd_sonde_ci)
     args = cl.parse_args(argv)
     args.run(args)
 

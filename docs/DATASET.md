@@ -65,6 +65,19 @@ calendar month. Nothing is decided here about which hours count; the conditions 
 `maglat_max_long`, `crosses_magnetic_equator`, `km_from_antipode`. Magnetic latitudes are those of the
 centred dipole.
 
+**sonde_predictions** — 31.2 million rows, 2011 to 2026. For the pairs of beacon and locator whose
+points of reflection all have an ionosonde within 1,000 km: the MUF of the short way each hour with
+foF2 from the monthly median, from the median corrected by TEC and from the ionosonde (METHOD.md,
+section 6.14).
+
+| Column | |
+|---|---|
+| `beacon`, `de_grid`, `day`, `utc_hour` | |
+| `km`, `hops`, `hop_km` | the short way; the fewest hops of at most 3,000 km |
+| `sonde1`, `sonde1_km`, `sonde2`, `sonde2_km` | the ionosonde of each point and its distance from it; the second pair is empty for one hop |
+| `muf_med`, `muf_tec`, `muf_snd` | MHz; empty where a value is missing |
+| `fof2_med1`, `fof2_tec1`, `fof2_snd1`, `fof2_med2`, `fof2_tec2`, `fof2_snd2` | foF2 at each point, MHz |
+
 ### From other sources
 
 **hours** — one row for each UTC hour from 2009 to 2026.
@@ -88,6 +101,11 @@ Recommendation ITU-R P.1240-2 with the longest hop limited to 3000 km), the same
 control points of the short way `fof2_near`, `fof2_far`, `tec_near`, `tec_far`. From the global TEC
 maps of UPC-IonSAT and the CCIR maps through PyIRI, as in METHOD.md.
 
+**sondes** — 4.58 million rows, 73 stations, 2011 to 2026: `station` (URSI code), `name`, `lat`,
+`lon`, `day`, `utc_hour`, `fof2` (MHz, the median of the soundings from hh:00 to hh:59 that pass the
+filter of section 2.6 of METHOD.md), `soundings`. From GIRO, licence CC BY-NC-SA 4.0: the table is
+worked out from the answers kept in `out/giro/` and, like them, is not to be passed on.
+
 ## What is missing
 
 - **TEC maps of 2020.** 166 of 366 days: the product is not on the server from 9 April for 200 days.
@@ -110,6 +128,8 @@ maps of UPC-IonSAT and the CCIR maps through PyIRI, as in METHOD.md.
 | `tec-fetch --years 2011 … 2026` | the TEC maps, 6.5 GB | | 2 h 45 min |
 | `median --years 2011 … 2026` | the monthly median | | 4 min |
 | `data-predictions` | yearly TEC tables, `predictions` | the two above, `cases` | 8 min |
+| `sonde-fetch --whole --known --years 2011 … 2026` | foF2 of the ionosondes, in `out/giro/` | `out/kc2g-stations.json` for the codes | one night |
+| `data-sondes` | `sondes`, `sonde_predictions` | the one above, yearly TEC tables, the median, `cases` | 2 min |
 
 A file that is already there is left alone; `--force` builds it again. Better places for the stations
 mean `data-base --force` and `data-cases --force`.

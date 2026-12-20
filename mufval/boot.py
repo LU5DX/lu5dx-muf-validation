@@ -39,7 +39,7 @@ def kernel(score: np.ndarray, heard: np.ndarray, day: np.ndarray, days: int):
 
 def auc_of(weights: np.ndarray, k: np.ndarray, positives: np.ndarray, negatives: np.ndarray) -> np.ndarray:
     """AUC of each resample; weights [resamples, days]. NaN where a resample has no hour heard or none not heard."""
-    pairs = np.einsum("bd,de,be->b", weights, k, weights)
+    pairs = ((weights @ k) * weights).sum(axis=1)
     total = (weights @ positives) * (weights @ negatives)
     with np.errstate(invalid="ignore", divide="ignore"):
         return np.where(total > 0, pairs / total, np.nan)

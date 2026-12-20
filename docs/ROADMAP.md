@@ -70,6 +70,12 @@ sixteen years; the definition of a testable hour, which is now a matter of choos
 particular, requiring that the skimmer reported some beacon in the same hour); the history predictor
 with the conditions of the day (`hours`); and then the bands without beacons, from `stations`.
 
+Done on the paths with an ionosonde near their points of reflection (METHOD.md, section 6.14).
+What remains there: the hours without a sounding and whether leaving them out biases the result;
+the same scores by season, by day and night at the point, by magnetic latitude and by geomagnetic
+activity (`sonde-ci --where`); the MUF(3000) scaled by the ionosonde itself in place of foF2 with the
+M(3000)F2 of the median; and Tucumán and Bahía Blanca, from INGV.
+
 ### 1. Uncertainty
 
 Done for the paths with a resampling of whole days. What remains:

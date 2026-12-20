@@ -28,6 +28,7 @@ places mean building stations/ again, which takes minutes.
 from pathlib import Path
 
 import duckdb
+import numpy as np
 
 from . import beacons, paths, places
 
@@ -421,6 +422,174 @@ def build_predictions(years, median_file: Path, report=None, memory: str = "8GB"
     return done
 
 
+def build_sondes(source: Path = None, report=None, memory: str = "8GB", folder: Path = FOLDER) -> tuple:
+    """sondes.parquet: foF2 measured by the ionosondes, one row for each station and UTC hour with a sounding.
+
+        station (URSI code), name, lat, lon      as the database gives them
+        day, utc_hour
+        fof2         MHz, the median of the soundings from hh:00 to hh:59 that pass the filter of giro.read
+        soundings    how many
+
+    From the answers kept under out/giro/. Returns (stations, rows).
+    """
+    import pandas
+
+    from . import giro
+
+    source = source or giro.FOLDER
+    con = _connection(folder, memory)
+    frames, stations = [], 0
+    codes = sorted(p for p in source.glob("*") if p.is_dir())
+    for n, path in enumerate(codes, 1):
+        days, hours, values, station = [], [], [], None
+        for file in sorted(path.glob("????-??.txt")):
+            got, times, fof2 = giro.read(file)
+            if got is None or not fof2.size:
+                continue
+            station = got
+            day = times.astype("datetime64[D]")
+            days.append(day)
+            hours.append((times.astype("datetime64[h]") - day).astype(np.int8))
+            values.append(fof2)
+        if station is not None:
+            frame = pandas.DataFrame({"day": np.concatenate(days), "utc_hour": np.concatenate(hours), "fof2": np.concatenate(values)})
+            frame = frame.groupby(["day", "utc_hour"], as_index=False).agg(fof2=("fof2", "median"), soundings=("fof2", "size"))
+            frame.insert(0, "lon", station["lon"])
+            frame.insert(0, "lat", station["lat"])
+            frame.insert(0, "name", station["name"])
+            frame.insert(0, "station", path.name)
+            frames.append(frame)
+            stations += 1
+        if report:
+            report(n, len(codes), stations)
+    if not frames:
+        return 0, 0
+    table = pandas.concat(frames, ignore_index=True)        # noqa: F841 (read by the query below)
+    con.register("t", table)
+    con.sql(f"""COPY (SELECT station, name, lat, lon, CAST(day AS DATE) AS day, CAST(utc_hour AS TINYINT) AS utc_hour,
+                      CAST(fof2 AS FLOAT) AS fof2, CAST(soundings AS SMALLINT) AS soundings FROM t ORDER BY station, day, utc_hour)
+                TO '{folder / 'sondes.parquet'}' (FORMAT parquet, COMPRESSION zstd)""")
+    return stations, len(table)
+
+
+SONDE_HOP, SONDE_RADIUS, SONDE_SHORTEST = 3000.0, 1000.0, 1000.0
+
+
+def build_sonde_predictions(years, median_file: Path = None, report=None, memory: str = "8GB", force: bool = False,
+                            folder: Path = FOLDER, hop: float = SONDE_HOP, radius: float = SONDE_RADIUS,
+                            shortest: float = SONDE_SHORTEST, least_hours: int = 1000, sky_of=None) -> list:
+    """Write sonde_predictions/<year>.parquet: for the pairs of beacon and locator whose points of reflection
+    all have an ionosonde within `radius` km, the MUF of the short way each hour, three times over: with the
+    foF2 of the monthly median, with that median corrected by TEC, and with the foF2 that the ionosonde
+    measured in that hour.
+
+    The geometry is fixed so that the points are: hops = the fewest of at most `hop` km; the points that matter
+    are the middle of the path for one hop and the middle of the first and of the last hop for more. At each
+    point the MUF is that of Recommendation ITU-R P.1240-2 for the length of the hop (mufval.itu), with M(3000)F2
+    and foE of the monthly median in the three cases: they differ only in foF2. The MUF of the path is the lower
+    of the two points. The ionosonde of a point is the nearest one with at least `least_hours` hours in the year.
+
+        beacon, de_grid, day, utc_hour
+        km, hops, hop_km
+        sonde1, sonde1_km, sonde2, sonde2_km     the ionosonde of each point and how far it is from it;
+                                                 the second pair is empty for one hop
+        muf_med, muf_tec, muf_snd                MHz; empty where a value is missing (no sounding, no TEC)
+        fof2_med1, fof2_tec1, fof2_snd1, fof2_med2, fof2_tec2, fof2_snd2    foF2 at each point, MHz
+
+    Pairs: those of the table of cases of the year, beacons in use, between `shortest` and three hops.
+    Returns [(year, pairs, rows)].
+    """
+    import pandas
+
+    from . import geo, itu, median, pilot
+
+    median_file = median_file or median.TARGET
+    sky_of = sky_of or (lambda year: pilot.Ionosphere.of_year(year, median_file))
+    target_folder = folder / "sonde_predictions"
+    con = _connection(target_folder, memory)
+    names = ", ".join(f"'{name}'" for name in beacons.used())
+    done = []
+    for year in years:
+        files = [str(p) for p in sorted((folder / "cases").glob(f"{year}-*.parquet"))]
+        target = target_folder / f"{year}.parquet"
+        if not files or not (folder / "sondes.parquet").is_file():
+            continue
+        if target.is_file() and not force:
+            done.append((year, None, con.sql(f"SELECT count(*) FROM '{target}'").fetchall()[0][0]))
+            if report:
+                report(*done[-1])
+            continue
+        have = con.sql(f"""SELECT station, any_value(lat), any_value(lon) FROM '{folder / 'sondes.parquet'}'
+                           WHERE year(day) = {year} GROUP BY station HAVING count(*) >= {least_hours}""").fetchall()
+        pairs = con.sql(f"SELECT DISTINCT beacon, de_grid FROM read_parquet({files}) WHERE beacon IN ({names}) AND de_grid IS NOT NULL ORDER BY ALL").fetchall()
+        chosen = []
+        for beacon, grid in pairs:
+            a, b = beacons.place(beacon), geo.grid_centre(grid)
+            length, point = geo.along(a, b, geo.SHORT)
+            hops = max(1, int(np.ceil(length / hop)))
+            if length < shortest or hops > 3 or not have:
+                continue
+            each = length / hops
+            spots = [point(km) for km in ([length / 2] if hops == 1 else [each / 2, length - each / 2])]
+            nearest = [min((geo.distance(lat, lon, la, lo), code) for code, la, lo in have) for lat, lon in spots]
+            if all(d <= radius for d, _ in nearest):
+                chosen.append((beacon, grid, length, hops, each, spots, nearest))
+        try:
+            sky = sky_of(year) if chosen else None
+        except (FileNotFoundError, KeyError):
+            continue
+        frames = []
+        if chosen:
+            days = np.array(sky.days, dtype="datetime64[D]")
+            index = {day: i for i, day in enumerate(days)}
+            measured = {}
+            for code in sorted({code for *_, nearest in chosen for _, code in nearest}):
+                grid_of = np.full((days.size, 24), np.nan, dtype=np.float32)
+                got = con.sql(f"SELECT day, utc_hour, fof2 FROM '{folder / 'sondes.parquet'}' WHERE station = '{code}' AND year(day) = {year}").fetchnumpy()
+                for day, hour, value in zip(got["day"].astype("datetime64[D]"), got["utc_hour"], got["fof2"]):
+                    if day in index:
+                        grid_of[index[day], hour] = value
+                measured[code] = grid_of
+            day_column, hour_column = np.repeat(days, 24), np.tile(np.arange(24, dtype=np.int8), days.size)
+            flat = lambda x: np.asarray(x, dtype=np.float32).ravel()                              # noqa: E731
+        for n, (beacon, grid, length, hops, each, spots, nearest) in enumerate(chosen, 1):
+            at_point = []
+            for (lat, lon), (_, code) in zip(spots, nearest):
+                fo, m3, fe, root = sky.at(lat, lon, True)
+                with np.errstate(all="ignore"):
+                    kinds = {"med": fo, "tec": fo * root, "snd": measured[code]}
+                    at_point.append({kind: (value, itu.muf(value, m3, fe, each, hop)) for kind, value in kinds.items()})
+            columns = {"beacon": beacon, "de_grid": grid, "day": day_column, "utc_hour": hour_column,
+                       "km": np.float32(length), "hops": np.int8(hops), "hop_km": np.float32(each),
+                       "sonde1": nearest[0][1], "sonde1_km": np.float32(nearest[0][0]),
+                       "sonde2": nearest[1][1] if hops > 1 else None,
+                       "sonde2_km": np.float32(nearest[1][0]) if hops > 1 else np.float32(np.nan)}
+            for kind in ("med", "tec", "snd"):
+                columns[f"muf_{kind}"] = flat(np.min([p[kind][1] for p in at_point], axis=0))    # NaN if either is
+            for k in (0, 1):
+                for kind in ("med", "tec", "snd"):
+                    columns[f"fof2_{kind}{k + 1}"] = flat(at_point[k][kind][0]) if k < len(at_point) else np.float32(np.nan)
+            frames.append(pandas.DataFrame(columns))
+            if n % 100 == 0:
+                sky.cache.clear()
+                if report:
+                    report(year, n, None, len(chosen))
+        rows = 0
+        if frames:
+            frame = pandas.concat(frames, ignore_index=True)        # noqa: F841
+            rows = len(frame)
+            con.register("frame", frame)
+            floats = [c for c in frame.columns if c.startswith(("muf_", "fof2_", "sonde2_km"))]
+            swap = ", ".join(f"nullif(CAST({c} AS FLOAT), 'NaN'::FLOAT) AS {c}" for c in floats)
+            con.sql(f"""COPY (SELECT * REPLACE (CAST(day AS DATE) AS day, CAST(sonde2 AS VARCHAR) AS sonde2, {swap}) FROM frame)
+                        TO '{target}' (FORMAT parquet, COMPRESSION zstd)""")
+            con.unregister("frame")
+        done.append((year, len(chosen), rows))
+        if report:
+            report(year, len(chosen), rows, len(chosen))
+    return done
+
+
 def connect(folder: Path = FOLDER, memory: str = "8GB"):
     """A connection with every table of the data set as a view, and the macros: cases, hours, paths, stations,
     beacons, crowd (and predictions, history when they are there). stations, beacons and crowd carry the year
@@ -436,7 +605,9 @@ def connect(folder: Path = FOLDER, memory: str = "8GB"):
                         CAST(regexp_extract(filename, '(\\d{{4}})-(\\d+m)\\.parquet$', 1) AS INT) AS year,
                         regexp_extract(filename, '(\\d{{4}})-(\\d+m)\\.parquet$', 2) AS band
                         FROM read_parquet('{folder / name / '*.parquet'}', filename = true)""")
-    for name in ("hours", "paths"):
+    if any((folder / "sonde_predictions").glob("*.parquet")):
+        con.sql(f"CREATE VIEW sonde_predictions AS SELECT * FROM read_parquet('{folder / 'sonde_predictions' / '*.parquet'}', union_by_name = true)")
+    for name in ("hours", "paths", "sondes"):
         if (folder / f"{name}.parquet").is_file():
             con.sql(f"CREATE VIEW {name} AS SELECT * FROM '{folder / f'{name}.parquet'}'")
     return con

@@ -1056,8 +1056,40 @@ is not above TEC on the whole (−0.003) and is above it for one hop with the io
 (+0.008 [+0.007, +0.011]). Unlike section 6.12, on these shorter paths between dense regions the
 gain of the TEC correction is measurable with stations as well.
 
-What this does not settle: 27 % of the hours have no sounding and are left out, and whether they
-differ from the rest has not been looked at; skimmers at one locator share beacon and ionosonde, so
+**The hours without a sounding.** Of the hours with the first two predictions, those left out for
+want of a sounding differ from those kept mainly in the time of day:
+
+| | Hours (millions) | Beacon heard | Sun up at both ends | Mean Kp | Kp of 5 or more | On the edge |
+|---|---|---|---|---|---|---|
+| Without a sounding | 6.76 | 13.5 % | 42.0 % | 1.87 | 2.71 % | 26.2 % |
+| With one | 18.41 | 17.8 % | 51.1 % | 1.86 | 2.22 % | 28.5 % |
+
+Night is under-represented among the hours scored; disturbed hours, hardly.
+
+**By time of day, geomagnetic activity and season.** The same scoring on parts of the hours, judged
+by the beacon; hours on the edge, all pairs (`docs/results/sonde-ci-*.txt`). Nearly all of these paths
+are in the northern hemisphere.
+
+| Hours | Pairs | Median | TEC | Ionosonde | TEC − median | Ionosonde − TEC |
+|---|---|---|---|---|---|---|
+| Sun up at both ends | 3,178 | 0.556 | 0.602 | 0.644 | +0.046 [+0.043, +0.049] | +0.042 [+0.040, +0.044] |
+| Sun down at both ends | 1,478 | 0.603 | 0.662 | 0.728 | +0.059 [+0.055, +0.064] | +0.066 [+0.062, +0.069] |
+| Kp of 4 or more | 1,155 | 0.593 | 0.666 | 0.714 | +0.073 [+0.064, +0.081] | +0.048 [+0.041, +0.053] |
+| November to February | 2,586 | 0.586 | 0.613 | 0.706 | +0.027 [+0.022, +0.031] | +0.092 [+0.088, +0.097] |
+| March, April, September, October | 2,865 | 0.584 | 0.647 | 0.689 | +0.063 [+0.058, +0.067] | +0.043 [+0.040, +0.045] |
+| May to August | 1,853 | 0.541 | 0.591 | 0.624 | +0.050 [+0.046, +0.054] | +0.033 [+0.030, +0.035] |
+
+The order is the same in the six parts, and over all the hours of each as well. At night, where
+soundings are missing most often, the differences are larger than by day, so the hours left out do
+not come from a part in which the order fails among the hours that were measured; what the
+ionosonde would have given in the hours it did not measure is not known. The gain of the TEC
+correction is largest with Kp of 4 or more (+0.073) and smallest from November to February (+0.027),
+when the advantage of the ionosonde is largest (+0.092; +0.160 [+0.154, +0.167] for one hop with the
+ionosonde within 500 km, where it reaches 0.793). From May to August the three score lowest. No
+cause is proposed here for the seasonal pattern; sporadic E in the northern summer, which none of
+the three predictors describes, is one thing to look at.
+
+What this does not settle: skimmers at one locator share beacon and ionosonde, so
 the pairs are not independent and the intervals describe the variation between days, not between
 places; the number of hops is fixed by the length of the path and not by the layer of each hour; and
 no score reaches 0.76, so most of what decides reception is outside foF2 here as well.

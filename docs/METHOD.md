@@ -1,10 +1,14 @@
-# Method and results of the pilot
+# Method and results
 
 This document describes what was done, with which data, and what came out, in enough detail to be
-reproduced or challenged. It reports a pilot on two bands and three years, with two kinds of
-observation: the spots of ordinary stations on three paths out of Buenos Aires, and the beacons of
-the International Beacon Project heard at receivers over the globe. The scores of the paths carry confidence intervals from a resampling of whole days
-(section 5.5); the comparisons with ionosondes do not (section 8.1).
+reproduced or challenged. It was written as the work went, and keeps that order: a pilot on two bands
+and three years (sections 6.1 to 6.12), with the spots of ordinary stations on three paths out of
+Buenos Aires and with the beacons of the International Beacon Project heard at receivers over the
+globe; then a data set of five bands and sixteen years (section 6.13), on which the ionosonde, the
+TEC correction and the monthly median were compared on the same paths (section 6.14). Section 7
+gathers the conclusions and says which rest on the pilot and which on the sixteen years. The scores
+of the paths carry confidence intervals from a resampling of whole days (section 5.5); the
+comparisons of foF2 with ionosondes do not (section 8.1).
 
 ## 1. Questions
 
@@ -16,6 +20,9 @@ the International Beacon Project heard at receivers over the globe. The scores o
 3. How does a predictor built only from the RBN spots of other years compare with both?
 4. Do the answers hold when the transmitter is a beacon of known place that is always on the air,
    and over paths in every part of the globe?
+5. Where an ionosonde stands near the point of reflection of a path, how do its measurement, the
+   TEC correction and the monthly median compare as predictors of what is heard, over more than a
+   solar cycle and in the regions where transmitters and receivers are many?
 
 ## 2. Data
 
@@ -164,11 +171,15 @@ sixteen beacons are therefore in use at a time. A beacon that was reported on
 At a point, for a day and a UTC hour:
 
 - **median**: the monthly median of section 2.5, foF2m.
-- **with TEC**: foF2 = foF2m · sqrt(TEC / TECem), where TEC is the hourly map value of the day and
-  TECem the median, hour by hour, of the 15 days before (at least 10 of them present). This is
-  equation 1 of Gulyaeva et al. (2026), NmF2 / NmF2m = TEC / TECem, with NmF2 proportional to foF2².
-  It assumes the equivalent slab thickness of the day equals its median. Only foF2 is corrected;
-  M(3000)F2 keeps its median, since the authors report that their correction does not improve hmF2.
+- **with TEC**:
+
+    \[ f_oF2 = f_oF2_m \sqrt{\frac{TEC}{TEC_{em}}} \]
+
+    where TEC is the hourly map value of the day and \(TEC_{em}\) the median, hour by hour, of the 15
+    days before (at least 10 of them present). This is equation 1 of Gulyaeva et al. (2026),
+    \(N_mF2 / N_mF2_m = TEC / TEC_{em}\), with \(N_mF2\) proportional to \(f_oF2^2\).
+    It assumes the equivalent slab thickness of the day equals its median. Only foF2 is corrected;
+    M(3000)F2 keeps its median, since the authors report that their correction does not improve hmF2.
 
 Maps are read at a point by bilinear interpolation.
 
@@ -184,12 +195,18 @@ of section 6.3 use the first; section 6.4 compares the five.
 
 **Simple.** Two control points 2000 km from each end; at each, the MUF is 1.1 · foF2 · M(3000)F2.
 
-**P.1240.** Recommendation ITU-R P.1240-2, Annex 1, section 3. With x = foF2/foE (not below 2),
+**P.1240.** Recommendation ITU-R P.1240-2, Annex 1, section 3. With \(x = f_oF2 / f_oE\) (not below
+2) and \(M = M(3000)F2\),
 
-- B = M(3000)F2 − 0.124 + ([M(3000)F2]² − 4) · [0.0215 + 0.005 sin(7.854/x − 1.9635)]
-- dmax = 4780 + (12610 + 2140/x² − 49720/x⁴ + 688900/x⁶) · (1/B − 0.303) km
-- F2(D)MUF = [1 + (C_D/C_3000)(B − 1)] · foF2, with C_D the polynomial of the Recommendation in
-  Z = 1 − 2D/dmax and C_3000 its value at 3000 km.
+\[ B = M - 0.124 + \left(M^2 - 4\right)\left[0.0215 + 0.005 \sin\left(\frac{7.854}{x} - 1.9635\right)\right] \]
+
+\[ d_{max} = 4780 + \left(12610 + \frac{2140}{x^2} - \frac{49720}{x^4} + \frac{688900}{x^6}\right)\left(\frac{1}{B} - 0.303\right) \ \text{km} \]
+
+\[ F2(D)MUF = \left[1 + \frac{C_D}{C_{3000}}\,(B - 1)\right] f_oF2 \]
+
+\[ C_D = 0.74 - 0.591 Z - 0.424 Z^2 - 0.090 Z^3 + 0.088 Z^4 + 0.181 Z^5 + 0.096 Z^6, \qquad Z = 1 - \frac{2D}{d_{max}} \]
+
+with \(C_{3000}\) the value of \(C_D\) at 3000 km.
 
 For a path longer than dmax the Recommendation takes F2(dmax)MUF at two control points, each at half
 the hop length d0 of the lowest-order mode from one end. Here the number of hops is the smallest
@@ -1089,12 +1106,78 @@ ionosonde within 500 km, where it reaches 0.793). From May to August the three s
 cause is proposed here for the seasonal pattern; sporadic E in the northern summer, which none of
 the three predictors describes, is one thing to look at.
 
+**With the M(3000)F2 scaled by the ionosonde.** In all of the above the ionosonde gives foF2, and the
+factor that takes it to the MUF is that of the monthly median. For the 48 ionosondes that the paths
+use, foF2, MUF(3000) and their ratio M(D) were retrieved again from GIRO, one request for each station
+and the whole period (`sonde_muf`). Two more predictors were scored on the hours that have all five
+(18.3 of the 18.4 million): the ionosonde without failed scalings, and the same with its own M(D) in
+place of the M(3000)F2 of the median.
+
+A sounding was set aside as a failed scaling when its foF2 was more than 30 % away from the median
+foF2 of the soundings of the station within an hour and a half before and after it: 116,197 of 21.2
+million soundings that pass the confidence score (0.55 %). Setting them aside changes no mean score by
+more than 0.001; the median of the soundings of the hour already absorbed them. The foF2 of this
+second retrieval gives the same scores as the first (0.659, 0.674 and 0.688 over all hours).
+
+Own M(D) minus the M(3000)F2 of the median, with the same foF2 (`docs/results/sonde-ci-own.txt`):
+
+| Hops | Distance (km) | All hours | Edge |
+|---|---|---|---|
+| 1 | 0 to 250 | +0.006 [+0.004, +0.007] | +0.016 [+0.014, +0.017] |
+| 1 | 250 to 500 | +0.000 [−0.000, +0.001] | +0.002 [+0.000, +0.003] |
+| 1 | 500 to 750 | −0.000 [−0.001, +0.001] | +0.003 [+0.001, +0.004] |
+| 1 | 750 to 1,000 | +0.008 [+0.006, +0.010] | +0.012 [+0.010, +0.014] |
+| 2 | 0 to 250 | −0.000 [−0.003, +0.003] | +0.005 [−0.001, +0.011] |
+| 2 | 250 to 500 | −0.007 [−0.008, −0.006] | −0.012 [−0.013, −0.010] |
+| 2 | 500 to 750 | −0.010 [−0.011, −0.009] | −0.012 [−0.014, −0.010] |
+| 2 | 750 to 1,000 | −0.004 [−0.006, −0.003] | −0.008 [−0.010, −0.006] |
+| 3 | 500 to 750 | −0.017 [−0.020, −0.015] | −0.034 [−0.039, −0.029] |
+| 3 | 750 to 1,000 | −0.008 [−0.009, −0.007] | −0.021 [−0.024, −0.019] |
+| all | | −0.003 [−0.004, −0.003] | −0.005 [−0.006, −0.005] |
+
+The factor scaled by the ionosonde helps a little on one hop, at every distance, and does harm on two
+and three hops; over all pairs it is slightly worse than the factor of the median. With one hop and
+the ionosonde within 250 km the score on the edge hours rises from 0.751 to 0.767. No cause was
+established for the sign changing with the number of hops. On more than one hop the MUF of the path
+is the lower of two points, and the lower of two values each with its own error is one thing to look
+at. The order of the predictors and the conclusions above do not change.
+
 What this does not settle: skimmers at one locator share beacon and ionosonde, so
 the pairs are not independent and the intervals describe the variation between days, not between
 places; the number of hops is fixed by the length of the path and not by the layer of each hour; and
-no score reaches 0.76, so most of what decides reception is outside foF2 here as well.
+no score reaches 0.80, so most of what decides reception is outside foF2 here as well.
 
-## 7. Conclusions of the pilot
+## 7. Conclusions
+
+### 7.1 In short
+
+On paths of one to three hops in the regions with many ionosondes, beacons and receivers, from 2011
+to 2026 (section 6.14):
+
+- The foF2 measured by an ionosonde near the point of reflection predicts what is heard better than
+  the monthly median corrected by TEC, and that better than the monthly median alone. Over the hours
+  in which the median cannot decide, the separation is 0.668, 0.619 and 0.573.
+- The order is the same on the five bands, in every year with enough paths, by day and by night, in
+  three parts of the year, with Kp of 4 or more, and whether a path is judged by the beacon, by the
+  stations near it, or by either.
+- The advantage of the ionosonde over the TEC correction falls with the distance from the ionosonde
+  to the point of reflection, from 0.118 within 250 km to 0.033 at 750 to 1,000 km, and over all
+  hours it is gone beyond 750 km.
+- The TEC correction needs no ionosonde and gives about half of the gain of one over the median. Its
+  gain is largest in disturbed hours and smallest in the northern winter.
+- Taking the factor M(3000)F2 from the ionosonde as well, in place of that of the monthly median, adds
+  a little on one hop and takes away on two and three. What the ionosonde contributes is foF2.
+- No predictor reaches 0.80. Most of what decides whether a beacon is heard is not in foF2.
+
+What has not been shown: how any of this compares with a nowcast that assimilates ionosondes; whether
+it holds at low latitudes and in the southern hemisphere, where few of these paths lie and where the
+pilot found the TEC correction weakest; whether a real-time TEC product does as well as the rapid one
+used here; and the cause of the seasonal pattern.
+
+### 7.2 One by one
+
+Conclusions 1 to 12 come from the pilot: two bands and the years 2015, 2019 and 2024. Conclusion 13
+is that of the sixteen years.
 
 1. With these data, the TEC correction improves foF2 at mid-latitudes and not consistently at low
    latitudes, and adds little at solar minimum.
@@ -1136,7 +1219,7 @@ no score reaches 0.76, so most of what decides reception is outside foF2 here as
     from day to day to measure a correction of this size; this qualifies conclusion 3, and beacons
     are the observation on which conclusion 7 rests.
 12. No comparison was made with nowcasts that assimilate ionosonde measurements, nor with any
-   prediction program in its full form; the median used here is not such a program.
+    prediction program in its full form; the median used here is not such a program.
 13. On paths of one to three hops with an ionosonde within 1,000 km of each point of reflection, 2011
     to 2026, the foF2 measured by the ionosonde separates heard from not heard better than the
     TEC-corrected median, and that better than the median: over the hours in which the median cannot
@@ -1153,7 +1236,7 @@ only that.
 
 - Days are resampled as if independent. Disturbed periods last several days and recur with the solar
   rotation; a resampling of longer blocks would give wider intervals. It has not been tried.
-- The years are fixed. Three years are not a sample of solar cycles, and the intervals say nothing
+- The years are fixed. In the pilot, three years are not a sample of solar cycles, and the intervals say nothing
   about what another year would show; the difference between 2024 and the other two years is the
   largest effect in section 6.3 and rests on one year of each kind.
 - The history predictor is taken as given: the years it draws on are not resampled.
@@ -1166,11 +1249,17 @@ in RMS error given there are descriptive.
 
 ### 8.2 Scope
 
-Two bands, three years for the ionospheric predictors, two months for the ionosondes. With ordinary
+Of the pilot (sections 6.1 to 6.12): two bands, three years for the ionospheric predictors, two months for the ionosondes. With ordinary
 stations, three paths from one region. With beacons, up to sixteen transmitters, all of 100 W
 to a vertical antenna, in one direction, heard by at most 63 receivers a band, and nothing on 10 m at
-solar minimum. Nothing is claimed for the low bands, for paths shorter than 4000 km, or for stations
-with directive antennas.
+solar minimum. Nothing is claimed there for the low bands, for paths shorter than 4000 km, or
+for stations with directive antennas.
+
+Of section 6.14: five bands from 14 to 28 MHz, 2011 to 2026, paths of 1,000 to 9,000 km by the short
+way with an ionosonde within 1,000 km of each point of reflection; in practice Europe, North America
+and the paths between them, with little from East Asia, South America, southern Africa and Australia.
+Beacons of 100 W to a vertical antenna as transmitters. Ten ionosondes carry more than half of the
+hours. Nothing is claimed for the bands below 14 MHz.
 
 ### 8.3 Model
 

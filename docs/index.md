@@ -1,0 +1,84 @@
+# Ionosondes, TEC and the monthly median as predictors of HF openings
+
+A validation against sixteen years of reception reports.
+
+Martin, LU5DX. Work in progress; not peer reviewed.
+
+## The question
+
+The maximum usable frequency of an HF path follows foF2 at the points where the wave is reflected.
+foF2 can be taken from three places: from monthly median maps, which know the season and the solar
+cycle but not the day; from those maps corrected by the total electron content (TEC) measured that
+day from navigation satellites, as proposed by Gulyaeva et al. (2026); or from an ionosonde, which
+measures foF2 itself but only where it stands.
+
+How much better is each than the one before, at predicting whether a path is actually open, and how
+far from an ionosonde does its measurement stay useful?
+
+## How it was tested
+
+Each of the three gives a MUF for a path and an hour. Each is scored by how well that MUF separates
+the hours in which a beacon of the NCDXF/IARU International Beacon Project was reported by a receiver
+of the Reverse Beacon Network from the hours in which it was not, while the receiver was reporting
+other signals on the band. The score is the area under the ROC curve: 0.5 is chance, 1 is a perfect
+separation. The beacons transmit day and night with the same power and antenna, so that a path that
+is not heard is not a path on which nobody was calling. As a second observation, the stations within
+500 km of the beacon are used in its place, and together with it.
+
+Paths of one to three hops with an ionosonde within 1,000 km of each point of reflection, five bands
+from 14 to 28 MHz, 2011 to 2026: 18.4 million hours. Intervals come from resampling whole days.
+
+## What came out
+
+Hours in which the monthly median cannot decide (its MUF within 15 % of the band), mean over 4,033
+pairs of beacon, receiver, band and year:
+
+| foF2 from | Separation |
+|---|---|
+| Monthly median | 0.573 |
+| Median corrected by TEC | 0.619 |
+| Ionosonde near the point of reflection | 0.668 |
+
+Each step is clear of zero: TEC over the median by 0.046 [0.043, 0.048], the ionosonde over TEC by
+0.049 [0.048, 0.052] (95 % intervals).
+
+The advantage of the ionosonde over TEC depends on how far the ionosonde is from the point of
+reflection. One hop, same hours:
+
+| Distance | Ionosonde minus TEC |
+|---|---|
+| up to 250 km | +0.118 |
+| 250 to 500 km | +0.075 |
+| 500 to 750 km | +0.063 |
+| 750 to 1,000 km | +0.033 |
+
+The order of the three is the same on the five bands, in every year with enough paths, by day and by
+night, with a disturbed geomagnetic field, in three parts of the year, and whether a path is judged
+by the beacon, by the stations around it, or by either.
+
+## What it does not show
+
+- No comparison was made with a nowcast that assimilates ionosondes, such as those behind the maps
+  that radio amateurs use every day. The ionosonde here is the nearest one, taken as it is.
+- Most of these paths are at mid-latitudes of the northern hemisphere. In an earlier pilot on paths
+  out of Argentina, with points of reflection near the equatorial anomaly, the TEC correction did
+  worse.
+- The TEC maps are a product available some hours later, not a real-time one.
+- No predictor reaches 0.80. Most of what decides whether a beacon is heard is not in foF2.
+- The seasonal pattern of the scores is reported and not explained.
+
+## Read on
+
+- [Method and results](METHOD.md): the data, the definitions, every result with its numbers, the
+  conclusions and the limits.
+- [The data set](DATASET.md): the tables behind the results and how to build them again.
+- [What comes next](ROADMAP.md).
+
+## Data and credit
+
+Reception reports: Reverse Beacon Network. Beacons: NCDXF/IARU International Beacon Project. TEC maps:
+UPC-IonSAT. Median maps: CCIR, as computed by PyIRI. Ionosonde measurements: the Global Ionospheric
+Radio Observatory (Reinisch and Galkin, 2011), under licence CC BY-NC-SA 4.0 and the Rules of the
+Road of the Lowell GIRO Data Center; the measurements themselves are not part of this site.
+Geomagnetic and solar indices: NASA OMNI, GFZ Potsdam, NOAA. Full references are in
+[Method and results](METHOD.md#references).

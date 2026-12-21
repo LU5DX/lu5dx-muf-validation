@@ -1,0 +1,100 @@
+site_name: LU5DX MUF Validation
+site_description: Ionosondes, TEC and the monthly median as predictors of HF openings, validated against sixteen years of reception reports.
+site_author: LU5DX
+site_url: https://lu5dx.github.io/lu5dx-muf-validation/
+repo_url: https://github.com/LU5DX/lu5dx-muf-validation
+repo_name: LU5DX/lu5dx-muf-validation
+copyright: © 2026 LU5DX
+
+docs_dir: docs
+# the result files stay in the repository; they are not part of the site
+exclude_docs: |
+  results/
+
+theme:
+  name: material
+  language: en
+  font:
+    text: IBM Plex Sans
+    code: IBM Plex Mono
+  icon:
+    logo: material/signal-variant
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-night, name: Dark mode }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-sunny, name: Light mode }
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - content.tooltips
+    - content.tabs.link
+
+plugins:
+  - search
+  - glightbox:
+      touchNavigation: true
+      loop: false
+      effect: zoom
+      zoomable: true
+      draggable: false
+      auto_caption: true
+      caption_position: bottom
+      background: none
+      shadow: false
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          default: true
+          name: English
+          build: true
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - footnotes
+  - tables
+  - def_list
+  - abbr
+  - toc: { permalink: true }
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed: { alternate_style: true }
+  - pymdownx.arithmatex: { generic: true }
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+extra_javascript:
+  - assets/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js
+extra_css:
+  - assets/extra.css
+
+nav:
+  - Home: index.md
+  - The study:
+      - Method and results: METHOD.md
+      - The data set: DATASET.md
+      - What comes next: ROADMAP.md
+  - Other projects:
+      - Terrain Analyzer: other/terrain-analyzer.md
+      - PRN Generator: other/prn-generator.md
+      - Four Square Array Designer: other/4square-designer.md

@@ -472,6 +472,84 @@ def build_sondes(source: Path = None, report=None, memory: str = "8GB", folder: 
     return stations, len(table)
 
 
+def build_sonde_muf(source: Path, report=None, memory: str = "8GB", folder: Path = FOLDER, least_score: int = 70,
+                    window: str = "3h", apart: float = 0.30) -> tuple:
+    """sonde_muf.parquet: foF2 and the factor M(3000)F2 scaled by the ionosondes themselves, by station and
+    UTC hour, from answers of GIRO that hold the whole period of a station in one file, <code>.txt, with the
+    columns time, CS, foF2, QD, MUF(D), QD, M(D), QD (D of 3000 km).
+
+    A sounding is used when its confidence score is at least `least_score` or it was scaled by hand (999), as
+    in sondes. It is then set aside as a failed scaling when its foF2 is more than `apart` (as a fraction)
+    away from the median foF2 of the soundings of the station within the `window` centred on it; with fewer
+    than three soundings in the window nothing is set aside.
+
+        station, name, lat, lon, day, utc_hour
+        fof2             MHz, median of the soundings of the hour that pass the score
+        fof2_clean       the same without those set aside
+        md_clean         M(D), that is MUF(3000)/foF2, median of the same soundings
+        mufd_clean       MUF(3000), MHz, median of the same soundings
+        soundings, set_aside
+
+    Returns (stations, rows, soundings, set aside).
+    """
+    import pandas
+
+    from . import giro
+
+    con = _connection(folder, memory)
+    files = sorted(Path(source).glob("*.txt"))
+    frames, totals = [], [0, 0]
+    for n, path in enumerate(files, 1):
+        station = None
+        with open(path, encoding="utf-8", errors="replace") as lines:
+            for line in lines:
+                if not line.startswith("#"):
+                    break
+                found = giro._LOCATION.search(line)
+                if found:
+                    lat, ns, lon, ew, code, name = found.groups()
+                    lon = float(lon) if ew == "E" else -float(lon)
+                    station = (code, name.strip(), float(lat) * (1 if ns == "N" else -1), (lon + 180) % 360 - 180)
+        if station is None:
+            continue
+        raw = pandas.read_csv(path, comment="#", sep=r"\s+", header=None, usecols=[0, 1, 2, 4, 6],
+                              names=["time", "cs", "fo", "x1", "mu", "x2", "md", "x3"], dtype=str, on_bad_lines="skip")
+        if raw.empty:
+            continue
+        frame = pandas.DataFrame({"time": pandas.to_datetime(raw["time"].str.rstrip("Z"), errors="coerce")})
+        for name in ("cs", "fo", "mu", "md"):
+            frame[name] = pandas.to_numeric(raw[name], errors="coerce")
+        frame = frame[frame["time"].notna() & (frame["fo"] > 0) & ((frame["cs"] >= least_score) | (frame["cs"] == 999))]
+        frame = frame.sort_values("time").drop_duplicates("time").set_index("time")
+        if frame.empty:
+            continue
+        rolling = frame["fo"].rolling(window, center=True, min_periods=3).median()
+        frame["kept"] = ~((frame["fo"] / rolling - 1).abs() > apart)            # NaN median: kept
+        for name in ("fo", "mu", "md"):
+            frame[name + "_k"] = frame[name].where(frame["kept"] & (frame[name] > 0))
+        frame["day"], frame["utc_hour"] = frame.index.floor("D"), frame.index.hour
+        hourly = frame.groupby(["day", "utc_hour"], as_index=False).agg(
+            fof2=("fo", "median"), fof2_clean=("fo_k", "median"), md_clean=("md_k", "median"), mufd_clean=("mu_k", "median"),
+            soundings=("fo", "size"), set_aside=("kept", lambda kept: int((~kept).sum())))
+        for position, (column, value) in enumerate(zip(("station", "name", "lat", "lon"), station)):
+            hourly.insert(position, column, value)
+        frames.append(hourly)
+        totals[0] += len(frame)
+        totals[1] += int((~frame["kept"]).sum())
+        if report:
+            report(n, len(files), station[0], len(frame), int((~frame["kept"]).sum()))
+    if not frames:
+        return 0, 0, 0, 0
+    table = pandas.concat(frames, ignore_index=True)        # noqa: F841 (read by the query below)
+    con.register("t", table)
+    con.sql(f"""COPY (SELECT station, name, lat, lon, CAST(day AS DATE) AS day, CAST(utc_hour AS TINYINT) AS utc_hour,
+                      CAST(fof2 AS FLOAT) AS fof2, CAST(fof2_clean AS FLOAT) AS fof2_clean, CAST(md_clean AS FLOAT) AS md_clean,
+                      CAST(mufd_clean AS FLOAT) AS mufd_clean, CAST(soundings AS SMALLINT) AS soundings,
+                      CAST(set_aside AS SMALLINT) AS set_aside FROM t ORDER BY station, day, utc_hour)
+                TO '{folder / 'sonde_muf.parquet'}' (FORMAT parquet, COMPRESSION zstd)""")
+    return len(frames), len(table), totals[0], totals[1]
+
+
 SONDE_HOP, SONDE_RADIUS, SONDE_SHORTEST = 3000.0, 1000.0, 1000.0
 
 
@@ -494,6 +572,9 @@ def build_sonde_predictions(years, median_file: Path = None, report=None, memory
         sonde1, sonde1_km, sonde2, sonde2_km     the ionosonde of each point and how far it is from it;
                                                  the second pair is empty for one hop
         muf_med, muf_tec, muf_snd                MHz; empty where a value is missing (no sounding, no TEC)
+        muf_cln, muf_own                         when sonde_muf exists: with the foF2 of the ionosonde without
+                                                 the soundings set aside, and with that foF2 and the M(3000)F2
+                                                 scaled by the ionosonde in place of that of the median
         fof2_med1, fof2_tec1, fof2_snd1, fof2_med2, fof2_tec2, fof2_snd2    foF2 at each point, MHz
 
     Pairs: those of the table of cases of the year, beacons in use, between `shortest` and three hops.
@@ -550,6 +631,16 @@ def build_sonde_predictions(years, median_file: Path = None, report=None, memory
                     if day in index:
                         grid_of[index[day], hour] = value
                 measured[code] = grid_of
+            own = {}
+            if (folder / "sonde_muf.parquet").is_file():
+                for code in measured:
+                    pair = np.full((2, days.size, 24), np.nan, dtype=np.float32)
+                    got = con.sql(f"SELECT day, utc_hour, fof2_clean, md_clean FROM '{folder / 'sonde_muf.parquet'}' WHERE station = '{code}' AND year(day) = {year}").fetchnumpy()
+                    values = [np.ma.filled(np.ma.asarray(got[name], dtype=np.float32), np.nan) for name in ("fof2_clean", "md_clean")]
+                    for day, hour, value, factor in zip(got["day"].astype("datetime64[D]"), got["utc_hour"], *values):
+                        if day in index:
+                            pair[0, index[day], hour], pair[1, index[day], hour] = value, factor
+                    own[code] = np.ma.filled(pair, np.nan) if np.ma.isMaskedArray(pair) else pair
             day_column, hour_column = np.repeat(days, 24), np.tile(np.arange(24, dtype=np.int8), days.size)
             flat = lambda x: np.asarray(x, dtype=np.float32).ravel()                              # noqa: E731
         for n, (beacon, grid, length, hops, each, spots, nearest) in enumerate(chosen, 1):
@@ -558,13 +649,18 @@ def build_sonde_predictions(years, median_file: Path = None, report=None, memory
                 fo, m3, fe, root = sky.at(lat, lon, True)
                 with np.errstate(all="ignore"):
                     kinds = {"med": fo, "tec": fo * root, "snd": measured[code]}
-                    at_point.append({kind: (value, itu.muf(value, m3, fe, each, hop)) for kind, value in kinds.items()})
+                    point = {kind: (value, itu.muf(value, m3, fe, each, hop)) for kind, value in kinds.items()}
+                    if own:
+                        clean, factor = own[code]
+                        point["cln"] = (clean, itu.muf(clean, m3, fe, each, hop))
+                        point["own"] = (factor, itu.muf(clean, factor, fe, each, hop))
+                    at_point.append(point)
             columns = {"beacon": beacon, "de_grid": grid, "day": day_column, "utc_hour": hour_column,
                        "km": np.float32(length), "hops": np.int8(hops), "hop_km": np.float32(each),
                        "sonde1": nearest[0][1], "sonde1_km": np.float32(nearest[0][0]),
                        "sonde2": nearest[1][1] if hops > 1 else None,
                        "sonde2_km": np.float32(nearest[1][0]) if hops > 1 else np.float32(np.nan)}
-            for kind in ("med", "tec", "snd"):
+            for kind in ("med", "tec", "snd") + (("cln", "own") if own else ()):
                 columns[f"muf_{kind}"] = flat(np.min([p[kind][1] for p in at_point], axis=0))    # NaN if either is
             for k in (0, 1):
                 for kind in ("med", "tec", "snd"):
@@ -607,7 +703,7 @@ def connect(folder: Path = FOLDER, memory: str = "8GB"):
                         FROM read_parquet('{folder / name / '*.parquet'}', filename = true)""")
     if any((folder / "sonde_predictions").glob("*.parquet")):
         con.sql(f"CREATE VIEW sonde_predictions AS SELECT * FROM read_parquet('{folder / 'sonde_predictions' / '*.parquet'}', union_by_name = true)")
-    for name in ("hours", "paths", "sondes"):
+    for name in ("hours", "paths", "sondes", "sonde_muf"):
         if (folder / f"{name}.parquet").is_file():
             con.sql(f"CREATE VIEW {name} AS SELECT * FROM '{folder / f'{name}.parquet'}'")
     return con

@@ -264,7 +264,8 @@ def cmd_pilot_ci(args):
                     groups.append((f"{name}: {label}", year, band, cases))
         done = boot.analyse(groups, resamples=args.resamples, seed=args.seed)
         lines = [f"MUF of the path: {muf}" + (f", longest hop limited to {cap:,.0f} km" if cap else ""),
-                 f"separation (AUC) with 95 % intervals from {args.resamples:,d} resamples of whole days (seed {args.seed})",
+                 *([f"of those, with the ionosonde's own foF2 and M(3000)F2 as well, and scored here: {hours:,d}"] if args.own else []),
+             f"separation (AUC) with 95 % intervals from {args.resamples:,d} resamples of whole days (seed {args.seed})",
                  "a row marked - has fewer than 20 hours heard or not heard and is left out of the pooled figures"]
         for subset, title in (("all", "all the testable hours"), ("edge", "hours on the edge (median MUF within 15 % of the band)")):
             lines += ["", f"== {title}"]
@@ -444,7 +445,8 @@ def cmd_beacon_ci(args):
         lines = ["NCDXF beacons heard at skimmers; a pair is a beacon, a skimmer, a band and a year",
                  f"heard: {what}; the pairs and their testable hours are those of the beacon",
                  f"MUF of the path: {muf}" + (f", longest hop limited to {cap:,.0f} km" if cap else ""),
-                 f"separation (AUC) with 95 % intervals from {args.resamples:,d} resamples of whole days (seed {args.seed})",
+                 *([f"of those, with the ionosonde's own foF2 and M(3000)F2 as well, and scored here: {hours:,d}"] if args.own else []),
+             f"separation (AUC) with 95 % intervals from {args.resamples:,d} resamples of whole days (seed {args.seed})",
                  "a row marked - has fewer than 20 hours heard or not heard and is left out of the pooled figures"]
         for subset, title in (("all", "all the testable hours"), ("edge", "hours on the edge (median MUF within 15 % of the band)")):
             lines += ["", f"== {title}", "",
@@ -813,6 +815,14 @@ def cmd_data_sondes(args):
     def told(done, total, stations):
         print(f"\r  {done}/{total} folders, {stations} stations with data   {time.perf_counter() - started:5.0f} s   ", end="", flush=True)
 
+    if args.whole:
+        def each(done, total, code, soundings, aside):
+            print(f"\r  {done}/{total}  {code}: {soundings:,d} soundings, {aside:,d} set aside   {time.perf_counter() - started:5.0f} s   ", end="", flush=True)
+
+        stations, rows, soundings, aside = dataset.build_sonde_muf(Path(args.whole).expanduser(), report=each, memory=args.memory)
+        print(f"\r{dataset.FOLDER}/sonde_muf.parquet: {stations} stations, {rows:,d} hours, {soundings:,d} soundings that pass the score, "
+              f"{aside:,d} of them set aside as failed scalings ({aside / max(soundings, 1):.2%})")
+        args.force = True
     if args.force or not (dataset.FOLDER / "sondes.parquet").is_file():
         stations, rows = dataset.build_sondes(report=told)
         print(f"\r{dataset.FOLDER}/sondes.parquet: {stations} stations, {rows:,d} hours with foF2" + " " * 30)
@@ -839,6 +849,12 @@ def cmd_sonde_ci(args):
              "either": f"(c.heard OR c.near{args.near}_stations > 0)"}[args.heard]
     names = ("median", "TEC", "ionosonde")
     differences = (("TEC - median", 1, 0), ("ionosonde - median", 2, 0), ("ionosonde - TEC", 2, 1))
+    kinds = ("med", "tec", "snd")
+    if args.own:
+        names += ("clean", "own M")
+        differences = (("TEC - median", 1, 0), ("ionosonde - TEC", 2, 1), ("clean - ionosonde", 3, 2), ("own M - clean", 4, 3))
+        kinds += ("cln", "own")
+    extra = " AND p.muf_cln IS NOT NULL AND p.muf_own IS NOT NULL" if args.own else ""
     mhz = {band: khz / 1000.0 for band, khz in dataset.BEACON_KHZ.items()}
     steps = (250, 500, 750, 1000)
     groups, hours, lost = [], 0, [0, 0]
@@ -855,9 +871,9 @@ def cmd_sonde_ci(args):
             raise
         lost[0] += both[0]
         lost[1] += both[1]
-        got = con.sql(f"""SELECT c.beacon, c.de, c.band, c.day, {heard} AS heard, p.muf_med, p.muf_tec, p.muf_snd, p.hops,
+        got = con.sql(f"""SELECT c.beacon, c.de, c.band, c.day, {heard} AS heard, {", ".join("p.muf_" + kind for kind in kinds)}, p.hops,
                                  greatest(p.sonde1_km, coalesce(p.sonde2_km, 0)) AS far
-                          {base} AND p.muf_snd IS NOT NULL ORDER BY c.beacon, c.de, c.band""").fetchnumpy()
+                          {base} AND p.muf_snd IS NOT NULL{extra} ORDER BY c.beacon, c.de, c.band""").fetchnumpy()
         if not got["day"].size:
             continue
         hours += got["day"].size
@@ -871,7 +887,7 @@ def cmd_sonde_ci(args):
             tags = {f"{hops} hop{plural}, ionosonde within {s:,d} km of every point" for s in steps if far <= s}
             tags |= {f"band {band}", f"{hops} hop{plural}, farthest ionosonde {steps[steps.index(step) - 1] if step > 250 else 0:,d} to {step:,d} km away"}
             groups.append((str(key[a]), year, band, {"day": got["day"][a:b], "heard": got["heard"][a:b],
-                           "scores": [got[f"muf_{kind}"][a:b] / mhz[band] for kind in ("med", "tec", "snd")]}, tags))
+                           "scores": [got[f"muf_{kind}"][a:b] / mhz[band] for kind in kinds]}, tags))
         print(f"\r{year}: {len(groups):,d} pairs so far   ", end="", file=sys.stderr, flush=True)
     print(file=sys.stderr)
     if not groups:
@@ -888,9 +904,12 @@ def cmd_sonde_ci(args):
             "either": f"the skimmer reported the beacon or some station within {args.near:,d} km of it"}[args.heard]
     lines = ["MUF of the path with foF2 from the monthly median, from the median corrected by TEC and from the ionosonde",
              "near each point of reflection; a pair is a beacon, a skimmer, a band and a year",
+             *(["clean: the ionosonde without the soundings set aside as failed scalings; own M: the same with the",
+                "M(3000)F2 scaled by the ionosonde in place of that of the monthly median"] if args.own else []),
              f"heard: {what}",
              f"hours: the skimmer reported something on the band, the beacon was reported by someone that day, and: {args.where}",
              f"only hours with the three predictions: {lost[1]:,d} of the {lost[0]:,d} with the first two have a sounding ({lost[1] / max(lost[0], 1):.1%})",
+             *([f"of those, with the ionosonde's own foF2 and M(3000)F2 as well, and scored here: {hours:,d}"] if args.own else []),
              f"separation (AUC) with 95 % intervals from {args.resamples:,d} resamples of whole days (seed {args.seed})",
              "pairs with fewer than 20 hours heard or not heard are left out; * when the interval leaves zero out"]
     for subset, title in (("all", "all the hours"), ("edge", "hours on the edge (median MUF within 15 % of the band)")):
@@ -923,15 +942,22 @@ def cmd_sonde_fetch(args):
         listed = paths.OUT / "kc2g-stations.json"
         codes = {s["station"]["code"] for s in json.loads(listed.read_text())} if listed.is_file() else set()
         args.stations = sorted(set(args.stations) | codes | set(giro.CANDIDATES))
+    target = giro.folder_of(args.char)
+    if args.char != "foF2" and not args.whole:
+        raise SystemExit("--char goes with --whole")
     if args.whole:
-        wanted = [(code, year, 0) for code in args.stations for year in args.years]
+        wanted = [(code, year, 0) for code in args.stations for year in args.years
+                  if not args.measured or year in giro.years_with_data(code)]
         print(f"{len(wanted)} station-years wanted, one request for each, from {giro.URL}")
     else:
         wanted = [(code, year, month) for code in args.stations for year in args.years for month in args.months]
         print(f"{len(wanted)} station-months wanted, one request at a time, from {giro.URL}")
     counts, failed = {}, []
     for i, (code, year, month) in enumerate(wanted, 1):
-        result = giro.fetch_year(code, year) if args.whole else giro.fetch_one(code, year, month)
+        result = giro.fetch_year(code, year, target, char=args.char) if args.whole else giro.fetch_one(code, year, month)
+        if result == giro.TOO_MANY:
+            print(f"\nthe service answered 'too many requests' at {code} {year}: stopped; wait a good while and run it again with a longer --pause")
+            break
         kind = result if result in ("have", "new", "empty") else "failed"
         counts[kind] = counts.get(kind, 0) + 1
         if kind == "failed":
@@ -939,7 +965,7 @@ def cmd_sonde_fetch(args):
         print(f"\r{i}/{len(wanted)}  {code} {year}-{month:02d}: {kind}        ", end="", flush=True)
         if kind != "have":
             time.sleep(args.pause)
-    print(f"\r{giro.FOLDER}: already there {counts.get('have', 0)}, with data {counts.get('new', 0)}, "
+    print(f"\r{target}: already there {counts.get('have', 0)}, with data {counts.get('new', 0)}, "
           f"nothing at the service {counts.get('empty', 0)}, failed {counts.get('failed', 0)}" + " " * 20)
     for item in failed[:12]:
         print(f"  failed: {item}")
@@ -1168,6 +1194,8 @@ def main(argv=None):
         if name == "sonde-fetch":
             sd.add_argument("--pause", type=float, default=3.0, help="seconds to wait after each request")
             sd.add_argument("--whole", action="store_true", help="one request for each station and year, kept by month")
+            sd.add_argument("--char", default="foF2", help="the characteristic asked for, as GIRO names it: foF2, MUFD (the MUF for 3000 km), ...")
+            sd.add_argument("--measured", action="store_true", help="only the stations and years with foF2 already kept")
             sd.add_argument("--known", action="store_true", help="add to the stations those of out/kc2g-stations.json and the candidates of the package")
         elif name != "sonde-transfer":
             sd.add_argument("--offset", type=float, default=0.0, help="hours after the hour at which the maps are taken; 0.5 for the middle of the hour")
@@ -1184,6 +1212,7 @@ def main(argv=None):
     ds.add_argument("--median", default=str(paths.OUT / "median.npz"))
     ds.add_argument("--memory", default="8GB")
     ds.add_argument("--force", action="store_true")
+    ds.add_argument("--whole", help="folder of answers of GIRO with foF2, MUF(D) and M(D), one file <code>.txt for each station")
     ds.set_defaults(run=cmd_data_sondes)
     si = sub.add_parser("sonde-ci", help="median, TEC and ionosonde against what was heard, with intervals")
     si.add_argument("--years", type=int, nargs="+", default=list(range(2011, 2027)))
@@ -1193,6 +1222,7 @@ def main(argv=None):
     si.add_argument("--resamples", type=int, default=2000)
     si.add_argument("--seed", type=int, default=1)
     si.add_argument("--memory", default="8GB")
+    si.add_argument("--own", action="store_true", help="add the ionosonde without failed scalings, and with its own M(3000)F2; only hours with all five")
     si.add_argument("--save")
     si.set_defaults(run=cmd_sonde_ci)
     args = cl.parse_args(argv)

@@ -106,6 +106,13 @@ maps of UPC-IonSAT and the CCIR maps through PyIRI, as in METHOD.md.
 filter of section 2.6 of METHOD.md), `soundings`. From GIRO, licence CC BY-NC-SA 4.0: the table is
 worked out from the answers kept in `out/giro/` and, like them, is not to be passed on.
 
+**sonde_muf** — 3.59 million rows, 48 stations, 2011 to 20 December 2026: `station`, `name`, `lat`,
+`lon`, `day`, `utc_hour`, `fof2` (as in `sondes`), `fof2_clean` (without the soundings set aside as
+failed scalings, METHOD.md section 6.14), `md_clean` (M(D) for 3000 km, the ratio MUF(3000)/foF2 scaled
+by the ionosonde), `mufd_clean` (MUF(3000), MHz), `soundings`, `set_aside`. From GIRO, one answer for each
+station with the whole period, kept in `out/giro-whole/`; same licence and the same condition as
+`sondes`. When this table exists, `sonde_predictions` also carries `muf_cln` and `muf_own`.
+
 ## What is missing
 
 - **TEC maps of 2020.** 166 of 366 days: the product is not on the server from 9 April for 200 days.
@@ -130,6 +137,7 @@ worked out from the answers kept in `out/giro/` and, like them, is not to be pas
 | `data-predictions` | yearly TEC tables, `predictions` | the two above, `cases` | 8 min |
 | `sonde-fetch --whole --known --years 2011 … 2026` | foF2 of the ionosondes, in `out/giro/` | `out/kc2g-stations.json` for the codes | one night |
 | `data-sondes` | `sondes`, `sonde_predictions` | the one above, yearly TEC tables, the median, `cases` | 2 min |
+| `data-sondes --whole out/giro-whole` | `sonde_muf`, and `sonde_predictions` again with the two further columns | answers of GIRO with foF2, MUF(D) and M(D), one file for each station | 4 min |
 
 A file that is already there is left alone; `--force` builds it again. Better places for the stations
 mean `data-base --force` and `data-cases --force`.

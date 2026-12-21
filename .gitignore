@@ -2,3 +2,4 @@ private/
 out/
 .venv/
 __pycache__/
+site/

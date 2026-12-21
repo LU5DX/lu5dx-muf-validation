@@ -14,6 +14,7 @@ import datetime as dt
 import re
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -26,6 +27,7 @@ AGENT = "lu5dx-muf-validation/0.1 (amateur radio propagation study)"
 FOLDER = paths.OUT / "giro"
 HEADER = "# Global Ionospheric Radio Observatory"
 NO_DATA = "STATUS: ERROR (No measurement"
+TOO_MANY = "too many requests"
 # stations near the control points of the pilot and in three bands of latitude
 STATIONS = ("EB040", "EA036", "PRJ18", "BVJ03", "FZA0M", "JI91J", "AS00Q", "CAJ2M", "CGK21", "SMK29", "HE13N", "PSJ5J")
 # Codes to ask the database about when looking for ionosondes near the paths. They are candidates written
@@ -88,13 +90,27 @@ def fetch_one(code: str, year: int, month: int, folder: Path = FOLDER, waits=(10
     return problem
 
 
-def year_url(code: str, year: int) -> str:
-    return (f"{URL}?ursiCode={code}&charName=foF2&DMUF=3000"
+def folder_of(char: str = "foF2") -> Path:
+    """Where the answers for a characteristic are kept: out/giro for foF2, out/giro-<name> for another."""
+    return FOLDER if char == "foF2" else paths.OUT / ("giro-" + "".join(c for c in char.lower() if c.isalnum()))
+
+
+def years_with_data(code: str, folder: Path = FOLDER) -> list:
+    """The years of a station with some measurement kept."""
+    years = set()
+    for file in (folder / code).glob("????-??.txt"):
+        if file.stat().st_size > 2000:
+            years.add(int(file.name[:4]))
+    return sorted(years)
+
+
+def year_url(code: str, year: int, char: str = "foF2") -> str:
+    return (f"{URL}?ursiCode={code}&charName={urllib.parse.quote(char, safe=',')}&DMUF=3000"
             f"&fromDate={year}/01/01+00:00:00&toDate={year}/12/31+23:59:59")
 
 
 def fetch_year(code: str, year: int, folder: Path = FOLDER, waits=(10, 30, 60), timeout=600,
-               opener=urllib.request.urlopen) -> str:
+               opener=urllib.request.urlopen, char: str = "foF2") -> str:
     """A whole year in one request, kept as the twelve answers by month that the rest of the package reads:
     the lines of the heading of the answer in each, and under them the measurements of that month. A month
     without measurements gets the heading and the notice of no data, so that it is not asked for again.
@@ -104,7 +120,7 @@ def fetch_year(code: str, year: int, folder: Path = FOLDER, waits=(10, 30, 60), 
     targets = [file_of(code, year, month, folder) for month in range(1, 13)]
     if all(t.is_file() and t.stat().st_size > 0 for t in targets):
         return "have"
-    request = urllib.request.Request(year_url(code, year), headers={"User-Agent": AGENT})
+    request = urllib.request.Request(year_url(code, year, char), headers={"User-Agent": AGENT})
     problem = "failed"
     for wait in tuple(waits) + (None,):
         try:
@@ -115,6 +131,8 @@ def fetch_year(code: str, year: int, folder: Path = FOLDER, waits=(10, 30, 60), 
             problem = f"an answer that is not the service's ({len(text.splitlines())} lines)"
         except (urllib.error.HTTPError, OSError) as error:
             problem = str(error)
+            if getattr(error, "code", None) == 429:
+                return TOO_MANY
         if wait is not None:
             time.sleep(wait)
     else:

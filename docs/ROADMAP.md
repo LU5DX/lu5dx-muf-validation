@@ -73,8 +73,8 @@ with the conditions of the day (`hours`); and then the bands without beacons, fr
 Done on the paths with an ionosonde near their points of reflection (METHOD.md, section 6.14).
 What remains there: why the TEC correction gains least in the northern winter and all three score
 lowest in summer (sporadic E; the hours with a beacon heard far above every predicted MUF); the same
-scores by magnetic latitude; the MUF(3000) scaled by the ionosonde itself in place of foF2 with the
-M(3000)F2 of the median; and Tucumán and Bahía Blanca, from INGV.
+scores by magnetic latitude; why the M(3000)F2 scaled by the ionosonde helps on one hop and not on more;
+and Tucumán and Bahía Blanca, from INGV.
 
 ### 1. Uncertainty
 

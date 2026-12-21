@@ -27,7 +27,7 @@ is not heard is not a path on which nobody was calling. As a second observation,
 
 Paths of one to three hops by the short way, with an ionosonde within 1,000 km of each point of
 reflection, five bands
-from 14 to 28 MHz, 2011 to 2026: 18.4 million hours. Intervals come from resampling whole days.
+from 14 to 28 MHz, 1 January 2011 to 7 December 2026: 18.4 million hours. Intervals come from resampling whole days.
 
 ## What came out
 

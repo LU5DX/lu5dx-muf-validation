@@ -20,6 +20,9 @@ of the Sun in degrees at the middle of the hour).
 
 ### From the archive of spots (2009 to 2026, 2,347 million spots on nine bands)
 
+The archive ends on 7 December 2026; "2026" in what follows is the year up to that day for the tables
+made from spots.
+
 **stations** — 1,002 million rows. One row for each place of the station heard, skimmer, mode, day and
 UTC hour, on 160, 80, 40, 30, 20, 17, 15, 12 and 10 m.
 

@@ -1015,8 +1015,9 @@ median, from that median corrected by TEC, or as measured in that hour by the io
 The MUF of the path is the lower of the two points. The three differ in foF2 and in nothing else.
 The measured foF2 is used as it is, without carrying it from the ionosonde to the point.
 
-**Hours.** The skimmer reported something on the band, the beacon was reported by someone that day,
-and the three predictions exist: 18.4 of the 25.2 million hours with the first two have a sounding
+**Hours.** From 1 January 2011 to 7 December 2026, the last day of the archive of spots used. The
+skimmer reported something on the band, the beacon was reported by someone that day, and the three
+predictions exist: 18.4 of the 25.2 million hours with the first two have a sounding
 (73.1 %). Scoring and intervals as in sections 5.3 and 5.5; a pair is a beacon, a skimmer, a band
 and a year; 5,392 usable pairs over all hours and 4,033 over the hours on the edge.
 
@@ -1213,8 +1214,8 @@ ionosonde lies along them.
 
 ### 7.1 In short
 
-On paths of one to three hops in the regions with many ionosondes, beacons and receivers, from 2011
-to 2026 (section 6.14):
+On paths of one to three hops in the regions with many ionosondes, beacons and receivers, from 1
+January 2011 to 7 December 2026 (section 6.14):
 
 - The foF2 measured by an ionosonde near the point of reflection predicts what is heard better than
   the monthly median corrected by TEC, and that better than the monthly median alone. Over the hours
@@ -1255,8 +1256,8 @@ and 14 are those of the sixteen years.
    decide, the gain is clear in 2015 and 2019 and absent in 2024, and over the three years it is not
    distinguishable from zero.
 4. A predictor made of the spots of other years separates heard from not heard better than either MUF
-   predictor on average. The advantage is large and clear in 2024 and not established in 2015 or
-   2019. The TEC correction adds about 0.01 to it.
+   predictor on average. The advantage is large and clear in 2024 and is not established in the
+   other two years, 2015 and 2019. The TEC correction adds about 0.01 to it.
 5. Computing the path MUF by Recommendation ITU-R P.1240-2, with or without a limit on the hop
    length, or at every hop, changes the mean score by 0.013 at most. What limits the MUF predictors
    here is not the formula that takes foF2 to the MUF.

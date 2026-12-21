@@ -25,7 +25,8 @@ separation. The beacons transmit day and night with the same power and antenna, 
 is not heard is not a path on which nobody was calling. As a second observation, the stations within
 500 km of the beacon are used in its place, and together with it.
 
-Paths of one to three hops with an ionosonde within 1,000 km of each point of reflection, five bands
+Paths of one to three hops by the short way, with an ionosonde within 1,000 km of each point of
+reflection, five bands
 from 14 to 28 MHz, 2011 to 2026: 18.4 million hours. Intervals come from resampling whole days.
 
 ## What came out
@@ -64,6 +65,9 @@ by the beacon, by the stations around it, or by either.
   out of Argentina, with points of reflection near the equatorial anomaly, the TEC correction did
   worse.
 - The TEC maps are a product available some hours later, not a real-time one.
+- A signal that arrives by the long way, off the great circle, along the twilight line or by sporadic
+  E is outside what the three predict. The long way was looked at apart: it shows on paths beyond
+  14,000 km and is rare with beacons.
 - No predictor reaches 0.80. Most of what decides whether a beacon is heard is not in foF2.
 - The seasonal pattern of the scores is reported and not explained.
 

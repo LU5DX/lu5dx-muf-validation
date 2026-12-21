@@ -1147,6 +1147,68 @@ the pairs are not independent and the intervals describe the variation between d
 places; the number of hops is fixed by the length of the path and not by the layer of each hour; and
 no score reaches 0.80, so most of what decides reception is outside foF2 here as well.
 
+### 6.15 The long way round
+
+Section 6.14 takes the short way only, since no ionosonde lies along the long way of those paths. The
+table of predictions holds the MUF of each way apart, with the median and with the TEC correction, for
+every pair of beacon and locator of the data set, 2011 to 2026 (`predictions`, [DATASET.md](DATASET.md)).
+Which way a signal came is not observed; the long way can only be looked for in the hours in which
+the short way is given as closed.
+
+**Where it shows.** Hours with the MUF of the short way, with TEC, below 0.70 of the band. Share of
+them in which the beacon was heard, with the MUF of the long way at or above the band and with it
+below 0.85 of the band, by the length of the short way:
+
+| Short way (km) | | 20 m | 17 m | 15 m | 12 m | 10 m |
+|---|---|---|---|---|---|---|
+| under 6,000 | long way open | 18.85 % | 20.08 % | 15.07 % | 15.46 % | 9.84 % |
+| | long way closed | 7.19 % | 9.39 % | 6.90 % | 9.40 % | 4.86 % |
+| 6,000 to 10,000 | long way open | 0.89 % | 0.51 % | 0.23 % | 0.15 % | 0.06 % |
+| | long way closed | 1.05 % | 1.00 % | 0.55 % | 0.61 % | 0.23 % |
+| 10,000 to 14,000 | long way open | 0.37 % | 0.22 % | 0.09 % | 0.04 % | 0.05 % |
+| | long way closed | 0.55 % | 0.34 % | 0.22 % | 0.24 % | 0.10 % |
+| over 14,000 | long way open | 0.83 % | 0.74 % | 0.47 % | 0.76 % | 0.03 % |
+| | long way closed | 0.45 % | 0.22 % | 0.10 % | 0.11 % | 0.02 % |
+
+Beyond 14,000 km the beacon is heard 1.8 to 7 times as often with the long way open, from 20 m to
+12 m, and not on 10 m; between 6,000 and 14,000 km it is heard less often with the long way open.
+Under 6,000 km, where the long way is longer than 34,000 km, the beacon is heard in 5 to 20 % of
+the hours whatever the long way: there the short way is not closed as the model has it, and the
+difference between the two rows is not propagation by the long way. A first count over all lengths
+together showed a difference on 20 m only, which came from those short paths.
+
+With a beacon of 100 W and a vertical antenna the long way is rare: under 1 % of the hours in which
+it is given as open and the short way as closed. With the stations within 500 km of the beacon added,
+the hours heard on the paths beyond 14,000 km are twice as many (16,741 against 8,506).
+
+**Median and TEC on the long way.** The MUF of the long way was scored as in section 5.3 over the
+hours in which both predictors give the short way as closed (below 0.70 of the band), all the pairs of
+a band and a year together, since few pairs have enough hours heard of their own. The paths of 6,000
+to 14,000 km, on which no propagation by the long way is seen, are the control
+(`docs/results/long-ci-*.txt`).
+
+| Short way (km) | Heard | Hours (millions) | Heard | Bands and years | Median | TEC | TEC − median |
+|---|---|---|---|---|---|---|---|
+| over 14,000 | beacon | 4.62 | 8,506 | 42 | 0.643 | 0.654 | +0.011 [+0.007, +0.014] |
+| over 14,000 | beacon or stations | 4.62 | 16,741 | 57 | 0.596 | 0.602 | +0.006 [+0.003, +0.009] |
+| 6,000 to 14,000 | beacon | 20.95 | 88,059 | 67 | 0.441 | 0.452 | +0.010 [+0.009, +0.012] |
+| 6,000 to 14,000 | beacon or stations | 20.95 | 216,936 | 77 | 0.479 | 0.483 | +0.004 [+0.002, +0.006] |
+
+Judged by the beacon, beyond 14,000 km, by band: 20 m 0.552 and 0.576; 17 m 0.656 and 0.662; 15 m
+0.722 and 0.735; 12 m 0.718 and 0.714; 10 m 0.631 and 0.627.
+
+On the paths beyond 14,000 km the MUF of the long way separates the hours heard from the rest (0.64);
+on the control it does not, and falls below one half (0.44): where the long way is given as open and
+is not in use, the beacon is heard less often, which is what the short way in darkness would give.
+
+Over the hours in which the short way is closed, the TEC correction scores 0.011 above the median on
+the paths where long-way propagation is seen, and 0.010 above it on the paths where none is seen. A
+gain of the TEC correction that is proper to the long way is therefore not established. A level of
+the ionosphere common to both ways on a given day, which the TEC correction follows and the median
+does not, would give the same difference in both groups; this was not tested. The TEC correction is
+the only one of the two corrections to the median that can be applied on those paths, since no
+ionosonde lies along them.
+
 ## 7. Conclusions
 
 ### 7.1 In short
@@ -1169,6 +1231,10 @@ to 2026 (section 6.14):
   a little on one hop and takes away on two and three. What the ionosonde contributes is foF2.
 - No predictor reaches 0.80. Most of what decides whether a beacon is heard is not in foF2.
 
+The long way round shows in the hours heard on paths beyond 14,000 km, from 20 m to 12 m, and is rare
+with beacons; its MUF separates those hours (0.64), and a gain of the TEC correction proper to it is
+not established (section 6.15).
+
 What has not been shown: how any of this compares with a nowcast that assimilates ionosondes; whether
 it holds at low latitudes and in the southern hemisphere, where few of these paths lie and where the
 pilot found the TEC correction weakest; whether a real-time TEC product does as well as the rapid one
@@ -1176,8 +1242,8 @@ used here; and the cause of the seasonal pattern.
 
 ### 7.2 One by one
 
-Conclusions 1 to 12 come from the pilot: two bands and the years 2015, 2019 and 2024. Conclusion 13
-is that of the sixteen years.
+Conclusions 1 to 12 come from the pilot: two bands and the years 2015, 2019 and 2024. Conclusions 13
+and 14 are those of the sixteen years.
 
 1. With these data, the TEC correction improves foF2 at mid-latitudes and not consistently at low
    latitudes, and adds little at solar minimum.
@@ -1226,6 +1292,10 @@ is that of the sixteen years.
     decide, 0.668, 0.619 and 0.573. The advantage of the ionosonde over TEC falls from 0.118 with
     the ionosonde within 250 km of the point to 0.033 at 750 to 1,000 km. The order is the same
     judged by the beacon, by the stations near it, or by either.
+14. On paths beyond 14,000 km, in the hours with the short way closed, the MUF of the long way
+    separates the hours in which a beacon is heard (0.643 with the median, 0.654 with TEC), and does
+    not on paths of 6,000 to 14,000 km (0.441, 0.452). The TEC correction is above the median by the
+    same amount in both, so that a gain proper to the long way is not established.
 
 ## 8. Limits
 
@@ -1270,6 +1340,13 @@ real-time ones in operation. The TEC correction changes foF2 and leaves M(3000)F
 height of the layer, at its monthly value. The first control point of the paths to Europe and North
 America falls near the southern crest of the equatorial anomaly, where the maps are smoothest
 relative to the gradients and where the correction does worst against ionosondes (section 6.2).
+
+In section 6.14 a path is the short way along the great circle, reflected at the F2 layer in the
+fewest hops; of the points of reflection of a path of three hops, the middle one is not examined. A
+signal that arrives by the long way, off the great circle, along the twilight line, by sporadic E or
+by transequatorial modes is, for the three predictors alike, an hour heard with the path closed. The
+direction of arrival is not observed, so that propagation off the great circle cannot be told apart
+from the rest with these data.
 
 ### 8.4 Observation
 

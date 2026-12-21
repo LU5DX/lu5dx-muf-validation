@@ -74,7 +74,12 @@ Done on the paths with an ionosonde near their points of reflection (METHOD.md, 
 What remains there: why the TEC correction gains least in the northern winter and all three score
 lowest in summer (sporadic E; the hours with a beacon heard far above every predicted MUF); the same
 scores by magnetic latitude; why the M(3000)F2 scaled by the ionosonde helps on one hop and not on more;
-and Tucumán and Bahía Blanca, from INGV.
+the middle point of reflection of the paths of three hops, with the TEC-corrected median there, to
+see whether examining it helps; the hours heard that no predictor gives as open, by local time, season
+and geometry, starting with the passage of the twilight line over each end; the long way with the
+level of the day taken out, to see whether the TEC correction gains on it (section 6.15); section 6.8
+again leaving out the hours with stations within 2 kHz of the beacon (`crowd`); and Tucumán and Bahía
+Blanca, from INGV.
 
 ### 1. Uncertainty
 

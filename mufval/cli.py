@@ -933,6 +933,74 @@ def cmd_sonde_ci(args):
         Path(args.save).write_text(text + "\n")
 
 
+def cmd_long_ci(args):
+    import numpy as np
+
+    from . import boot, dataset
+
+    con = dataset.connect(memory=args.memory)
+    heard = {"beacon": "c.heard", "stations": f"c.near{args.near}_stations > 0",
+             "either": f"(c.heard OR c.near{args.near}_stations > 0)"}[args.heard]
+    mhz = "CASE c.band " + " ".join(f"WHEN '{band}' THEN {khz / 1000.0}" for band, khz in dataset.BEACON_KHZ.items()) + " END"
+    groups, hours, positives = [], 0, 0
+    for year in args.years:
+        got = con.sql(f"""
+            SELECT c.band, c.day, {heard} AS heard, p.muf_med_long / ({mhz}) AS med, p.muf_tec_long / ({mhz}) AS tec
+            FROM cases c JOIN predictions p ON p.beacon = c.beacon AND p.de_grid = c.de_grid AND p.day = c.day AND p.utc_hour = c.utc_hour
+                 JOIN paths w ON w.beacon = c.beacon AND w.de_grid = c.de_grid
+            WHERE c.day BETWEEN DATE '{year}-01-01' AND DATE '{year}-12-31' AND p.day BETWEEN DATE '{year}-01-01' AND DATE '{year}-12-31'
+              AND c.bcn_skimmers_day > 0 AND w.km >= {args.least_km} AND w.km < {args.most_km}
+              AND p.muf_med_short < {args.closed} * ({mhz}) AND p.muf_tec_short < {args.closed} * ({mhz})
+              AND p.muf_med_long IS NOT NULL AND p.muf_tec_long IS NOT NULL AND ({args.where})
+            ORDER BY c.band""").fetchnumpy()
+        if not got["day"].size:
+            continue
+        hours += got["day"].size
+        positives += int(np.sum(got["heard"]))
+        band = got["band"].astype(str)
+        starts = np.flatnonzero(np.r_[True, band[1:] != band[:-1], True])
+        for a, b in zip(starts[:-1], starts[1:]):
+            groups.append((f"{band[a]} {year}", year, band[a], {"day": got["day"][a:b], "heard": got["heard"][a:b],
+                           "scores": [np.asarray(got["med"][a:b], dtype=float), np.asarray(got["tec"][a:b], dtype=float)]},
+                           {f"band {band[a]}"}))
+        print(f"\r{year}: {hours:,d} hours so far   ", end="", file=sys.stderr, flush=True)
+    print(file=sys.stderr)
+    if not groups:
+        raise SystemExit("no hours")
+    names, differences = ("median", "TEC"), (("TEC - median", 1, 0),)
+    done = boot.analyse(groups, resamples=args.resamples, seed=args.seed, names=names, differences=differences)
+
+    def signed(value):
+        point, low, high = value
+        mark = "*" if low == low and (low > 0 or high < 0) else " "
+        return f"{point:+6.3f} [{low:+6.3f}, {high:+6.3f}]{mark}" if point == point else "      -"
+
+    what = {"beacon": "the skimmer reported the beacon",
+            "stations": f"the skimmer reported some station within {args.near:,d} km of the beacon",
+            "either": f"the skimmer reported the beacon or some station within {args.near:,d} km of it"}[args.heard]
+    lines = ["MUF of the long way round with foF2 from the monthly median and from the median corrected by TEC,",
+             f"in the hours in which both give the short way as closed (its MUF below {args.closed:.2f} of the band)",
+             f"paths of {args.least_km:,.0f} km or more and less than {args.most_km:,.0f} km by the short way",
+             f"heard: {what}",
+             f"hours: the skimmer reported something on the band, the beacon was reported by someone that day, and: {args.where}",
+             f"{hours:,d} hours, {positives:,d} of them heard; all the pairs of a band and a year are scored together",
+             f"separation (AUC) with 95 % intervals from {args.resamples:,d} resamples of whole days (seed {args.seed})",
+             "a band and year with fewer than 20 hours heard or not heard is left out; * when the interval leaves zero out",
+             "", f"    {'bands and years of':24s}  rows   " + "  ".join(f"{name:>8s}" for name in names) + "         TEC - median"]
+    for entry in done["pooled"]:
+        if entry["subset"] == "all":
+            lines.append(f"    {str(entry['scope']):24s} {entry['rows']:5d}   " + "  ".join(f"{v:8.3f}" for v in entry["auc"]) + "     " + signed(entry["diff"][0]))
+    lines += ["", "  each band and year (hours, heard, median, TEC, difference)"]
+    for row in done["rows"]:
+        if row["subset"] == "all" and row["usable"]:
+            lines.append(f"    {row['label']:12s} {row['hours']:9,d} {row['heard']:7,d}   {row['auc'][0][0]:6.3f} {row['auc'][1][0]:6.3f}   {signed(row['diff'][0])}")
+    text = "\n".join(lines)
+    print(text)
+    if args.save:
+        Path(args.save).parent.mkdir(parents=True, exist_ok=True)
+        Path(args.save).write_text(text + "\n")
+
+
 def cmd_sonde_fetch(args):
     from . import giro
 
@@ -1225,6 +1293,19 @@ def main(argv=None):
     si.add_argument("--own", action="store_true", help="add the ionosonde without failed scalings, and with its own M(3000)F2; only hours with all five")
     si.add_argument("--save")
     si.set_defaults(run=cmd_sonde_ci)
+    lc = sub.add_parser("long-ci", help="median and TEC on the long way, in the hours with the short way closed, with intervals")
+    lc.add_argument("--years", type=int, nargs="+", default=list(range(2011, 2027)))
+    lc.add_argument("--heard", choices=("beacon", "stations", "either"), default="beacon")
+    lc.add_argument("--near", type=int, choices=(250, 500, 1000), default=500)
+    lc.add_argument("--least-km", type=float, default=14000.0)
+    lc.add_argument("--most-km", type=float, default=21000.0)
+    lc.add_argument("--closed", type=float, default=0.7, help="the short way counts as closed with its MUF below this share of the band")
+    lc.add_argument("--where", default="true")
+    lc.add_argument("--resamples", type=int, default=2000)
+    lc.add_argument("--seed", type=int, default=1)
+    lc.add_argument("--memory", default="8GB")
+    lc.add_argument("--save")
+    lc.set_defaults(run=cmd_long_ci)
     args = cl.parse_args(argv)
     args.run(args)
 

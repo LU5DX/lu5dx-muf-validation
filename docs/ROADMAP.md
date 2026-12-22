@@ -60,6 +60,8 @@ saved as `out/ig_rz.dat`.
 | 21 | `sonde-ci --carried --edge observed`, with `--heard` and `--where` | `docs/results/sonde-obs-*.txt` (section 6.14) |
 | 22 | `sonde-ci --own --edge observed` | `docs/results/sonde-obs-own.txt` |
 | 23 | `long-ci` | `docs/results/long-ci-*.txt` (section 6.15) |
+| 24 | `sonde-ci --carried --edge observed --where "p.sonde1 <> 'X' AND coalesce(p.sonde2, '') <> 'X'"` for each of ten stations | `docs/results/sonde-out-<station>.txt` |
+| 25 | `sonde-ci --own --edge observed` leaving out the hours with M(D) outside 2.2 to 4.2 | `docs/results/sonde-own-range.txt` |
 
 `pilot` and `pilot-skill` are earlier forms of step 8: the first counts hours heard that the
 prediction explains, which rewards upward bias; the second pools the two directions of a path. They
@@ -80,10 +82,10 @@ Done on the paths with an ionosonde near their points of reflection (METHOD.md, 
 revised after an outside review: the hours in doubt chosen by what was heard, the foF2 of the
 ionosonde carried to the point, and the solar index of 2026 estimated. What remains there, in order:
 
-1. The same result leaving out one ionosonde at a time, and resampling ionosondes or skimmers as well
-   as days: the intervals now describe the variation between days only.
-2. M(D) of the ionosondes screened for failed scalings, and its extreme values, before reading the
-   result of section 6.14 on the factor.
+1. Resampling ionosondes or skimmers as well as days: the intervals describe the variation between
+   days only. Leaving out one ionosonde at a time is done (section 6.14).
+2. Why the factor M(D) of the ionosonde does harm on two and three hops: values out of range do not
+   explain it (section 6.14). Its spread from hour to hour against that of the median is next.
 3. A prediction program in its full form, VOACAP, on the same pairs: with the sunspot number of the
    month, to see whether its signal-to-noise ratio separates the hours heard better than the MUF
    alone, which measures how much of what the MUF misses is absorption; and with a sunspot number

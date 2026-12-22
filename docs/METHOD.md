@@ -1083,6 +1083,30 @@ measured, it is level with TEC or below it at 750 to 1,000 km over all hours; ca
 above TEC in every class, by 0.005 at the least. The gain from carrying it grows with the distance, to
 0.011 on one hop and 0.018 on three hops at 750 to 1,000 km, all hours.
 
+**Leaving out one ionosonde at a time.** Ten ionosondes carry more than half of the hours. The
+comparison was repeated ten times, each without the paths that use one of them (JR055, MHJ45, EA036,
+AT138, IF843, AL945, TR169, FF051, PRJ18, DB049). Over the ten, TEC minus median is +0.014 to +0.017
+over all hours and +0.030 to +0.035 on the edge; ionosonde minus TEC, +0.011 to +0.015 and +0.022 to
++0.025. Every interval stays clear of zero, the order of the five predictors is the same in each, and
+so is the sign of both differences in every class of hops and distance. The scores themselves move
+more than the differences: the best of the five is 0.683 without Millstone Hill and 0.700 without
+Idaho, against 0.693.
+
+Some classes of the table above rest largely on one ionosonde, on the edge:
+
+| Class | Pairs | Ionosonde − TEC | Without | Pairs | Ionosonde − TEC |
+|---|---|---|---|---|---|
+| 1 hop, 0 to 250 km | 457 | +0.038 | Juliusruh (JR055) | 144 | +0.032 [+0.027, +0.037] |
+| 1 hop, 750 to 1,000 km | 309 | +0.008 | Idaho (IF843) | 152 | +0.016 [+0.010, +0.022] |
+| 2 hops, 0 to 250 km | 48 | +0.026 | El Arenosillo (EA036) | 0 | |
+| 3 hops, all | 892 | +0.025 | Millstone Hill (MHJ45) | 216 | +0.022 [+0.017, +0.028] |
+| 3 hops, 750 to 1,000 km | 750 | +0.023 | Fairford (FF051) | 396 | +0.016 [+0.010, +0.022] |
+
+The advantage of the ionosonde beyond 750 km on one hop is therefore between 0.008 and 0.016, smaller
+than within 750 km in either case; the class of two hops within 250 km is one ionosonde. This says
+that the result does not rest on any one of the ten; it does not turn the intervals into intervals
+between places.
+
 **By band and by year.** On the edge the three in order, median, TEC, ionosonde: 10 m 0.558, 0.610,
 0.644; 12 m 0.551, 0.596, 0.623; 15 m 0.558, 0.597, 0.621; 17 m 0.559, 0.588, 0.609; 20 m 0.556, 0.577,
 0.597. Over all hours: 10 m 0.713, 0.731, 0.746; 12 m 0.655, 0.674, 0.693; 15 m 0.681, 0.698, 0.710; 17
@@ -1148,8 +1172,7 @@ M(3000)F2 of the median.
 
 A sounding was set aside as a failed scaling when its foF2 was more than 30 % away from the median
 foF2 of the soundings of the station within an hour and a half before and after it: 116,197 of 21.2
-million soundings that pass the confidence score (0.55 %). Only foF2 was examined; M(D) was not
-screened. Setting them aside changes no mean score by more than 0.001. The foF2 of this second
+million soundings that pass the confidence score (0.55 %). Only foF2 was examined. Setting them aside changes no mean score by more than 0.001. The foF2 of this second
 retrieval gives the same scores as the first.
 
 Own M(D) minus the M(3000)F2 of the median, with the same foF2:
@@ -1169,9 +1192,17 @@ Own M(D) minus the M(3000)F2 of the median, with the same foF2:
 | all | | −0.003 [−0.004, −0.003] | −0.001 [−0.001, +0.000] |
 
 The factor scaled by the ionosonde helps a little on one hop and does harm on two and three; over all
-pairs it is not better than that of the median. No cause was established. On more than one hop the
-MUF of the path is the lower of two points, and the lower of two values each with its own error, with
-a factor that was not screened for failed scalings, is the first thing to look at.
+pairs it is not better than that of the median.
+
+Values of M(D) that cannot be are few and do not explain it. Of 3.57 million hours with M(D), 14,136
+(0.40 %) are outside 2.2 to 4.2; the middle 98 % lies between 2.53 and 4.01, and the extremes are 1.36
+and 6.55. They are spread over the stations, 1.3 % at the one with most. Leaving out every hour in
+which the ionosonde of either point gave a value outside 2.2 to 4.2, the differences on the edge are
++0.002, +0.001, +0.001 and +0.006 on one hop, +0.001, −0.003, −0.006 and −0.002 on two, and −0.008 and
++0.001 on three, in the order of the table: within 0.001 of those above. The cause was not
+established. On more than one hop the MUF of the path is the lower of two points, each with a factor
+that varies from hour to hour more than that of the median; whether that is the reason was not
+measured.
 
 **The solar index of 2026.** The indices file carries the date 19 August 2025 in its heading, and the
 copy at its source was the same on 18 and on 22 December 2026. Its Rz12 equals the smoothed sunspot
@@ -1298,11 +1329,15 @@ receivers, from 1 January 2011 to 7 December 2026 (section 6.14):
   median. Its gain is largest in disturbed hours and smallest in the northern winter. It corrects the
   departures of a day and not the level, which it takes from the median.
 - The advantage of the ionosonde over the TEC correction is about 0.03 on the hours in doubt with the
-  ionosonde within 750 km of the point of reflection, and about 0.01 from there to 1,000 km.
+  ionosonde within 750 km of the point of reflection, and smaller, 0.01 to 0.02, from there to 1,000
+  km.
+- Leaving out, one at a time, each of the ten ionosondes that carry more than half of the hours moves
+  neither difference by more than 0.003.
 - An ionosonde away from the point serves better when its foF2 is carried to the point with the
   TEC-corrected maps: that combination is the best of those tried in every class of distance.
 - Taking the factor M(3000)F2 from the ionosonde as well adds a little on one hop and takes away on
-  two and three. What the ionosonde contributes is foF2.
+  two and three, and values of the factor out of range do not explain it. What the ionosonde
+  contributes is foF2.
 - The best mean score over all the pairs is 0.693. Most of what decides whether a beacon is heard is
   not in foF2.
 
@@ -1316,8 +1351,9 @@ not established (section 6.15).
 
 What has not been shown: how any of this compares with a nowcast that assimilates ionosondes; whether
 it holds at low latitudes and in the southern hemisphere, where few of these paths lie and where the
-pilot found the TEC correction weakest; whether it holds with another set of ionosondes and receivers,
-since ten ionosondes carry more than half of the hours; whether a real-time TEC product does as well
+pilot found the TEC correction weakest; what another set of ionosondes and receivers would
+give, since the intervals describe the variation between days and some classes of distance rest largely
+on one ionosonde; whether a real-time TEC product does as well
 as the rapid one used here; and how much of what the three miss is absorption, which none of them
 describes.
 
@@ -1372,8 +1408,9 @@ and 14 are those of the sixteen years.
     TEC-corrected median, and that better than the median: 0.687, 0.675 and 0.659 over all hours;
     0.613, 0.590 and 0.557 over the hours in which the path is heard on 10 % to 90 % of the days. The
     advantage of the ionosonde over TEC on those hours is 0.038 with the ionosonde within 250 km of
-    the point and 0.008 at 750 to 1,000 km. The order is the same judged by the beacon, by the
-    stations near it, or by either.
+    the point and 0.008 at 750 to 1,000 km (0.032 and 0.016 without the ionosonde that carries most
+    of each class). The order is the same judged by the beacon, by the stations near it, or by
+    either, and leaving out any one of the ten ionosondes with most hours.
 14. On paths beyond 14,000 km, in the hours with the short way closed, the MUF of the long way
     separates the hours in which a beacon is heard (0.643 with the median, 0.654 with TEC), and does
     not on paths of 6,000 to 14,000 km (0.441, 0.452). The TEC correction is above the median by the

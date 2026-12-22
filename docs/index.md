@@ -48,7 +48,7 @@ ionosonde over TEC by 0.023 [0.022, 0.025] (95 % intervals). The TEC correction,
 ionosonde, gives somewhat more than half of what an ionosonde gains on the median.
 
 The advantage of the ionosonde over TEC is about 0.03 on the hours in doubt with the ionosonde within
-750 km of the point of reflection, and about 0.01 from there to 1,000 km.
+750 km of the point of reflection, and smaller, 0.01 to 0.02, from there to 1,000 km.
 
 The order of the three is the same on the five bands, in every year with enough paths, by day and by
 night, with a disturbed geomagnetic field, in three parts of the year, and whether a path is judged
@@ -70,8 +70,9 @@ to four times as large.
 - A signal that arrives by the long way, off the great circle, along the twilight line or by sporadic
   E is outside what the three predict. The long way was looked at apart: it shows on paths beyond
   14,000 km and is rare with beacons.
-- Ten ionosondes carry more than half of the hours. The intervals describe the variation between
-  days, not what another set of ionosondes and receivers would give.
+- Ten ionosondes carry more than half of the hours. Leaving out any one of them moves no difference
+  by more than 0.003, but the intervals describe the variation between days, not what another set of
+  ionosondes and receivers would give.
 - The solar index of 2026 is an estimate; without that year the figures change by 0.004 at most.
 - The best mean score over all the pairs is 0.693. Most of what decides whether a beacon is heard is
   not in foF2; absorption, which none of the three describes, is one part of it.

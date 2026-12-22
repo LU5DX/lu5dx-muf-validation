@@ -125,6 +125,41 @@ def cmd_tec_table(args):
                   f"   that day {instant:5.1f} / {instant_w:5.1f}   change {instant / median - 1:+.1%} / {instant_w / median_w - 1:+.1%}")
 
 
+def cmd_index_check(args):
+    from . import solar
+
+    source = paths.OUT / solar.IG_RZ
+    table = solar.read_ig_rz(source, estimated=False)
+    smoothed, monthly = solar.read_silso(Path(args.smoothed)), solar.read_silso(Path(args.monthly))
+    fit = {"previous": ((2014, 4), (2019, 12)), "current": ((2024, 10), (2100, 1))}[args.fit]
+    if args.fit == "current":
+        fit = (fit[0], max(k for k in table if k in smoothed and abs(table[k][1] - smoothed[k]) <= 1.0))
+    last = (args.last, 12)
+    done = solar.estimate(table, smoothed, monthly, last, fit)
+    slope, intercept = done["line"]
+    y, m = done["agree_until"]
+    print(f"{source}: its Rz12 agrees with the smoothed sunspot number observed (SILSO) up to {y}-{m:02d}; after that it is a forecast")
+    print(f"observed smoothed numbers up to {max(smoothed)[0]}-{max(smoothed)[1]:02d}, monthly means up to {max(monthly)[0]}-{max(monthly)[1]:02d}")
+    print(f"IG12 = {slope:.4f} Rz12 {intercept:+.2f}, fitted to the months of the file from {fit[0][0]}-{fit[0][1]:02d} to {fit[1][0]}-{fit[1][1]:02d}")
+    print("  the line against the IG12 of the file in the last twelve months in which the file is observed:")
+    print("    month     file   line   line - file")
+    for (yy, mm), ig, line in done["check"]:
+        print(f"    {yy}-{mm:02d}  {ig:6.1f} {line:6.1f}   {line - ig:+6.1f}")
+    errors = [line - ig for _, ig, line in done["check"]]
+    print(f"    mean {sum(errors) / len(errors):+.1f}, largest {max(errors, key=abs):+.1f}")
+    print("  the months of the forecast:")
+    print("    month     IG12 file  estimated     Rz12 file  estimated   Rz12 from")
+    for (yy, mm), ig, rz, how, ig_file, rz_file in done["months"]:
+        print(f"    {yy}-{mm:02d}     {ig_file:6.1f}     {ig:6.1f}        {rz_file:6.1f}     {rz:6.1f}   {how}")
+    target = source.with_name(solar.ESTIMATED)
+    if args.write:
+        lines = ["year,month,ig12,rz12,rz12_from"] + [f"{k[0]},{k[1]},{ig:.1f},{rz:.1f},{how}" for k, ig, rz, how, _, _ in done["months"]]
+        target.write_text("\n".join(lines) + "\n")
+        print(f"written {target}: read from now on in place of those months of the file")
+    else:
+        print(f"nothing written; with --write these months go to {target}" + (" (one is there now)" if target.is_file() else ""))
+
+
 def cmd_median(args):
     import numpy as np
 
@@ -855,6 +890,12 @@ def cmd_sonde_ci(args):
         differences = (("TEC - median", 1, 0), ("ionosonde - TEC", 2, 1), ("clean - ionosonde", 3, 2), ("own M - clean", 4, 3))
         kinds += ("cln", "own")
     extra = " AND p.muf_cln IS NOT NULL AND p.muf_own IS NOT NULL" if args.own else ""
+    if args.carried:
+        names += ("carried", "by TEC")
+        differences = (("TEC - median", 1, 0), ("ionosonde - TEC", 2, 1), ("carried - ionosonde", 3, 2), ("by TEC - carried", 4, 3))
+        kinds += ("trn", "ttr")
+        extra = " AND p.muf_trn IS NOT NULL AND p.muf_ttr IS NOT NULL"
+    edge_on = {"median": (0,), "mean": (0, 1, 2), "observed": (0,)}[args.edge]
     mhz = {band: khz / 1000.0 for band, khz in dataset.BEACON_KHZ.items()}
     steps = (250, 500, 750, 1000)
     groups, hours, lost = [], 0, [0, 0]
@@ -872,7 +913,8 @@ def cmd_sonde_ci(args):
         lost[0] += both[0]
         lost[1] += both[1]
         got = con.sql(f"""SELECT c.beacon, c.de, c.band, c.day, {heard} AS heard, {", ".join("p.muf_" + kind for kind in kinds)}, p.hops,
-                                 greatest(p.sonde1_km, coalesce(p.sonde2_km, 0)) AS far
+                                 greatest(p.sonde1_km, coalesce(p.sonde2_km, 0)) AS far,
+                                 avg(({heard})::INT) OVER (PARTITION BY c.beacon, c.de, c.band, month(c.day), c.utc_hour) AS often
                           {base} AND p.muf_snd IS NOT NULL{extra} ORDER BY c.beacon, c.de, c.band""").fetchnumpy()
         if not got["day"].size:
             continue
@@ -886,13 +928,16 @@ def cmd_sonde_ci(args):
             plural = "s" if hops > 1 else ""
             tags = {f"{hops} hop{plural}, ionosonde within {s:,d} km of every point" for s in steps if far <= s}
             tags |= {f"band {band}", f"{hops} hop{plural}, farthest ionosonde {steps[steps.index(step) - 1] if step > 250 else 0:,d} to {step:,d} km away"}
-            groups.append((str(key[a]), year, band, {"day": got["day"][a:b], "heard": got["heard"][a:b],
-                           "scores": [got[f"muf_{kind}"][a:b] / mhz[band] for kind in kinds]}, tags))
+            cases = {"day": got["day"][a:b], "heard": got["heard"][a:b],
+                     "scores": [got[f"muf_{kind}"][a:b] / mhz[band] for kind in kinds]}
+            if args.edge == "observed":
+                cases["edge"] = (got["often"][a:b] >= args.often[0]) & (got["often"][a:b] <= args.often[1])
+            groups.append((str(key[a]), year, band, cases, tags))
         print(f"\r{year}: {len(groups):,d} pairs so far   ", end="", file=sys.stderr, flush=True)
     print(file=sys.stderr)
     if not groups:
         raise SystemExit("no hours with the three predictions")
-    done = boot.analyse(groups, resamples=args.resamples, seed=args.seed, names=names, differences=differences)
+    done = boot.analyse(groups, resamples=args.resamples, seed=args.seed, names=names, differences=differences, edge_on=edge_on)
 
     def signed(value):
         point, low, high = value
@@ -904,6 +949,8 @@ def cmd_sonde_ci(args):
             "either": f"the skimmer reported the beacon or some station within {args.near:,d} km of it"}[args.heard]
     lines = ["MUF of the path with foF2 from the monthly median, from the median corrected by TEC and from the ionosonde",
              "near each point of reflection; a pair is a beacon, a skimmer, a band and a year",
+             *(["carried: the foF2 of the ionosonde times the ratio of the monthly median at the point to that at the",
+                "ionosonde; by TEC: the same with the medians corrected by TEC"] if args.carried else []),
              *(["clean: the ionosonde without the soundings set aside as failed scalings; own M: the same with the",
                 "M(3000)F2 scaled by the ionosonde in place of that of the monthly median"] if args.own else []),
              f"heard: {what}",
@@ -912,7 +959,10 @@ def cmd_sonde_ci(args):
              *([f"of those, with the ionosonde's own foF2 and M(3000)F2 as well, and scored here: {hours:,d}"] if args.own else []),
              f"separation (AUC) with 95 % intervals from {args.resamples:,d} resamples of whole days (seed {args.seed})",
              "pairs with fewer than 20 hours heard or not heard are left out; * when the interval leaves zero out"]
-    for subset, title in (("all", "all the hours"), ("edge", "hours on the edge (median MUF within 15 % of the band)")):
+    by = {"median": "median MUF within 15 % of the band",
+          "mean": "mean of the MUF with the median, with TEC and with the ionosonde within 15 % of the band",
+          "observed": f"heard in {args.often[0]:.0%} to {args.often[1]:.0%} of the days of that month at that hour, for the pair and year"}[args.edge]
+    for subset, title in (("all", "all the hours"), ("edge", f"hours on the edge ({by})")):
         lines += ["", f"== {title}", "",
                   f"    {'pairs of':58s} pairs   " + "  ".join(f"{name:>9s}" for name in names) + "     "
                   + "   ".join(f"{name:^25s}" for name, _, _ in differences)]
@@ -1290,6 +1340,10 @@ def main(argv=None):
     si.add_argument("--resamples", type=int, default=2000)
     si.add_argument("--seed", type=int, default=1)
     si.add_argument("--memory", default="8GB")
+    si.add_argument("--carried", action="store_true", help="add the ionosonde carried to the point by the ratio of the medians, and by that of the medians corrected by TEC")
+    si.add_argument("--edge", choices=("median", "mean", "observed"), default="median",
+                    help="what defines the hours on the edge: the MUF with the median, the mean of the three, or how often the pair was heard in that month at that hour")
+    si.add_argument("--often", type=float, nargs=2, default=[0.1, 0.9], help="with --edge observed, the share of days heard that counts as the edge")
     si.add_argument("--own", action="store_true", help="add the ionosonde without failed scalings, and with its own M(3000)F2; only hours with all five")
     si.add_argument("--save")
     si.set_defaults(run=cmd_sonde_ci)
@@ -1306,6 +1360,14 @@ def main(argv=None):
     lc.add_argument("--memory", default="8GB")
     lc.add_argument("--save")
     lc.set_defaults(run=cmd_long_ci)
+    ic = sub.add_parser("index-check", help="where the indices file turns into a forecast, and IG12 estimated from the sunspot numbers observed")
+    ic.add_argument("--smoothed", default=str(paths.OUT / "silso-smoothed.csv"))
+    ic.add_argument("--monthly", default=str(paths.OUT / "silso-monthly.csv"))
+    ic.add_argument("--fit", choices=("previous", "current"), default="previous",
+                    help="the months the line is fitted to: the falling part of the cycle before, or that of this cycle so far")
+    ic.add_argument("--last", type=int, default=2026, help="last year to estimate")
+    ic.add_argument("--write", action="store_true")
+    ic.set_defaults(run=cmd_index_check)
     args = cl.parse_args(argv)
     args.run(args)
 

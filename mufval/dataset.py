@@ -572,6 +572,10 @@ def build_sonde_predictions(years, median_file: Path = None, report=None, memory
         sonde1, sonde1_km, sonde2, sonde2_km     the ionosonde of each point and how far it is from it;
                                                  the second pair is empty for one hop
         muf_med, muf_tec, muf_snd                MHz; empty where a value is missing (no sounding, no TEC)
+        muf_trn, muf_ttr                         with the foF2 of the ionosonde carried to the point: times the
+                                                 ratio of the monthly median at the point to that at the
+                                                 ionosonde, in the same hour; and the same with the medians
+                                                 corrected by TEC
         muf_cln, muf_own                         when sonde_muf exists: with the foF2 of the ionosonde without
                                                  the soundings set aside, and with that foF2 and the M(3000)F2
                                                  scaled by the ionosonde in place of that of the median
@@ -603,6 +607,7 @@ def build_sonde_predictions(years, median_file: Path = None, report=None, memory
         have = con.sql(f"""SELECT station, any_value(lat), any_value(lon) FROM '{folder / 'sondes.parquet'}'
                            WHERE year(day) = {year} GROUP BY station HAVING count(*) >= {least_hours}""").fetchall()
         pairs = con.sql(f"SELECT DISTINCT beacon, de_grid FROM read_parquet({files}) WHERE beacon IN ({names}) AND de_grid IS NOT NULL ORDER BY ALL").fetchall()
+        where = {code: (la, lo) for code, la, lo in have}
         chosen = []
         for beacon, grid in pairs:
             a, b = beacons.place(beacon), geo.grid_centre(grid)
@@ -648,7 +653,9 @@ def build_sonde_predictions(years, median_file: Path = None, report=None, memory
             for (lat, lon), (_, code) in zip(spots, nearest):
                 fo, m3, fe, root = sky.at(lat, lon, True)
                 with np.errstate(all="ignore"):
-                    kinds = {"med": fo, "tec": fo * root, "snd": measured[code]}
+                    here, _, _, root_here = sky.at(*where[code], True)       # the median at the ionosonde itself
+                    kinds = {"med": fo, "tec": fo * root, "snd": measured[code],
+                             "trn": measured[code] * fo / here, "ttr": measured[code] * (fo * root) / (here * root_here)}
                     point = {kind: (value, itu.muf(value, m3, fe, each, hop)) for kind, value in kinds.items()}
                     if own:
                         clean, factor = own[code]
@@ -660,10 +667,10 @@ def build_sonde_predictions(years, median_file: Path = None, report=None, memory
                        "sonde1": nearest[0][1], "sonde1_km": np.float32(nearest[0][0]),
                        "sonde2": nearest[1][1] if hops > 1 else None,
                        "sonde2_km": np.float32(nearest[1][0]) if hops > 1 else np.float32(np.nan)}
-            for kind in ("med", "tec", "snd") + (("cln", "own") if own else ()):
+            for kind in ("med", "tec", "snd", "trn", "ttr") + (("cln", "own") if own else ()):
                 columns[f"muf_{kind}"] = flat(np.min([p[kind][1] for p in at_point], axis=0))    # NaN if either is
             for k in (0, 1):
-                for kind in ("med", "tec", "snd"):
+                for kind in ("med", "tec", "snd", "trn", "ttr"):
                     columns[f"fof2_{kind}{k + 1}"] = flat(at_point[k][kind][0]) if k < len(at_point) else np.float32(np.nan)
             frames.append(pandas.DataFrame(columns))
             if n % 100 == 0:

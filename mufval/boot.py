@@ -69,7 +69,7 @@ def _columns(cases, columns, first_day):
 
 
 def analyse(groups: list, resamples: int = 2000, seed: int = 1, edge=(0.85, 1.15), least_heard: int = 20,
-            names=SCORES, columns=(2, 3, 4, 5), differences=DIFFERENCES) -> dict:
+            names=SCORES, columns=(2, 3, 4, 5), differences=DIFFERENCES, edge_on=(0,)) -> dict:
     """groups: [(label, year, band, cases)] or [(label, year, band, cases, tags)]; cases as
     pilot.scored_cases gives them, or as a dict of arrays (see _columns); tags, a set of names of the
     classes the group belongs to. Returns
@@ -79,7 +79,8 @@ def analyse(groups: list, resamples: int = 2000, seed: int = 1, edge=(0.85, 1.15
 
     A row holds the point value and the interval of each score and of each difference. The pooled figures
     are the mean of each difference over the rows with at least `least_heard` hours heard and as many not
-    heard, resample by resample. The first score is the one that defines the edge.
+    heard, resample by resample. The edge is defined by the mean of the scores numbered in `edge_on` (by
+    default the first alone).
     """
     rng = np.random.default_rng(seed)
     years = sorted({group[1] for group in groups})
@@ -93,7 +94,11 @@ def analyse(groups: list, resamples: int = 2000, seed: int = 1, edge=(0.85, 1.15
         label, year, band, cases = group[:4]
         tags = set(group[4]) if len(group) > 4 else set()
         day, heard, scores = _columns(cases, columns, first_day[year])
-        near = (scores[0] >= edge[0]) & (scores[0] <= edge[1])
+        if isinstance(cases, dict) and "edge" in cases:
+            near = np.asarray(cases["edge"], dtype=bool)        # the hours on the edge, chosen by the caller
+        else:
+            centre = scores[edge_on[0]] if len(edge_on) == 1 else np.mean([scores[k] for k in edge_on], axis=0)
+            near = (centre >= edge[0]) & (centre <= edge[1])
         for subset, pick in (("all", np.ones(heard.size, dtype=bool)), ("edge", near)):
             h, d = heard[pick], day[pick]
             row = {"label": label, "year": year, "band": band, "subset": subset, "hours": int(h.size), "tags": tags,

@@ -79,7 +79,8 @@ section 6.14).
 | `km`, `hops`, `hop_km` | the short way; the fewest hops of at most 3,000 km |
 | `sonde1`, `sonde1_km`, `sonde2`, `sonde2_km` | the ionosonde of each point and its distance from it; the second pair is empty for one hop |
 | `muf_med`, `muf_tec`, `muf_snd` | MHz; empty where a value is missing |
-| `fof2_med1`, `fof2_tec1`, `fof2_snd1`, `fof2_med2`, `fof2_tec2`, `fof2_snd2` | foF2 at each point, MHz |
+| `muf_trn`, `muf_ttr` | with the foF2 of the ionosonde carried to the point: times the ratio of the monthly median at the point to that at the ionosonde, in the same hour; and the same with the medians corrected by TEC |
+| `fof2_med1`, `fof2_tec1`, `fof2_snd1`, `fof2_trn1`, `fof2_ttr1`, and the same ending in 2 | foF2 at each point, MHz |
 
 ### From other sources
 
@@ -115,6 +116,12 @@ failed scalings, METHOD.md section 6.14), `md_clean` (M(D) for 3000 km, the rati
 by the ionosonde), `mufd_clean` (MUF(3000), MHz), `soundings`, `set_aside`. From GIRO, one answer for each
 station with the whole period, kept in `out/giro-whole/`; same licence and the same condition as
 `sondes`. When this table exists, `sonde_predictions` also carries `muf_cln` and `muf_own`.
+
+**The solar index of 2026.** The indices file is observed up to December 2025. When
+`out/ig12-estimated.csv` exists (`index-check --fit current --write`, from the monthly and the smoothed
+sunspot numbers of SILSO saved as `out/silso-monthly.csv` and `out/silso-smoothed.csv`), its months
+take the place of those of the file in everything built afterwards: the median, `predictions`,
+`sonde_predictions` and `hours`. The tables described here were built with it (METHOD.md, section 6.14).
 
 ## What is missing
 

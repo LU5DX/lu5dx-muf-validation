@@ -54,6 +54,12 @@ saved as `out/ig_rz.dat`.
 | 15 | `sonde-transfer` | `docs/results/sonde-transfer.txt` (section 6.10) |
 | 16 | `beacon-near`, `beacon-activity`, `beacon-activity --cw` | `out/beacons/near-<year>.parquet`; `docs/results/beacon-activity*.txt` (section 6.11) |
 | 17 | `beacon-ci --heard either`, `beacon-ci --heard stations` | `docs/results/beacon-ci-p1240-3000-either.txt`, `-stations.txt` (section 6.12) |
+| 18 | `data-base`, `data-hours`, `data-cases`, `data-predictions` | the data set (DATASET.md) |
+| 19 | `index-check --fit current --write`, then `median --years 2011 ... 2026` | the solar index of 2026 estimated; the median with it |
+| 20 | `sonde-fetch --whole --known`, `data-sondes --whole <folder>` | `sondes`, `sonde_muf`, `sonde_predictions` |
+| 21 | `sonde-ci --carried --edge observed`, with `--heard` and `--where` | `docs/results/sonde-obs-*.txt` (section 6.14) |
+| 22 | `sonde-ci --own --edge observed` | `docs/results/sonde-obs-own.txt` |
+| 23 | `long-ci` | `docs/results/long-ci-*.txt` (section 6.15) |
 
 `pilot` and `pilot-skill` are earlier forms of step 8: the first counts hours heard that the
 prediction explains, which rewards upward bias; the second pools the two directions of a path. They
@@ -70,16 +76,32 @@ sixteen years; the definition of a testable hour, which is now a matter of choos
 particular, requiring that the skimmer reported some beacon in the same hour); the history predictor
 with the conditions of the day (`hours`); and then the bands without beacons, from `stations`.
 
-Done on the paths with an ionosonde near their points of reflection (METHOD.md, section 6.14).
-What remains there: why the TEC correction gains least in the northern winter and all three score
-lowest in summer (sporadic E; the hours with a beacon heard far above every predicted MUF); the same
-scores by magnetic latitude; why the M(3000)F2 scaled by the ionosonde helps on one hop and not on more;
-the middle point of reflection of the paths of three hops, with the TEC-corrected median there, to
-see whether examining it helps; the hours heard that no predictor gives as open, by local time, season
-and geometry, starting with the passage of the twilight line over each end; the long way with the
-level of the day taken out, to see whether the TEC correction gains on it (section 6.15); section 6.8
-again leaving out the hours with stations within 2 kHz of the beacon (`crowd`); and Tucumán and Bahía
-Blanca, from INGV.
+Done on the paths with an ionosonde near their points of reflection (METHOD.md, section 6.14), and
+revised after an outside review: the hours in doubt chosen by what was heard, the foF2 of the
+ionosonde carried to the point, and the solar index of 2026 estimated. What remains there, in order:
+
+1. The same result leaving out one ionosonde at a time, and resampling ionosondes or skimmers as well
+   as days: the intervals now describe the variation between days only.
+2. M(D) of the ionosondes screened for failed scalings, and its extreme values, before reading the
+   result of section 6.14 on the factor.
+3. A prediction program in its full form, VOACAP, on the same pairs: with the sunspot number of the
+   month, to see whether its signal-to-noise ratio separates the hours heard better than the MUF
+   alone, which measures how much of what the MUF misses is absorption; and with a sunspot number
+   chosen so that its foF2 matches the TEC-corrected one, to see whether the TEC correction improves
+   it. The beacons have a known power and antenna.
+4. The offsets of the median against the ionosondes measured again with the estimated index of 2026;
+   and the offset of 2025, which the index does not explain.
+5. The error of each predictor in the hour at which a path opens and closes, in minutes.
+6. Paths shorter than 1,000 km, where the MUF is close to foF2 and an ionosonde over the point is the
+   direct measurement; Tucumán and Bahía Blanca, from INGV, belong here.
+7. The middle point of reflection of the paths of three hops, with the TEC-corrected median there.
+8. The hours heard that no predictor gives as open, by local time, season and geometry, starting
+   with the passage of the twilight line over each end and with sporadic E on paths of one hop.
+9. The long way with the level of the day taken out (section 6.15).
+10. Section 6.8 again leaving out the hours with stations within 2 kHz of the beacon (`crowd`).
+11. The predictor from history fitted to earlier years only, not to all the other years.
+12. The same scores by magnetic latitude, and by whether the ionosonde lies north or south, east or
+    west of the point.
 
 ### 1. Uncertainty
 
@@ -169,7 +191,10 @@ Beacons remove most of the ambiguity of a testable hour without a spot (METHOD.m
 - The ionospheric predictors on all the years, which needs the TEC maps of 2009 to 2026.
 - Other bands. On the low bands the limiting factor is absorption, not the MUF, and the best
   signal-to-noise ratio kept in the base table is the observable to start from.
-- Real-time TEC maps in place of the rapid ones, to know what is lost in operation.
+- Real-time TEC maps in place of the rapid ones, to know what is lost in operation: GloTEC of NOAA has
+  an archive from May 2025, long enough to score it on the beacons against the rapid product.
+- A solar index that does not rest on a forecast: the indices file was a forecast for the whole of
+  2026 (METHOD.md, section 6.14).
 
 ## Constraints on use
 

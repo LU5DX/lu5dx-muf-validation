@@ -60,8 +60,14 @@ def r12(monthly: dict) -> dict:
 IG_RZ = "ig_rz.dat"
 
 
-def read_ig_rz(path: Path) -> dict:
+ESTIMATED = "ig12-estimated.csv"
+
+
+def read_ig_rz(path: Path, estimated: bool = True) -> dict:
     """{(year, month): (IG12, Rz12)} from the indices file of IRI.
+
+    When a file ig12-estimated.csv stands beside it (see `estimate`), its months replace those of the file,
+    unless `estimated` is false.
 
     The file holds the date of its last update, the first and last month it covers, and then two blocks of
     numbers, IG12 and Rz12, each running from the month before the first to the month after the last.
@@ -80,4 +86,63 @@ def read_ig_rz(path: Path) -> dict:
     for a, b in zip(ig, rz):
         table[(year, month)] = (a, b)
         year, month = (year, month + 1) if month < 12 else (year + 1, 1)
+    beside = Path(path).with_name(ESTIMATED)
+    if estimated and beside.is_file():
+        for line in beside.read_text().splitlines()[1:]:
+            p = line.split(",")
+            if len(p) >= 4:
+                table[(int(p[0]), int(p[1]))] = (float(p[2]), float(p[3]))
     return table
+
+
+def read_silso(path: Path) -> dict:
+    """{(year, month): value} from a monthly file of SILSO (Royal Observatory of Belgium, Brussels), either the
+    monthly means or the 13-month smoothed numbers: year;month;fraction of year;value;... with -1 for no value."""
+    table = {}
+    for line in Path(path).read_text("ascii", "replace").splitlines():
+        p = [x.strip() for x in line.split(";")]
+        if len(p) > 3 and float(p[3]) >= 0:
+            table[(int(p[0]), int(p[1]))] = float(p[3])
+    return table
+
+
+def _shift(key, by):
+    months = key[0] * 12 + key[1] - 1 + by
+    return months // 12, months % 12 + 1
+
+
+def estimate(file_table: dict, smoothed: dict, monthly: dict, last, fit=((2014, 4), (2019, 12)), agree: float = 1.0):
+    """IG12 and Rz12 for the months in which the indices file holds a forecast.
+
+    The forecast starts after the last month in which the Rz12 of the file agrees with the smoothed sunspot
+    number observed (within `agree`). From there to `last`:
+
+      Rz12 is the observed smoothed number where there is one; where there is not yet (the last six months),
+      the same 13-month mean with half weight at the ends, taken over the months that exist;
+      IG12 is a straight line in Rz12, fitted by least squares to the months of the file between the two
+      months of `fit` (by default the falling part of the cycle before, from its smoothed maximum to its
+      minimum), where both are observed.
+
+    Returns {"agree_until", "line": (slope, intercept), "check": [(month, IG12 of the file, line)] for the
+    twelve months up to agree_until, "months": [(month, IG12, Rz12, how, IG12 of the file, Rz12 of the file)]}.
+    """
+    both = sorted(k for k in file_table if k in smoothed)
+    agree_until = max(k for k in both if abs(file_table[k][1] - smoothed[k]) <= agree)
+    xs = np.array([file_table[k][1] for k in sorted(file_table) if fit[0] <= k <= fit[1]])
+    ys = np.array([file_table[k][0] for k in sorted(file_table) if fit[0] <= k <= fit[1]])
+    slope, intercept = np.polyfit(xs, ys, 1)
+    check = [(k, file_table[k][0], slope * file_table[k][1] + intercept)
+             for k in (_shift(agree_until, -n) for n in range(11, -1, -1)) if k in file_table]
+    months, key = [], _shift(agree_until, 1)
+    while key <= last:
+        if key in smoothed:
+            rz, how = smoothed[key], "observed"
+        else:
+            weights = [(monthly.get(_shift(key, n)), 0.5 if abs(n) == 6 else 1.0) for n in range(-6, 7)]
+            have = [(v, w) for v, w in weights if v is not None]
+            if len(have) < 6:
+                break
+            rz, how = sum(v * w for v, w in have) / sum(w for _, w in have), f"mean of {len(have)} months"
+        months.append((key, float(slope * rz + intercept), float(rz), how, file_table[key][0], file_table[key][1]))
+        key = _shift(key, 1)
+    return {"agree_until": agree_until, "line": (float(slope), float(intercept)), "check": check, "months": months}

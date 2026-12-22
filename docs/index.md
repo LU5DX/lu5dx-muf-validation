@@ -31,31 +31,33 @@ from 14 to 28 MHz, 1 January 2011 to 7 December 2026: 18.4 million hours. Interv
 
 ## What came out
 
-Hours in which the monthly median cannot decide (its MUF within 15 % of the band), mean over 4,033
-pairs of beacon, receiver, band and year:
+Mean over the pairs of beacon, receiver, band and year:
 
-| foF2 from | Separation |
-|---|---|
-| Monthly median | 0.573 |
-| Median corrected by TEC | 0.619 |
-| Ionosonde near the point of reflection | 0.668 |
+| foF2 from | All hours (5,392 pairs) | Hours in doubt (4,947 pairs) |
+|---|---|---|
+| Monthly median | 0.659 | 0.557 |
+| Median corrected by TEC | 0.675 | 0.590 |
+| Ionosonde near the point of reflection | 0.687 | 0.613 |
+| Ionosonde, carried to the point with the TEC-corrected maps | 0.693 | 0.618 |
 
-Each step is clear of zero: TEC over the median by 0.046 [0.043, 0.048], the ionosonde over TEC by
-0.049 [0.048, 0.052] (95 % intervals).
+An hour is in doubt when, for that pair and year, the beacon was heard on 10 % to 90 % of the days of
+that month at that hour: neither almost always open nor almost always closed.
 
-The advantage of the ionosonde over TEC depends on how far the ionosonde is from the point of
-reflection. One hop, same hours:
+Each step is clear of zero. On the hours in doubt, TEC over the median by 0.033 [0.031, 0.035] and the
+ionosonde over TEC by 0.023 [0.022, 0.025] (95 % intervals). The TEC correction, which needs no
+ionosonde, gives somewhat more than half of what an ionosonde gains on the median.
 
-| Distance | Ionosonde minus TEC |
-|---|---|
-| up to 250 km | +0.118 |
-| 250 to 500 km | +0.075 |
-| 500 to 750 km | +0.063 |
-| 750 to 1,000 km | +0.033 |
+The advantage of the ionosonde over TEC is about 0.03 on the hours in doubt with the ionosonde within
+750 km of the point of reflection, and about 0.01 from there to 1,000 km.
 
 The order of the three is the same on the five bands, in every year with enough paths, by day and by
 night, with a disturbed geomagnetic field, in three parts of the year, and whether a path is judged
-by the beacon, by the stations around it, or by either.
+by the beacon, by the stations around it, or by either. The gain of the TEC correction is largest
+with a disturbed field.
+
+These differences are a few hundredths, and the figures were revised after an outside review: an
+earlier choice of the hours in doubt, made with the median itself, gave the ionosonde an advantage two
+to four times as large.
 
 ## What it does not show
 
@@ -68,7 +70,11 @@ by the beacon, by the stations around it, or by either.
 - A signal that arrives by the long way, off the great circle, along the twilight line or by sporadic
   E is outside what the three predict. The long way was looked at apart: it shows on paths beyond
   14,000 km and is rare with beacons.
-- No predictor reaches 0.80. Most of what decides whether a beacon is heard is not in foF2.
+- Ten ionosondes carry more than half of the hours. The intervals describe the variation between
+  days, not what another set of ionosondes and receivers would give.
+- The solar index of 2026 is an estimate; without that year the figures change by 0.004 at most.
+- The best mean score over all the pairs is 0.693. Most of what decides whether a beacon is heard is
+  not in foF2; absorption, which none of the three describes, is one part of it.
 - The seasonal pattern of the scores is reported and not explained.
 
 ## Read on
@@ -81,7 +87,7 @@ by the beacon, by the stations around it, or by either.
 ## Data and credit
 
 Reception reports: Reverse Beacon Network. Beacons: NCDXF/IARU International Beacon Project. TEC maps:
-UPC-IonSAT. Median maps: CCIR, as computed by PyIRI. Ionosonde measurements: the Global Ionospheric
+UPC-IonSAT. Median maps: CCIR, as computed by PyIRI. Sunspot numbers: SILSO, Royal Observatory of Belgium. Ionosonde measurements: the Global Ionospheric
 Radio Observatory (Reinisch and Galkin, 2011), under licence CC BY-NC-SA 4.0 and the Rules of the
 Road of the Lowell GIRO Data Center; the measurements themselves are not part of this site.
 Geomagnetic and solar indices: NASA OMNI, GFZ Potsdam, NOAA. Full references are in

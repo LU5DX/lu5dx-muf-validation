@@ -43,4 +43,6 @@ Průhonice (PQ052), Ramey (PRJ18), Santa Maria (SMK29), Sopron (SO148) and Wallo
   et al., 2009; Roma-Dollase et al., 2018).
 - SILSO, Royal Observatory of Belgium, for the sunspot numbers.
 - The IRI working group, for the indices file, and the authors of PyIRI.
-- The OMNI data of NASA's Space Physics Data Facility, for the solar and geomagnetic indices.
+- NASA/GSFC Space Physics Data Facility, OMNIWeb, for the OMNI 2 solar wind and geomagnetic data.
+- GFZ Helmholtz Centre for Geosciences, for the Hp60 and ap60 indices (CC BY 4.0).
+- NOAA National Centers for Environmental Information, for the GOES X-ray data.

@@ -10,6 +10,16 @@ gathers the conclusions and says which rest on the pilot and which on the sixtee
 of the paths carry confidence intervals from a resampling of whole days (section 5.5); the
 comparisons of foF2 with ionosondes do not (section 8.1).
 
+Where to start:
+
+- The main study, sixteen years and five bands with ionosondes, the TEC correction and the median on
+  the same paths: [section 6.14](#614-the-ionosonde-the-tec-correction-and-the-median-on-the-same-paths),
+  with its data in sections 2.6 and 6.13 and its conclusions in [section 7.1](#71-in-short).
+- The predictors and the MUF of a path: sections 3 and 4. The score and its intervals: sections 5.3
+  and 5.5.
+- The pilot on paths out of Argentina, three years and two bands: sections 6.1 to 6.12.
+- The long way round: section 6.15. What limits all of it: section 8.
+
 ## 1. Questions
 
 1. Does the correction of the monthly median foF2 by total electron content (TEC) proposed by
@@ -311,8 +321,11 @@ It was abandoned because it rewards any upward bias. A test confirmed it: stoppi
 below zero in 2019 raised that count by 5 to 17 points, while the ionosondes show the unmodified
 index to be the better one (section 6.1).
 
-The **edge** hours are those in which the median places the MUF within 15 % of the band. There the
-median cannot decide, and any gain must come from information about the day.
+In the pilot (sections 6.3 to 6.12) the **edge** hours are those in which the median places the MUF
+within 15 % of the band. There the median cannot decide, and any gain must come from information
+about the day. That choice restricts the median and whatever follows it closely, which matters when
+a predictor that does not follow it is compared with them; the main study (section 6.14) chooses
+the hours in doubt by what was heard instead, with no predictor taking part.
 
 ### 5.4 Predictor from history
 
@@ -1036,7 +1049,10 @@ Scoring and intervals as in sections 5.3 and 5.5; a pair is a beacon, a skimmer,
 
 **Hours on the edge.** An hour is on the edge when, for that pair and year, the beacon was heard on
 10 % to 90 % of the days of that month at that hour: hours that are neither almost always open nor
-almost always closed. No predictor takes part in choosing them.
+almost always closed. No predictor takes part in choosing them. They are chosen with the observation
+that is then predicted, of the same month and year: this sets aside the hours that hardly vary and
+treats every predictor alike, so it bears on the level of the scores and not on the differences
+between predictors. Choosing them from the other years instead has not been tried.
 
 Heard: the skimmer reported the beacon. Mean separation (AUC); differences with 95 % intervals.
 
@@ -1134,14 +1150,20 @@ mostly one of local time, which the median describes, and does nothing when it l
 the step with the TEC-corrected medians adds on both sides. Paths of two and three hops were not
 divided.
 
-**By band and by year.** On the edge the three in order, median, TEC, ionosonde: 10 m 0.558, 0.610,
-0.644; 12 m 0.551, 0.596, 0.623; 15 m 0.558, 0.597, 0.621; 17 m 0.559, 0.588, 0.609; 20 m 0.556, 0.577,
-0.597. Over all hours: 10 m 0.713, 0.731, 0.746; 12 m 0.655, 0.674, 0.693; 15 m 0.681, 0.698, 0.710; 17
-m 0.666, 0.681, 0.692; 20 m 0.624, 0.636, 0.646. Both differences fall from 10 m to 20 m. By year, on
-the edge, the ionosonde is clearly above TEC in every year from 2014 on, by 0.008 (2014) to 0.031 (2021
-and 2026), and TEC clearly above the median in every year from 2012 on, by 0.020 to 0.040. Over all
-hours the ionosonde as measured is not clearly above TEC in 2013, 2014, 2018 and 2019. The years 2011
-to 2013 have 3, 23 and 33 usable pairs.
+**By band and by year.**
+
+| Band | All hours: median | TEC | Ionosonde | Carried by TEC | Edge: median | TEC | Ionosonde | Carried by TEC |
+|---|---|---|---|---|---|---|---|---|
+| 10 m | 0.713 | 0.731 | 0.746 | 0.753 | 0.558 | 0.610 | 0.644 | 0.649 |
+| 12 m | 0.655 | 0.674 | 0.693 | 0.701 | 0.551 | 0.596 | 0.623 | 0.630 |
+| 15 m | 0.681 | 0.698 | 0.710 | 0.717 | 0.558 | 0.597 | 0.621 | 0.627 |
+| 17 m | 0.666 | 0.681 | 0.692 | 0.697 | 0.559 | 0.588 | 0.609 | 0.614 |
+| 20 m | 0.624 | 0.636 | 0.646 | 0.649 | 0.556 | 0.577 | 0.597 | 0.599 |
+
+Both differences fall from 10 m to 20 m. By year, on the edge, the ionosonde is clearly above TEC in
+every year from 2014 on, by 0.008 (2014) to 0.031 (2021 and 2026), and TEC clearly above the median
+in every year from 2012 on, by 0.020 to 0.040. Over all hours the ionosonde as measured is not clearly
+above TEC in 2013, 2014, 2018 and 2019. The years 2011 to 2013 have 3, 23 and 33 usable pairs.
 
 **Judged by the stations near the beacon.** The same pairs and hours, with "heard" as some station
 within 500 km of the beacon reported by the same skimmer, or as either that or the beacon; the edge
@@ -1314,7 +1336,7 @@ the hours heard on the paths beyond 14,000 km are twice as many (16,741 against 
 hours in which both predictors give the short way as closed (below 0.70 of the band), all the pairs of
 a band and a year together, since few pairs have enough hours heard of their own. The paths of 6,000
 to 14,000 km, on which no propagation by the long way is seen, are the control
-(`docs/results/long-ci-*.txt`).
+([results/](results/), files `long-ci-*.txt`).
 
 | Short way (km) | Heard | Hours (millions) | Heard | Bands and years | Median | TEC | TEC − median |
 |---|---|---|---|---|---|---|---|
@@ -1386,62 +1408,64 @@ describes.
 
 ### 7.2 One by one
 
-Conclusions 1 to 12 come from the pilot: two bands and the years 2015, 2019 and 2024. Conclusions 13
-and 14 are those of the sixteen years.
+**The main study: five bands, 2011 to 2026 (sections 6.14 and 6.15).**
 
-1. With these data, the TEC correction improves foF2 at mid-latitudes and not consistently at low
-   latitudes, and adds little at solar minimum.
-2. The control points of paths from central Argentina to Europe and North America fall at low
-   latitudes, where the correction is weakest.
-3. Against spots, the correction gives a gain over the median of 0.015 in AUC on average over all
-   testable hours, with a 95 % interval of 0.005 to 0.024; between 0.011 and 0.019, always clear,
-   across five computations of the path MUF. Over the hours in which the median cannot
-   decide, the gain is clear in 2015 and 2019 and absent in 2024, and over the three years it is not
-   distinguishable from zero.
-4. A predictor made of the spots of other years separates heard from not heard better than either MUF
-   predictor on average. The advantage is large and clear in 2024 and is not established in the
-   other two years, 2015 and 2019. The TEC correction adds about 0.01 to it.
-5. Computing the path MUF by Recommendation ITU-R P.1240-2, with or without a limit on the hop
-   length, or at every hop, changes the mean score by 0.013 at most. What limits the MUF predictors
-   here is not the formula that takes foF2 to the MUF.
-6. The band is heard at the start and at the end of an opening in hours that the median basic MUF
-   gives as closed. With beacons, the signals of those hours are within about 1 dB of those of the
-   hours given as open and are decoded nearly as often, which points to a median MUF that is too
-   low there rather than to marginal reception above it.
-7. With beacons as transmitters, over 833 pairs of beacon and receiver on paths of 4,000 to 20,000
-   km, the TEC correction improves the separation in every class of pairs: by 0.018 [0.015, 0.020]
-   over all testable hours and by 0.045 [0.039, 0.050] over the hours in which the median cannot
-   decide, in 2024 as well. For pairs with an end near Buenos Aires the gain is about half of that.
-   The scores remain modest in absolute terms.
-8. The TEC correction opens the hours heard that the median gave as closed nearly three times as
-   readily as those not heard, and recovers about a quarter of them. A beacon is heard in about one
-   hour in ten of those in which the median MUF is above the band: the MUF is a necessary condition,
-   and most of what decides reception is not in it.
-9. Where an ionosonde is within several hundred kilometres at mid-latitudes, what it measures
-   predicts foF2 much better than the TEC correction. Farther away, and at low latitudes even at
-   1,000 km, a single ionosonde does not help and the TEC correction does, modestly. The two sources
-   are complementary rather than equivalent.
-10. A beacon and the stations around it show the same path open in different hours: each misses
-    about four in five of the hours shown by the other. How often stations make an open path visible
-    runs from 1 % to 75 % with the region, and follows the day of the week and the local time.
-11. Judged by stations instead of by the beacon, on the same paths and hours, the gain of the TEC
-    correction is no longer distinguishable from zero. Spots of ordinary stations are too noisy
-    from day to day to measure a correction of this size; this qualifies conclusion 3, and beacons
-    are the observation on which conclusion 7 rests.
-12. No comparison was made with nowcasts that assimilate ionosonde measurements, nor with any
-    prediction program in its full form; the median used here is not such a program.
-13. On paths of one to three hops with an ionosonde within 1,000 km of each point of reflection, 2011
-    to 2026, the foF2 measured by the ionosonde separates heard from not heard better than the
-    TEC-corrected median, and that better than the median: 0.687, 0.675 and 0.659 over all hours;
-    0.613, 0.590 and 0.557 over the hours in which the path is heard on 10 % to 90 % of the days. The
-    advantage of the ionosonde over TEC on those hours is 0.038 with the ionosonde within 250 km of
-    the point and 0.008 at 750 to 1,000 km (0.032 and 0.016 without the ionosonde that carries most
-    of each class). The order is the same judged by the beacon, by the stations near it, or by
-    either, and leaving out any one of the ten ionosondes with most hours.
-14. On paths beyond 14,000 km, in the hours with the short way closed, the MUF of the long way
-    separates the hours in which a beacon is heard (0.643 with the median, 0.654 with TEC), and does
-    not on paths of 6,000 to 14,000 km (0.441, 0.452). The TEC correction is above the median by the
-    same amount in both, so that a gain proper to the long way is not established.
+- **M1.** On paths of one to three hops with an ionosonde within 1,000 km of each point of
+  reflection, 2011 to 2026, the foF2 measured by the ionosonde separates heard from not heard better
+  than the TEC-corrected median, and that better than the median: 0.687, 0.675 and 0.659 over all
+  hours; 0.613, 0.590 and 0.557 over the hours in which the path is heard on 10 % to 90 % of the
+  days. The advantage of the ionosonde over TEC on those hours is 0.038 with the ionosonde within
+  250 km of the point and 0.008 at 750 to 1,000 km (0.032 and 0.016 without the ionosonde that
+  carries most of each class). The order is the same judged by the beacon, by the stations near it,
+  or by either, and leaving out any one of the ten ionosondes with most hours.
+- **M2.** On paths beyond 14,000 km, in the hours with the short way closed, the MUF of the long way
+  separates the hours in which a beacon is heard (0.643 with the median, 0.654 with TEC), and does
+  not on paths of 6,000 to 14,000 km (0.441, 0.452). The TEC correction is above the median by the
+  same amount in both, so that a gain proper to the long way is not established.
+
+**The pilot: two bands and the years 2015, 2019 and 2024 (sections 6.1 to 6.12).**
+
+- **P1.** With these data, the TEC correction improves foF2 at mid-latitudes and not consistently at
+  low latitudes, and adds little at solar minimum.
+- **P2.** The control points of paths from central Argentina to Europe and North America fall at low
+  latitudes, where the correction is weakest.
+- **P3.** Against spots, the correction gives a gain over the median of 0.015 in AUC on average over
+  all testable hours, with a 95 % interval of 0.005 to 0.024; between 0.011 and 0.019, always clear,
+  across five computations of the path MUF. Over the hours in which the median cannot decide, the
+  gain is clear in 2015 and 2019 and absent in 2024, and over the three years it is not
+  distinguishable from zero.
+- **P4.** A predictor made of the spots of other years separates heard from not heard better than
+  either MUF predictor on average. The advantage is large and clear in 2024 and is not established
+  in the other two years, 2015 and 2019. The TEC correction adds about 0.01 to it.
+- **P5.** Computing the path MUF by Recommendation ITU-R P.1240-2, with or without a limit on the
+  hop length, or at every hop, changes the mean score by 0.013 at most. What limits the MUF
+  predictors here is not the formula that takes foF2 to the MUF.
+- **P6.** The band is heard at the start and at the end of an opening in hours that the median basic
+  MUF gives as closed. With beacons, the signals of those hours are within about 1 dB of those of
+  the hours given as open and are decoded nearly as often, which points to a median MUF that is too
+  low there rather than to marginal reception above it.
+- **P7.** With beacons as transmitters, over 833 pairs of beacon and receiver on paths of 4,000 to
+  20,000 km, the TEC correction improves the separation in every class of pairs: by 0.018 [0.015,
+  0.020] over all testable hours and by 0.045 [0.039, 0.050] over the hours in which the median
+  cannot decide, in 2024 as well. For pairs with an end near Buenos Aires the gain is about half of
+  that. The scores remain modest in absolute terms.
+- **P8.** The TEC correction opens the hours heard that the median gave as closed nearly three times
+  as readily as those not heard, and recovers about a quarter of them. A beacon is heard in about
+  one hour in ten of those in which the median MUF is above the band: the MUF is a necessary
+  condition, and most of what decides reception is not in it.
+- **P9.** Where an ionosonde is within several hundred kilometres at mid-latitudes, what it measures
+  predicts foF2 much better than the TEC correction. Farther away, and at low latitudes even at
+  1,000 km, a single ionosonde does not help and the TEC correction does, modestly. The two sources
+  are complementary rather than equivalent.
+- **P10.** A beacon and the stations around it show the same path open in different hours: each
+  misses about four in five of the hours shown by the other. How often stations make an open path
+  visible runs from 1 % to 75 % with the region, and follows the day of the week and the local time.
+- **P11.** Judged by stations instead of by the beacon, on the same paths and hours, the gain of the
+  TEC correction is no longer distinguishable from zero. Spots of ordinary stations are too noisy
+  from day to day to measure a correction of this size; this qualifies P3, and beacons are
+  the observation on which P7 rests.
+- **P12.** No comparison was made with nowcasts that assimilate ionosonde measurements, nor with any
+  prediction program in its full form; the median used here is not such a program.
 
 ## 8. Limits
 
@@ -1456,8 +1480,8 @@ only that.
   about what another year would show; the difference between 2024 and the other two years is the
   largest effect in section 6.3 and rests on one year of each kind.
 - The history predictor is taken as given: the years it draws on are not resampled.
-- The definitions (circles, activity control, windows of the history, the 15 % of the edge) are
-  fixed, and the systematic limits of sections 8.3 and 8.4 are outside the intervals.
+- The definitions (circles, activity control, windows of the history, the 15 % of the edge in the
+  pilot and the 10 % to 90 % of the days in section 6.14) are fixed, and the systematic limits of sections 8.3 and 8.4 are outside the intervals.
 - Many comparisons are reported without correction for their number.
 
 The comparisons with ionosondes of sections 6.1 and 6.2 have no intervals. The percentages of change
@@ -1505,6 +1529,9 @@ year; all modes are pooled although their decoding thresholds differ.
 It inherits every habit and bias of the network and would not transfer to a place or a time without
 comparable activity. Its windows are untuned. It is scored on the same three years as the others, but
 draws on eighteen.
+
+The sources of the data and those who operate the instruments are acknowledged in
+[Acknowledgements](ACKNOWLEDGEMENTS.md).
 
 ## References
 

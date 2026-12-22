@@ -27,6 +27,16 @@ stands, how to reproduce it, and what remains, in the order it would be taken up
   beacons on five, conditions by hour, contests, paths, and predictions for 2011 to 2026.
 - Tables of the NCDXF beacons from the archive, 2011 to 2026; the MUF predictors scored on 833 pairs
   of beacon and skimmer; signal and number of reports in the hours heard that the MUF gave as closed.
+- foF2 of 73 ionosondes for 2011 to 2026 (`sondes`), and foF2 with the factor M(D) of the 48 that the
+  paths use (`sonde_muf`); the MUF of each path with the median, with TEC and with the ionosonde, as
+  measured and carried to the point (`sonde_predictions`).
+- The three compared on paths of one to three hops with an ionosonde near each point of reflection,
+  by distance, band, year, time of day, geomagnetic activity and season, judged by the beacon and by
+  the stations near it; the hours in doubt chosen by what was heard; one ionosonde left out at a
+  time; the side on which the ionosonde lies (METHOD.md, section 6.14).
+- The solar index of 2026 estimated from the observed sunspot numbers in place of the forecast of the
+  indices file.
+- The long way round on paths beyond 14,000 km (METHOD.md, section 6.15).
 
 ## Reproducing it
 

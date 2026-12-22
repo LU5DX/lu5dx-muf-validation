@@ -62,7 +62,8 @@ to four times as large.
 ## What it does not show
 
 - No comparison was made with a nowcast that assimilates ionosondes, such as those behind the maps
-  that radio amateurs use every day. The ionosonde here is the nearest one, taken as it is.
+  that radio amateurs use every day. Here only the nearest ionosonde is used, as
+  measured or carried to the point with the TEC-corrected maps.
 - Most of these paths are at mid-latitudes of the northern hemisphere. In an earlier pilot on paths
   out of Argentina, with points of reflection near the equatorial anomaly, the TEC correction did
   worse.
@@ -80,16 +81,20 @@ to four times as large.
 
 ## Read on
 
+- [The main result in full](METHOD.md#614-the-ionosonde-the-tec-correction-and-the-median-on-the-same-paths):
+  section 6.14 of the method, with every table behind this page.
 - [Method and results](METHOD.md): the data, the definitions, every result with its numbers, the
-  conclusions and the limits.
+  conclusions and the limits. It keeps the order of the work, so an earlier pilot comes first.
 - [The data set](DATASET.md): the tables behind the results and how to build them again.
 - [What comes next](ROADMAP.md).
+- [Acknowledgements](ACKNOWLEDGEMENTS.md).
 
 ## Data and credit
 
 Reception reports: Reverse Beacon Network. Beacons: NCDXF/IARU International Beacon Project. TEC maps:
-UPC-IonSAT. Median maps: CCIR, as computed by PyIRI. Sunspot numbers: SILSO, Royal Observatory of Belgium. Ionosonde measurements: the Global Ionospheric
-Radio Observatory (Reinisch and Galkin, 2011), under licence CC BY-NC-SA 4.0 and the Rules of the
+UPC-IonSAT. Median maps: CCIR, as computed by PyIRI. Sunspot numbers: SILSO, Royal Observatory of
+Belgium. Ionosonde measurements: the Global Ionosphere Radio Observatory (Reinisch and Galkin, 2011), under licence CC BY-NC-SA 4.0 and the Rules of the
 Road of the Lowell GIRO Data Center; the measurements themselves are not part of this site.
 Geomagnetic and solar indices: NASA OMNI, GFZ Potsdam, NOAA. Full references are in
-[Method and results](METHOD.md#references).
+[Method and results](METHOD.md#references), and the stations and institutions in
+[Acknowledgements](ACKNOWLEDGEMENTS.md).

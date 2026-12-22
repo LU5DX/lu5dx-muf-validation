@@ -131,7 +131,7 @@ hour.
 | CAJ2M | Cachoeira Paulista | −22.7 | −45.0 |
 | SMK29 | Santa Maria | −29.7 | −53.7 |
 | HE13N | Hermanus | −34.4 | +19.2 |
-| PSJ5J | Port Stanley | −51.6 | −57.9 |
+| PSJ5J | Puerto Argentino | −51.6 | −57.9 |
 
 Argentina has two ionosondes, both AIS-INGV instruments run by Argentine universities with the
 Istituto Nazionale di Geofisica e Vulcanologia: San Miguel de Tucumán (26.9° S, 65.4° W) and Bahía
@@ -456,8 +456,8 @@ between measured foF2 over its own monthly median and the correction factor.
 | Hermanus | −34.4 | 2019-03 | 735 | 0.56 | 0.55 | 0.44 | 0.40 | 0.35 |
 | Hermanus | −34.4 | 2019-09 | 718 | 0.69 | 0.70 | 0.46 | 0.42 | 0.42 |
 | Hermanus | −34.4 | 2024-09 | 136 | 1.13 | 0.93 | 1.01 | 0.93 | 0.53 |
-| Port Stanley | −51.6 | 2015-03 | 635 | 1.19 | 0.91 | 1.13 | 0.85 | 0.64 |
-| Port Stanley | −51.6 | 2015-09 | 397 | 0.94 | 1.21 | 0.77 | 0.74 | 0.68 |
+| Puerto Argentino | −51.6 | 2015-03 | 635 | 1.19 | 0.91 | 1.13 | 0.85 | 0.64 |
+| Puerto Argentino | −51.6 | 2015-09 | 397 | 0.94 | 1.21 | 0.77 | 0.74 | 0.68 |
 
 All hours together, errors weighted by the number of hours:
 
@@ -469,7 +469,7 @@ All hours together, errors weighted by the number of hours:
 
 Reading:
 
-- At mid-latitudes (Roquetes, El Arenosillo, Hermanus, Port Stanley) the correction reduces the error
+- At mid-latitudes (Roquetes, El Arenosillo, Hermanus, Puerto Argentino) the correction reduces the error
   against the station's own median in every month but one, by up to 44 %, with r between 0.35 and 0.80.
 - At low and equatorial latitudes (Ramey, Boa Vista, Fortaleza, Ascension Island, Jicamarca) the
   result is mixed, from −34 % to +17 %, and r falls as low as 0.15.

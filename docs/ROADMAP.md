@@ -102,8 +102,8 @@ ionosonde carried to the point, and the solar index of 2026 estimated. What rema
 9. The long way with the level of the day taken out (section 6.15).
 10. Section 6.8 again leaving out the hours with stations within 2 kHz of the beacon (`crowd`).
 11. The predictor from history fitted to earlier years only, not to all the other years.
-12. The same scores by magnetic latitude, and by whether the ionosonde lies north or south, east or
-    west of the point.
+12. The same scores by magnetic latitude. By the side on which the ionosonde lies it is done for one
+    hop (section 6.14); two and three hops need the bearing in `sonde_predictions`.
 
 ### 1. Uncertainty
 

@@ -1107,6 +1107,33 @@ than within 750 km in either case; the class of two hops within 250 km is one io
 that the result does not rest on any one of the ten; it does not turn the intervals into intervals
 between places.
 
+**By the side on which the ionosonde lies.** The classes of distance take no account of direction,
+though the layer changes faster with latitude than with longitude. The paths of one hop were divided
+by whether the ionosonde is farther from the point in latitude than in longitude, both in kilometres
+("north or south"), or not ("east or west"). Hours on the edge:
+
+| Ionosonde | Distance (km) | Pairs | TEC | Ionosonde | Carried | Carried by TEC | Ionosonde − TEC | Carried − ionosonde |
+|---|---|---|---|---|---|---|---|---|
+| North or south | 0 to 250 | 172 | 0.559 | 0.588 | 0.588 | 0.589 | +0.029 [+0.023, +0.036] | +0.000 [−0.001, +0.001] |
+| North or south | 250 to 500 | 611 | 0.572 | 0.600 | 0.598 | 0.599 | +0.027 [+0.024, +0.030] | −0.002 [−0.002, −0.001] |
+| North or south | 500 to 750 | 395 | 0.632 | 0.664 | 0.663 | 0.666 | +0.031 [+0.027, +0.035] | −0.001 [−0.002, +0.001] |
+| North or south | 750 to 1,000 | 62 | 0.609 | 0.619 | 0.619 | 0.625 | +0.010 [+0.002, +0.019] | −0.000 [−0.003, +0.002] |
+| North or south | all | 1,240 | 0.591 | 0.619 | 0.618 | 0.620 | +0.028 [+0.026, +0.030] | −0.001 [−0.002, −0.000] |
+| East or west | 0 to 250 | 285 | 0.583 | 0.626 | 0.627 | 0.627 | +0.043 [+0.039, +0.046] | +0.002 [+0.001, +0.002] |
+| East or west | 250 to 500 | 365 | 0.591 | 0.621 | 0.622 | 0.623 | +0.030 [+0.026, +0.033] | +0.001 [+0.000, +0.002] |
+| East or west | 500 to 750 | 174 | 0.605 | 0.627 | 0.635 | 0.638 | +0.022 [+0.017, +0.027] | +0.008 [+0.007, +0.010] |
+| East or west | 750 to 1,000 | 247 | 0.538 | 0.546 | 0.548 | 0.551 | +0.008 [+0.004, +0.012] | +0.003 [+0.001, +0.004] |
+| East or west | all | 1,071 | 0.579 | 0.606 | 0.609 | 0.610 | +0.027 [+0.025, +0.029] | +0.003 [+0.002, +0.003] |
+
+Over all distances the advantage of the ionosonde on TEC is the same on both sides, 0.028 and 0.027. By
+class it is larger to the east or west within 250 km and larger to the north or south at 500 to 750
+km: no steady effect of direction shows. The two groups are different paths and largely different
+ionosondes, so the comparison between them is not a clean one. Carrying the foF2 with the ratio of the
+medians helps when the ionosonde lies east or west, where the difference between the two places is
+mostly one of local time, which the median describes, and does nothing when it lies north or south;
+the step with the TEC-corrected medians adds on both sides. Paths of two and three hops were not
+divided.
+
 **By band and by year.** On the edge the three in order, median, TEC, ionosonde: 10 m 0.558, 0.610,
 0.644; 12 m 0.551, 0.596, 0.623; 15 m 0.558, 0.597, 0.621; 17 m 0.559, 0.588, 0.609; 20 m 0.556, 0.577,
 0.597. Over all hours: 10 m 0.713, 0.731, 0.746; 12 m 0.655, 0.674, 0.693; 15 m 0.681, 0.698, 0.710; 17

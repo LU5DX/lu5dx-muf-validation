@@ -7,6 +7,7 @@ import pytest
 
 DOCS = sorted(Path(__file__).parent.parent.joinpath("docs").glob("*.md"))
 METHOD = Path(__file__).parent.parent / "docs" / "METHOD.md"
+PILOT = Path(__file__).parent.parent / "docs" / "PILOT.md"
 
 
 def paragraphs(text):
@@ -41,18 +42,29 @@ def test_every_row_of_a_table_has_the_columns_of_its_heading(path):
     assert not wrong, wrong
 
 
+def numbered(path):
+    return set(re.findall(r"^#+ (\d+(?:\.\d+)*)\.? ", path.read_text(), re.M))
+
+
 @pytest.mark.parametrize("path", DOCS, ids=lambda p: p.name)
 def test_sections_referred_to_exist(path):
-    numbered = set(re.findall(r"^#+ (\d+(?:\.\d+)*)\.? ", METHOD.read_text(), re.M))
+    """A bare 'section N' is of the page itself in the method and in the pilot, and of the method in the other
+    pages; 'section N of the pilot' and 'section N of the method' say which."""
+    pages = {"pilot": numbered(PILOT), "method": numbered(METHOD)}
+    own = pages["pilot"] if path == PILOT else pages["method"]
     wrong = []
-    for match in re.finditer(r"[Ss]ections? ((?:\d+(?:\.\d+)*)(?:(?: to |, | and )\d+(?:\.\d+)*)*)", path.read_text()):
-        wrong += [f"{match.group(0)}: {n}" for n in re.findall(r"\d+(?:\.\d+)*", match.group(1)) if n not in numbered]
+    pattern = (r"[Ss]ections?\s+((?:\d+(?:\.\d+)*)(?:(?:\s+to\s+|,\s+|\s+and\s+)\d+(?:\.\d+)*)*)"
+               r"(?:\s+of\s+(?:\[)?the\s+(pilot|method))?")
+    for match in re.finditer(pattern, path.read_text()):
+        target = pages[match.group(2)] if match.group(2) else own
+        wrong += [f"{' '.join(match.group(0).split())}: {n}" for n in re.findall(r"\d+(?:\.\d+)*", match.group(1))
+                  if n not in target]
     assert not wrong, wrong
 
 
 @pytest.mark.parametrize("path", DOCS, ids=lambda p: p.name)
 def test_terms(path):
-    text = path.read_text()
+    text = " ".join(path.read_text().split())
     for term in ("short way", "long way", "Port Stanley", "Falkland"):
         assert term.lower() not in text.lower(), term
     assert not re.search(r"[−+]0\.000\b", text), "a difference that rounds to zero carries a sign"

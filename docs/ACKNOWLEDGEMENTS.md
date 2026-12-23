@@ -10,7 +10,7 @@ They are not included in this repository, and no use is made of them here other 
 non-commercial one.
 
 We thank the Lowell GIRO Data Center and the institutions and staff that operate the 48 stations
-whose soundings were used (section 6.14 of [the method](METHOD.md)).
+whose soundings were used (section 6.2 of [the method](METHOD.md)).
 
 Twenty-two of them belong to networks and institutions named in the
 [acknowledgements of GIRO](https://giro.uml.edu/didbase/acknowledgements.html). For each, the stations

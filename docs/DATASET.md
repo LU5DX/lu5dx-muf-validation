@@ -71,7 +71,7 @@ centred dipole.
 **sonde_predictions** — 31.2 million rows, 2011 to 2026. For the pairs of beacon and locator whose
 points of reflection all have an ionosonde within 1,000 km: the MUF of the short path each hour with
 foF2 from the monthly median, from the median corrected by TEC and from the ionosonde (METHOD.md,
-section 6.14).
+section 6.2).
 
 | Column | |
 |---|---|
@@ -107,13 +107,13 @@ maps of UPC-IonSAT and the CCIR maps through PyIRI, as in METHOD.md.
 
 **sondes** — 4.58 million rows, 73 stations, 2011 to 2026: `station` (URSI code), `name`, `lat`,
 `lon`, `day`, `utc_hour`, `fof2` (MHz, the median of the soundings from hh:00 to hh:59 that pass the
-filter of section 2.6 of METHOD.md), `soundings`. From GIRO, licence CC BY-NC-SA 4.0: the table is
+filter of section 2.4 of METHOD.md), `soundings`. From GIRO, licence CC BY-NC-SA 4.0: the table is
 worked out from the answers kept in `out/giro/` and, like them, is not to be passed on.
 
 **sonde_muf** — 3.59 million rows, 48 stations, 2011 to 20 December 2026 (the day of the retrieval
 from GIRO; the comparisons still end on 7 December 2026, the last day of the archive of spots): `station`, `name`, `lat`,
 `lon`, `day`, `utc_hour`, `fof2` (as in `sondes`), `fof2_clean` (without the soundings set aside as
-failed scalings, METHOD.md section 6.14), `md_clean` (M(D) for 3000 km, the ratio MUF(3000)/foF2 scaled
+failed scalings, METHOD.md section 6.2), `md_clean` (M(D) for 3000 km, the ratio MUF(3000)/foF2 scaled
 by the ionosonde), `mufd_clean` (MUF(3000), MHz), `soundings`, `set_aside`. From GIRO, one answer for each
 station with the whole period, kept in `out/giro-whole/`; same licence and the same condition as
 `sondes`. When this table exists, `sonde_predictions` also carries `muf_cln` and `muf_own`.
@@ -122,7 +122,7 @@ station with the whole period, kept in `out/giro-whole/`; same licence and the s
 `out/ig12-estimated.csv` exists (`index-check --fit current --write`, from the monthly and the smoothed
 sunspot numbers of SILSO saved as `out/silso-monthly.csv` and `out/silso-smoothed.csv`), its months
 take the place of those of the file in everything built afterwards: the median, `predictions`,
-`sonde_predictions` and `hours`. The tables described here were built with it (METHOD.md, section 6.14).
+`sonde_predictions` and `hours`. The tables described here were built with it (METHOD.md, section 6.2).
 
 ## What is missing
 

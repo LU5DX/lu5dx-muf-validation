@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{# What a link to the site shows when it is shared: a title, a description and one picture of fixed size. #}
+{% block extrahead %}
+  {% if page and page.title and not page.is_homepage %}{% set shown = page.title ~ " · " ~ config.site_name %}{% elif config.extra.share_title %}{% set shown = config.extra.share_title %}{% else %}{% set shown = config.site_name %}{% endif %}
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta property="og:title" content="{{ shown }}">
+  <meta property="og:description" content="{{ config.site_description }}">
+  <meta property="og:url" content="{{ page.canonical_url if page else config.site_url }}">
+  <meta property="og:image" content="{{ config.site_url }}assets/card.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Score of four sources of foF2 as predictors of HF openings, from 0.659 to 0.693 where 0.5 is chance and 1 is perfect">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{ shown }}">
+  <meta name="twitter:description" content="{{ config.site_description }}">
+  <meta name="twitter:image" content="{{ config.site_url }}assets/card.png">
+{% endblock %}

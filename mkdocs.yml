@@ -7,10 +7,10 @@ repo_name: LU5DX/lu5dx-muf-validation
 copyright: © 2026 LU5DX · Text CC BY-SA 4.0 · Code GNU GPL v3 · Ionosonde data are not included and remain under the licence of GIRO
 
 docs_dir: docs
-# the result files stay in the repository; they are not part of the site
 
 theme:
   name: material
+  custom_dir: overrides
   language: en
   font:
     text: IBM Plex Sans
@@ -85,6 +85,7 @@ markdown_extensions:
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
 
 extra:
+  share_title: Ionosondes, TEC and the monthly median as predictors of HF openings
   analytics:
     provider: google
     property: G-DGV9K0CC11

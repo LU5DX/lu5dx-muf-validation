@@ -129,7 +129,7 @@ closed. [In full](METHOD.md#main-result).
     The MUF of the long path separates those hours (0.64). That the TEC correction predicts it better
     than the median is not established: the same difference appears on the paths used as a control.
 
-    [In full: the long path](METHOD.md#615-the-long-path)
+    [In full: the long path](METHOD.md#63-the-long-path)
 
 ??? question "How firm is all this?"
 
@@ -159,10 +159,11 @@ closed. [In full](METHOD.md#main-result).
 
 ## Read on
 
-- [The main result in full](METHOD.md#614-the-ionosonde-the-tec-correction-and-the-median-on-the-same-paths):
-  section 6.14 of the method, with every table behind this page.
+- [The main result in full](METHOD.md#62-the-ionosonde-the-tec-correction-and-the-median-on-the-same-paths):
+  section 6.2 of the method, with every table behind this page.
 - [Method and results](METHOD.md): the data, the definitions, every result with its numbers, the
-  conclusions and the limits. It keeps the order of the work, so an earlier pilot comes first.
+  conclusions and the limits.
+- [The pilot](PILOT.md): an earlier study on two bands and three years, with paths out of Argentina.
 - [The data set](DATASET.md): the tables behind the results and how to build them again.
 - [What is done and what is pending](ROADMAP.md), with the steps to reproduce every result.
 - [Acknowledgements](ACKNOWLEDGEMENTS.md).

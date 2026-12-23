@@ -12,7 +12,8 @@ heard by the Reverse Beacon Network, 2011 to 2026.
 | | |
 |---|---|
 | `mufval/` | the code: data set, predictors, scoring |
-| `docs/METHOD.md` | method and results |
+| `docs/METHOD.md` | method and results of the main study |
+| `docs/PILOT.md` | an earlier pilot on two bands and three years |
 | `docs/DATASET.md` | the tables of the data set |
 | `docs/ROADMAP.md` | what is pending, and the steps to reproduce every result |
 | `docs/ACKNOWLEDGEMENTS.md` | data sources and acknowledgements |

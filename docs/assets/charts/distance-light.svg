@@ -60,5 +60,5 @@
 <circle cx="697.5" cy="217.6" r="5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
 <text x="697.5" y="194.9" font-size="12" font-weight="600" text-anchor="middle" fill="#191919">+0.023</text>
 <text x="394.0" y="374" font-size="12" text-anchor="middle" fill="#666666">Distance from the point of reflection to its ionosonde, km (the farther of the two for more than one hop)</text>
-<text x="24" y="414" font-size="12" fill="#666666">Area under the ROC curve, difference. LU5DX MUF Validation, section 6.14.</text>
+<text x="24" y="414" font-size="12" fill="#666666">Area under the ROC curve, difference. LU5DX MUF Validation, section 6.2 of the method.</text>
 </svg>

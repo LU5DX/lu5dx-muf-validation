@@ -29,6 +29,7 @@ def c_d(distance, dmax):
 
 
 def ratio_x(fof2, foe):
+    fof2, foe = np.asarray(fof2, dtype=float), np.asarray(foe, dtype=float)
     with np.errstate(divide="ignore", invalid="ignore"):
         return np.maximum(np.where(foe > 0, fof2 / foe, 2.0), 2.0)      # 2 where there is no E layer, as ITURHFProp does
 

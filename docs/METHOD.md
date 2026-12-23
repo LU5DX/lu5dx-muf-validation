@@ -460,6 +460,33 @@ mostly one of local time, which the median describes, and does nothing when it l
 the step with the TEC-corrected medians adds on both sides. Paths of two and three hops were not
 divided.
 
+#### Paths at high latitudes { #high-latitudes }
+
+Two ways of taking them, both fixed before the scores were seen. By the path: those that reach 60°
+of magnetic latitude somewhere along the short path, the ends included. By the ionosonde: those with
+Tromsø, Gakona or Norilsk at one of their points. All are in the north; no ionosonde of the study
+lies beyond 35° S.
+
+| Paths | Hours | Pairs | Median | TEC | Ionosonde | Carried | Carried by TEC | TEC − median | Ionosonde − TEC |
+|---|---|---|---|---|---|---|---|---|---|
+| Reaching 60° of magnetic latitude | All | 835 | 0.699 | 0.723 | 0.725 | 0.737 | 0.741 | +0.023 [+0.021, +0.025] | +0.002 [−0.001, +0.004] |
+| Reaching 60° of magnetic latitude | Edge | 749 | 0.556 | 0.606 | 0.630 | 0.636 | 0.642 | +0.050 [+0.046, +0.054] | +0.024 [+0.020, +0.027] |
+| With an auroral ionosonde | All | 280 | 0.706 | 0.734 | 0.705 | 0.738 | 0.746 | +0.028 [+0.024, +0.031] | −0.029 [−0.035, −0.024] |
+| With an auroral ionosonde | Edge | 241 | 0.543 | 0.606 | 0.620 | 0.632 | 0.642 | +0.064 [+0.056, +0.070] | +0.013 [+0.004, +0.021] |
+
+The TEC correction gains more here than over all the pairs: 0.050 and 0.064 on the edge, against
+0.033. On the paths that reach 60° the ionosonde keeps on the edge the advantage it has elsewhere
+(0.024), and over all hours it is level with TEC as measured and above it when carried. Of those 835
+pairs 619 are of three hops, most with the ionosonde beyond 750 km, and that class behaves so at any
+latitude (table by distance): the two cannot be told apart here.
+
+With an auroral ionosonde the two definitions part. Over all hours its foF2 as measured does no
+better than the median, and is below the TEC correction by 0.029; on the edge it keeps half of its
+usual advantage. Carried to the point it gains 0.034 and, carried by TEC, is the best of the five.
+That carrying repairs it suggests that what fails is the place and not the measurement: the layer
+changes fast with latitude there, and the ionosonde stands away from the point of reflection. Whether
+the automatic scaling of foF2 under auroral conditions also takes part was not examined.
+
 #### Paths with the middle south of the equator { #south }
 
 They are few: 39 usable pairs, on ten combinations
@@ -787,6 +814,9 @@ receivers, from 1 January 2011 to 7 December 2026 (section 6.2):
   the path south of the equator, most of them at low latitudes in South America with the ionosonde
   far from the point, the order does not hold: the ionosonde as measured is below the TEC correction
   (by 0.016 on the hours in doubt), and only carried to the point does it reach it.
+- At high latitudes the order holds on the hours in doubt, and the TEC correction gains most (0.050
+  to 0.064 over the median). An auroral ionosonde as measured does no better than the median over all
+  hours, and is the best of the five once carried to the point.
 - An ionosonde away from the point serves better when its foF2 is carried to the point with the
   TEC-corrected maps: that combination is the best of those tried, or within 0.001 of it, in every
   class of distance.
@@ -868,7 +898,7 @@ only that.
 Five bands from 14 to 28 MHz, 2011 to 2026, paths of 1,000 to 9,000 km by the short path with an ionosonde within 1,000 km of each point of reflection; in practice Europe, North America
 and the paths between them, with little from East Asia, South America, southern Africa and Australia.
 Beacons of 100 W to a vertical antenna as transmitters. Ten ionosondes carry more than half of the
-hours. Nothing is claimed for the bands below 14 MHz.
+hours. At high latitudes the paths are those of the north, most of them of three hops. Nothing is claimed for the bands below 14 MHz.
 
 ### 8.3 Model
 

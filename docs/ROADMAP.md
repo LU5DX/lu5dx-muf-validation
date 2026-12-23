@@ -17,7 +17,7 @@ how to reproduce it, and what is still to do. Nothing in the third part is done.
   ionosonde near each point of reflection: by distance, band, year, time of day, geomagnetic activity
   and season; judged by the beacon and by the stations near it; with the hours in doubt chosen by
   what was heard; with one ionosonde left out at a time; by the side on which the ionosonde lies;
-  and on the paths south of the equator apart (section 6.2).
+  and on the paths south of the equator and at high latitudes apart (section 6.2).
 - The solar index of 2026 estimated from the observed sunspot numbers in place of the forecast of the
   indices file.
 - The long path on paths beyond 14,000 km (section 6.3).
@@ -114,8 +114,11 @@ the others the order is not fixed. Each group opens when touched.
       what they cover in time and under what terms.
     - Paths shorter than 1,000 km, where the MUF is close to foF2 and an ionosonde over the point is the
       direct measurement; they need E modes and the term in the gyrofrequency.
-    - The same scores by magnetic latitude; the side on which the ionosonde lies for two and three hops,
-      which needs the bearing in `sonde_predictions`.
+    - The same scores by the magnetic latitude of each point of reflection, which is not in the data
+      set (high latitudes are taken now by the highest latitude along the path); whether the automatic
+      scaling of foF2 under auroral conditions takes part in what an auroral ionosonde misses.
+    - The side on which the ionosonde lies for two and three hops, which needs the bearing in
+      `sonde_predictions`.
     - Why the factor M(D) of the ionosonde does harm on two and three hops: its spread from hour to hour
       against that of the median.
     - The middle point of reflection of the paths of three hops.

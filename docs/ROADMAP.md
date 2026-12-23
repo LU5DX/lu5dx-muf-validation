@@ -114,6 +114,19 @@ ionosonde carried to the point, and the solar index of 2026 estimated. What rema
 11. The predictor from history fitted to earlier years only, not to all the other years.
 12. The same scores by magnetic latitude. By the side on which the ionosonde lies it is done for one
     hop (section 6.14); two and three hops need the bearing in `sonde_predictions`.
+13. The level of the median set by the ionosondes themselves in place of the published solar index:
+    the index that makes the median agree with the foF2 measured in the hours before, as maps that
+    assimilate ionosondes do. The median was offset in 2025 and 2026 and the TEC correction inherits
+    the offset (section 6.14).
+14. A lowest usable frequency from the absorption along the path (the formula of Recommendation ITU-R
+    P.533 in the sun's zenith angle and the sunspot number): whether a predictor that asks for the band
+    to lie between it and the MUF separates the hours heard better than the MUF alone. A first
+    measure of the absorption, before VOACAP.
+15. fmin, foE and foEs of the ionosondes, which were not retrieved: fmin as a measure of absorption
+    over the station, foEs for the hours heard on one hop that no predictor gives as open.
+16. An analysis from several ionosondes at once in place of the nearest one, each carried to the
+    point with the TEC-corrected maps and weighted by distance; and more paths at low latitudes and
+    south of the equator, where the few there are do not show the order of the north (section 6.14).
 
 ### 1. Uncertainty
 

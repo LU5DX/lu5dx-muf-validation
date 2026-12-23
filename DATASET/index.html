@@ -12,7 +12,7 @@
         <link rel="canonical" href="https://lu5dx.github.io/lu5dx-muf-validation/DATASET/">
       
       
-        <link rel="prev" href="../METHOD/">
+        <link rel="prev" href="../PILOT/">
       
       
         <link rel="next" href="../ROADMAP/">
@@ -399,6 +399,8 @@
       
         
       
+        
+      
     
     
     
@@ -462,6 +464,34 @@
     
   
     Method and results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PILOT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The pilot
   
 
     
@@ -1115,7 +1145,7 @@ centred dipole.</p>
 <p><strong>sonde_predictions</strong> — 31.2 million rows, 2011 to 2026. For the pairs of beacon and locator whose
 points of reflection all have an ionosonde within 1,000 km: the MUF of the short path each hour with
 foF2 from the monthly median, from the median corrected by TEC and from the ionosonde (METHOD.md,
-section 6.14).</p>
+section 6.2).</p>
 <table>
 <thead>
 <tr>
@@ -1216,12 +1246,12 @@ control points of the short path <code>fof2_near</code>, <code>fof2_far</code>, 
 maps of UPC-IonSAT and the CCIR maps through PyIRI, as in METHOD.md.</p>
 <p><strong>sondes</strong> — 4.58 million rows, 73 stations, 2011 to 2026: <code>station</code> (URSI code), <code>name</code>, <code>lat</code>,
 <code>lon</code>, <code>day</code>, <code>utc_hour</code>, <code>fof2</code> (MHz, the median of the soundings from hh:00 to hh:59 that pass the
-filter of section 2.6 of METHOD.md), <code>soundings</code>. From GIRO, licence CC BY-NC-SA 4.0: the table is
+filter of section 2.4 of METHOD.md), <code>soundings</code>. From GIRO, licence CC BY-NC-SA 4.0: the table is
 worked out from the answers kept in <code>out/giro/</code> and, like them, is not to be passed on.</p>
 <p><strong>sonde_muf</strong> — 3.59 million rows, 48 stations, 2011 to 20 December 2026 (the day of the retrieval
 from GIRO; the comparisons still end on 7 December 2026, the last day of the archive of spots): <code>station</code>, <code>name</code>, <code>lat</code>,
 <code>lon</code>, <code>day</code>, <code>utc_hour</code>, <code>fof2</code> (as in <code>sondes</code>), <code>fof2_clean</code> (without the soundings set aside as
-failed scalings, METHOD.md section 6.14), <code>md_clean</code> (M(D) for 3000 km, the ratio MUF(3000)/foF2 scaled
+failed scalings, METHOD.md section 6.2), <code>md_clean</code> (M(D) for 3000 km, the ratio MUF(3000)/foF2 scaled
 by the ionosonde), <code>mufd_clean</code> (MUF(3000), MHz), <code>soundings</code>, <code>set_aside</code>. From GIRO, one answer for each
 station with the whole period, kept in <code>out/giro-whole/</code>; same licence and the same condition as
 <code>sondes</code>. When this table exists, <code>sonde_predictions</code> also carries <code>muf_cln</code> and <code>muf_own</code>.</p>
@@ -1229,7 +1259,7 @@ station with the whole period, kept in <code>out/giro-whole/</code>; same licenc
 <code>out/ig12-estimated.csv</code> exists (<code>index-check --fit current --write</code>, from the monthly and the smoothed
 sunspot numbers of SILSO saved as <code>out/silso-monthly.csv</code> and <code>out/silso-smoothed.csv</code>), its months
 take the place of those of the file in everything built afterwards: the median, <code>predictions</code>,
-<code>sonde_predictions</code> and <code>hours</code>. The tables described here were built with it (METHOD.md, section 6.14).</p>
+<code>sonde_predictions</code> and <code>hours</code>. The tables described here were built with it (METHOD.md, section 6.2).</p>
 <h2 id="what-is-missing">What is missing<a class="headerlink" href="#what-is-missing" title="Permanent link">¶</a></h2>
 <ul>
 <li><strong>TEC maps of 2020.</strong> 166 of 366 days: the product is not on the server from 9 April for 200 days.
@@ -1359,7 +1389,7 @@ mean <code>data-base --force</code> and <code>data-cases --force</code>.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer">
         
           
-          <a href="../METHOD/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Method and results">
+          <a href="../PILOT/" class="md-footer__link md-footer__link--prev" aria-label="Previous: The pilot">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
@@ -1369,7 +1399,7 @@ mean <code>data-base --force</code> and <code>data-cases --force</code>.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Method and results
+                The pilot
               </div>
             </div>
           </a>

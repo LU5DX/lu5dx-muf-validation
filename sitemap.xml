@@ -25,6 +25,12 @@
         <xhtml:link rel="alternate" hreflang="en" href="https://lu5dx.github.io/lu5dx-muf-validation/METHOD/"/>
     </url>
     <url>
+        <loc>https://lu5dx.github.io/lu5dx-muf-validation/PILOT/</loc>
+        <lastmod>2026-12-23</lastmod>
+        <changefreq>daily</changefreq>
+        <xhtml:link rel="alternate" hreflang="en" href="https://lu5dx.github.io/lu5dx-muf-validation/PILOT/"/>
+    </url>
+    <url>
         <loc>https://lu5dx.github.io/lu5dx-muf-validation/ROADMAP/</loc>
         <lastmod>2026-12-23</lastmod>
         <changefreq>daily</changefreq>

@@ -399,6 +399,8 @@
       
         
       
+        
+      
     
     
     
@@ -462,6 +464,34 @@
     
   
     Method and results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../PILOT/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The pilot
   
 
     
@@ -902,7 +932,7 @@
 <p>The method and the results are in <a href="../METHOD/">METHOD.md</a>. This page has three parts: what is done,
 how to reproduce it, and what is still to do. Nothing in the third part is done.</p>
 <h2 id="what-is-done">What is done<a class="headerlink" href="#what-is-done" title="Permanent link">¶</a></h2>
-<p><strong>The main study: five bands, 2011 to 2026</strong> (METHOD.md, sections 6.13 to 6.15).</p>
+<p><strong>The main study: five bands, 2011 to 2026</strong> (<a href="../METHOD/">METHOD.md</a>).</p>
 <ul>
 <li>A data set that every question can be put to with a query (<a href="../DATASET/">DATASET.md</a>): stations on
   nine bands, beacons on five (14, 18, 21, 24 and 28 MHz), conditions by hour, contests, paths, and
@@ -914,12 +944,12 @@ how to reproduce it, and what is still to do. Nothing in the third part is done.
   ionosonde near each point of reflection: by distance, band, year, time of day, geomagnetic activity
   and season; judged by the beacon and by the stations near it; with the hours in doubt chosen by
   what was heard; with one ionosonde left out at a time; by the side on which the ionosonde lies;
-  and on the paths south of the equator apart (section 6.14).</li>
+  and on the paths south of the equator apart (section 6.2).</li>
 <li>The solar index of 2026 estimated from the observed sunspot numbers in place of the forecast of the
   indices file.</li>
-<li>The long path on paths beyond 14,000 km (section 6.15).</li>
+<li>The long path on paths beyond 14,000 km (section 6.3).</li>
 </ul>
-<p><strong>The pilot: 15 m and 10 m, the years 2015, 2019 and 2024</strong> (METHOD.md, sections 6.1 to 6.12).</p>
+<p><strong>The pilot: 15 m and 10 m, the years 2015, 2019 and 2024</strong> (<a href="../PILOT/">PILOT.md</a>).</p>
 <ul>
 <li>A base table of RBN spots of those two bands, and positions of the stations heard from three
   callbooks, licence files and callsign rules.</li>
@@ -984,57 +1014,57 @@ saved as <code>out/ig_rz.dat</code>.</p>
 <tr>
 <td>7</td>
 <td><code>sonde-check</code>, <code>sonde-daily</code></td>
-<td>tables of sections 6.1 and 6.2</td>
+<td>tables of sections 5.1 and 5.2 of the pilot</td>
 </tr>
 <tr>
 <td>8</td>
 <td><code>pilot-history</code></td>
-<td>scores of section 6.3</td>
+<td>scores of section 5.3 of the pilot</td>
 </tr>
 <tr>
 <td>9</td>
 <td><code>pilot-ci --muf simple p1240 p1240@4000 p1240@3000 p1240-all --save docs/results</code></td>
-<td>the same scores with intervals, and the differences, for each computation of the path MUF (sections 6.3 and 6.4)</td>
+<td>the same scores with intervals, and the differences, for each computation of the path MUF (sections 5.3 and 5.4 of the pilot)</td>
 </tr>
 <tr>
 <td>10</td>
 <td><code>pilot-misses --muf p1240 --dmax-cap 3000</code></td>
-<td><code>docs/results/pilot-misses-p1240-3000.txt</code> (section 6.5)</td>
+<td><code>docs/results/pilot-misses-p1240-3000.txt</code> (section 5.5 of the pilot)</td>
 </tr>
 <tr>
 <td>11</td>
 <td><code>median --offset 0.5 --out out/median-half.npz</code>, then <code>pilot-ci --median out/median-half.npz</code> and <code>sonde-daily --offset 0.5</code></td>
-<td>section 6.6; <code>docs/results/half-hour/</code></td>
+<td>section 5.6 of the pilot; <code>docs/results/half-hour/</code></td>
 </tr>
 <tr>
 <td>12</td>
 <td><code>beacons --years 2009 ... 2026</code>, <code>beacon-pairs</code></td>
-<td><code>out/beacons/</code>; the counts of section 6.7</td>
+<td><code>out/beacons/</code>; the counts of section 5.7 of the pilot</td>
 </tr>
 <tr>
 <td>13</td>
 <td><code>beacon-ci --muf p1240@3000 simple</code></td>
-<td><code>docs/results/beacon-ci-*.txt</code> (sections 6.7 and 6.8)</td>
+<td><code>docs/results/beacon-ci-*.txt</code> (sections 5.7 and 5.8 of the pilot)</td>
 </tr>
 <tr>
 <td>14</td>
 <td><code>beacon-recovered</code></td>
-<td><code>docs/results/beacon-recovered.txt</code> (section 6.9)</td>
+<td><code>docs/results/beacon-recovered.txt</code> (section 5.9 of the pilot)</td>
 </tr>
 <tr>
 <td>15</td>
 <td><code>sonde-transfer</code></td>
-<td><code>docs/results/sonde-transfer.txt</code> (section 6.10)</td>
+<td><code>docs/results/sonde-transfer.txt</code> (section 5.10 of the pilot)</td>
 </tr>
 <tr>
 <td>16</td>
 <td><code>beacon-near</code>, <code>beacon-activity</code>, <code>beacon-activity --cw</code></td>
-<td><code>out/beacons/near-&lt;year&gt;.parquet</code>; <code>docs/results/beacon-activity*.txt</code> (section 6.11)</td>
+<td><code>out/beacons/near-&lt;year&gt;.parquet</code>; <code>docs/results/beacon-activity*.txt</code> (section 5.11 of the pilot)</td>
 </tr>
 <tr>
 <td>17</td>
 <td><code>beacon-ci --heard either</code>, <code>beacon-ci --heard stations</code></td>
-<td><code>docs/results/beacon-ci-p1240-3000-either.txt</code>, <code>-stations.txt</code> (section 6.12)</td>
+<td><code>docs/results/beacon-ci-p1240-3000-either.txt</code>, <code>-stations.txt</code> (section 5.12 of the pilot)</td>
 </tr>
 <tr>
 <td>18</td>
@@ -1054,7 +1084,7 @@ saved as <code>out/ig_rz.dat</code>.</p>
 <tr>
 <td>21</td>
 <td><code>sonde-ci --carried --edge observed</code>, with <code>--heard</code> and <code>--where</code></td>
-<td><code>docs/results/sonde-obs-*.txt</code> (section 6.14)</td>
+<td><code>docs/results/sonde-obs-*.txt</code> (section 6.2)</td>
 </tr>
 <tr>
 <td>22</td>
@@ -1064,7 +1094,7 @@ saved as <code>out/ig_rz.dat</code>.</p>
 <tr>
 <td>23</td>
 <td><code>long-ci</code></td>
-<td><code>docs/results/long-ci-*.txt</code> (section 6.15)</td>
+<td><code>docs/results/long-ci-*.txt</code> (section 6.3)</td>
 </tr>
 <tr>
 <td>24</td>
@@ -1091,7 +1121,7 @@ the others the order is not fixed. Each group opens when touched.</p>
 <li><strong>The level of the median set by the ionosondes</strong> in place of the published solar index: the
    index that makes the median agree with the foF2 measured in the hours before, as maps that
    assimilate ionosondes do. The median was offset in 2025 and 2026 and the TEC correction inherits
-   the offset (section 6.14). With it, the offsets of the median against the ionosondes measured
+   the offset (section 6.2). With it, the offsets of the median against the ionosondes measured
    again, and that of 2025, which the published index does not explain.</li>
 <li><strong>An analysis from several ionosondes at once</strong> in place of the nearest one, each carried to the
    point with the TEC-corrected maps and weighted by distance, scored on the same pairs; and, if maps
@@ -1126,18 +1156,18 @@ the others the order is not fixed. Each group opens when touched.</p>
 <li>The error of each predictor in the hour at which a path opens and closes, in minutes.</li>
 <li>The hours heard that no predictor gives as open, by local time, season and geometry, starting with
   the passage of the twilight line over each end and with sporadic E on paths of one hop.</li>
-<li>The long path with the level of the day taken out (section 6.15).</li>
+<li>The long path with the level of the day taken out (section 6.3).</li>
 </ul>
 </details>
 <details class="info">
 <summary>Third group · the observation</summary>
 <ul>
-<li>Section 6.8 again leaving out the hours with stations within 2 kHz of the beacon (<code>crowd</code>); the
+<li>Section 5.8 of the pilot again leaving out the hours with stations within 2 kHz of the beacon (<code>crowd</code>); the
   hours heard that the MUF gave as closed counted with the TEC-corrected MUF, by local time at each
   end, and against the ratios of operational to basic MUF of Recommendation ITU-R P.1240-2.</li>
 <li>A model of how often the stations of a region make an open path visible, by region, local time,
   day of the week and contest calendar, fitted on the hours in which the beacon is heard (section
-  6.11), to weigh the hours without a spot on the bands that have no beacon; and a check of it on
+  5.11 of the pilot), to weigh the hours without a spot on the bands that have no beacon; and a check of it on
   the bands that have both. Then the bands without beacons, from <code>stations</code>. On the low bands the
   limit is absorption and not the MUF.</li>
 <li>The dates at which VE8AT and 5Z4B moved, to bring them in; the periods in which each beacon was off
@@ -1163,7 +1193,7 @@ the others the order is not fixed. Each group opens when touched.</p>
   classical programs use these maps; interpolation between months.</li>
 <li>Real-time TEC maps in place of the rapid ones, to know what is lost in operation: GloTEC of NOAA has
   an archive from May 2025, long enough to score it on the beacons against the rapid product.</li>
-<li>Intervals for the comparisons of foF2 with ionosondes (sections 6.1 and 6.2); manually scaled data
+<li>Intervals for the comparisons of foF2 with ionosondes (sections 5.1 and 5.2 of the pilot); manually scaled data
   where it exists; a stricter treatment of nights with spread F.</li>
 </ul>
 </details>

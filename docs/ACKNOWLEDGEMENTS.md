@@ -3,7 +3,7 @@
 ## Ionosondes
 
 The ionosonde data of this study were obtained from the Digital Ionogram Database of the Global
-Ionosphere Radio Observatory (GIRO), Lowell GIRO Data Center, University of Massachusetts Lowell
+Ionosphere Radio Observatory ([GIRO](https://giro.uml.edu)), Lowell GIRO Data Center, University of Massachusetts Lowell
 (Reinisch and Galkin, 2011), under its [Rules of the Road](https://giro.uml.edu/didbase/RulesOfTheRoad.html)
 and the licence CC BY-NC-SA 4.0. The data belong to the observatories that operate the instruments.
 They are not included in this repository, and no use is made of them here other than a
@@ -59,6 +59,9 @@ used here and the acknowledgement in the words that its provider asks for:
 > This publication uses data from the ionospheric observatory in Dourbes, owned and operated by
 > the Royal Meteorological Institute (RMI) of Belgium.
 
+The ionosphere team of the RMI is at [ionosphere.meteo.be](https://ionosphere.meteo.be), and the
+observations of the Dourbes ionosonde in real time at [digisonde.oma.be](https://digisonde.oma.be).
+
 **Tromsø Geophysical Observatory, Norway.** Tromsø (TR169).
 
 > We thank Tromsø Geophysical Observatory at UiT the Arctic University of Norway (PI Njål
@@ -92,12 +95,14 @@ operators equally, and list the stations by country until the name of each provi
 
 ## Other data
 
-- Reverse Beacon Network, for the archive of spots, and the operators of its skimmers.
-- NCDXF and IARU, and the operators of the beacons of the International Beacon Project.
+- [Reverse Beacon Network](https://www.reversebeacon.net), for the archive of spots, and the operators
+  of its skimmers.
+- NCDXF and IARU, and the operators of the beacons of the
+  [International Beacon Project](https://www.ncdxf.org/beacon/).
 - UPC-IonSAT, Universitat Politècnica de Catalunya, for the global ionospheric maps (Hernández-Pajares
   et al., 2009; Roma-Dollase et al., 2018).
-- SILSO, Royal Observatory of Belgium, for the sunspot numbers.
-- The IRI working group, for the indices file, and the authors of PyIRI.
+- [SILSO](https://www.sidc.be/SILSO/), Royal Observatory of Belgium, for the sunspot numbers.
+- The [IRI](https://irimodel.org) working group, for the indices file, and the authors of PyIRI.
 - NASA/GSFC Space Physics Data Facility, OMNIWeb, for the OMNI 2 solar wind and geomagnetic data.
 - GFZ Helmholtz Centre for Geosciences, for the Hp60 and ap60 indices (CC BY 4.0).
 - NOAA National Centers for Environmental Information, for the GOES X-ray data.

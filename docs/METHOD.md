@@ -930,30 +930,33 @@ The sources of the data and those who operate the instruments are acknowledged i
 
 Bilitza, D., et al. (2022). The International Reference Ionosphere model: a review and description of
 an ionospheric benchmark. *Reviews of Geophysics*, 60, e2022RG000792.
+<https://doi.org/10.1029/2022RG000792>
 
 Forsythe, V. V., Bilitza, D., Burrell, A. G., Dymond, K. F., Fritz, B. A., and McDonald, S. E. (2024).
 PyIRI: whole-globe approach to the International Reference Ionosphere modeling implemented in Python.
-*Space Weather*, 22. https://doi.org/10.1029/2023SW003739
+*Space Weather*, 22. <https://doi.org/10.1029/2023SW003739>
 
 Gulyaeva, T., Arikan, F., Hernández-Pajares, M., Stanislawska, I., and Padokhin, A. (2026). A
 computationally efficient method for deriving instantaneous F2 layer peak parameters from
 climatological maps and TEC observations. *Journal of Geophysical Research: Space Physics*, 131,
-e2025JA034160. https://doi.org/10.1029/2025JA034160
+e2025JA034160. <https://doi.org/10.1029/2025JA034160>
 
 Hernández-Pajares, M., et al. (2009). The IGS VTEC maps: a reliable source of ionospheric information
-since 1998. *Journal of Geodesy*, 83, 263–275.
+since 1998. *Journal of Geodesy*, 83, 263–275. <https://doi.org/10.1007/s00190-008-0266-1>
 
 ITU-R (2015). Recommendation P.1240-2: ITU-R methods of basic MUF, operational MUF and ray-path
-prediction.
+prediction. <https://www.itu.int/rec/R-REC-P.1240>
 
 ITU-R (2007). Recommendation P.533-9: Method for the prediction of the performance of HF circuits.
+<https://www.itu.int/rec/R-REC-P.533>
 
 Reinisch, B. W., and Galkin, I. A. (2011). Global Ionospheric Radio Observatory (GIRO). *Earth,
-Planets and Space*, 63, 377–381. http://spase.info/SMWG/Observatory/GIRO
+Planets and Space*, 63, 377–381. <https://doi.org/10.5047/eps.2011.03.001>
 
 Roma-Dollase, D., et al. (2018). Consistency of seven different GNSS global ionospheric mapping
 techniques during one solar cycle. *Journal of Geodesy*, 92, 691–706.
+<https://doi.org/10.1007/s00190-017-1088-9>
 
 SILSO, World Data Center for the Sunspot Index and Long-term Solar Observations, Royal Observatory of
 Belgium, Brussels. Sunspot number, version 2.0: monthly mean and 13-month smoothed monthly total sunspot
-number. https://www.sidc.be/SILSO/
+number. <https://www.sidc.be/SILSO/>

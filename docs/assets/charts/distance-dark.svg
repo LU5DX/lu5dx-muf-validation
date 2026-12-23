@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 430" width="740" height="430" role="img" aria-label="Advantage of the ionosonde over the TEC correction, by distance" font-family="'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 740 430" width="1480" height="860" role="img" aria-label="Advantage of the ionosonde over the TEC correction, by distance" font-family="'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif">
 <title>Advantage of the ionosonde over the TEC correction, by distance</title><desc>Difference in area under the ROC curve between the ionosonde as measured and the TEC correction, hours in doubt, by number of hops and by distance from the point of reflection to the ionosonde, with 95 % intervals.</desc>
 <rect width="740" height="430" rx="8" fill="#191919"/>
 <text x="24" y="34" font-size="17" font-weight="600" fill="#efefef">What an ionosonde adds to the TEC correction, by its distance</text>

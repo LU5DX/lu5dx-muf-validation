@@ -113,7 +113,12 @@ closed. [In full](METHOD.md#main-result).
     measured did worse than the TEC correction, by 0.016 on the hours in doubt, and reached it only
     when carried to the point.
 
-    [In full: paths south of the equator](METHOD.md#south)
+    At high latitudes of the north the order holds on the hours in doubt and the TEC correction gains
+    most. An ionosonde in the auroral zone, as measured, did no better than the median over all
+    hours, and was the best of all once carried to the point.
+
+    [In full: paths south of the equator](METHOD.md#south) ·
+    [paths at high latitudes](METHOD.md#high-latitudes)
 
 ??? question "How much of what is heard does the MUF explain?"
 

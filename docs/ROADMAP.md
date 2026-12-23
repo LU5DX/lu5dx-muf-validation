@@ -45,114 +45,116 @@ are not in the repository are: the RBN archive converted to Parquet with the tab
 (`--archive` or `MUFVAL_ARCHIVE`), the callbook answers under `private/`, and the IRI indices file
 saved as `out/ig_rz.dat`.
 
-| Order | Command | Produces |
-|---|---|---|
-| 1 | `places` | `private/station-places.parquet` |
-| 2 | `spots --years 2009 ... 2026` | `out/spots-hourly/<year>.parquet` |
-| 3 | `tec-fetch` | `out/tec/<year>/*.Z` |
-| 4 | `tec-table` | `out/tec-hourly.npz` |
-| 5 | `median` | `out/median.npz` |
-| 6 | `sonde-fetch` | `out/giro/<station>/<month>.txt` |
-| 7 | `sonde-check`, `sonde-daily` | tables of sections 6.1 and 6.2 |
-| 8 | `pilot-history` | scores of section 6.3 |
-| 9 | `pilot-ci --muf simple p1240 p1240@4000 p1240@3000 p1240-all --save docs/results` | the same scores with intervals, and the differences, for each computation of the path MUF (sections 6.3 and 6.4) |
-| 10 | `pilot-misses --muf p1240 --dmax-cap 3000` | `docs/results/pilot-misses-p1240-3000.txt` (section 6.5) |
-| 11 | `median --offset 0.5 --out out/median-half.npz`, then `pilot-ci --median out/median-half.npz` and `sonde-daily --offset 0.5` | section 6.6; `docs/results/half-hour/` |
-| 12 | `beacons --years 2009 ... 2026`, `beacon-pairs` | `out/beacons/`; the counts of section 6.7 |
-| 13 | `beacon-ci --muf p1240@3000 simple` | `docs/results/beacon-ci-*.txt` (sections 6.7 and 6.8) |
-| 14 | `beacon-recovered` | `docs/results/beacon-recovered.txt` (section 6.9) |
-| 15 | `sonde-transfer` | `docs/results/sonde-transfer.txt` (section 6.10) |
-| 16 | `beacon-near`, `beacon-activity`, `beacon-activity --cw` | `out/beacons/near-<year>.parquet`; `docs/results/beacon-activity*.txt` (section 6.11) |
-| 17 | `beacon-ci --heard either`, `beacon-ci --heard stations` | `docs/results/beacon-ci-p1240-3000-either.txt`, `-stations.txt` (section 6.12) |
-| 18 | `data-base`, `data-hours`, `data-cases`, `data-predictions` | the data set (DATASET.md) |
-| 19 | `index-check --fit current --write`, then `median --years 2011 ... 2026` | the solar index of 2026 estimated; the median with it |
-| 20 | `sonde-fetch --whole --known`, `data-sondes --whole <folder>` | `sondes`, `sonde_muf`, `sonde_predictions` |
-| 21 | `sonde-ci --carried --edge observed`, with `--heard` and `--where` | `docs/results/sonde-obs-*.txt` (section 6.14) |
-| 22 | `sonde-ci --own --edge observed` | `docs/results/sonde-obs-own.txt` |
-| 23 | `long-ci` | `docs/results/long-ci-*.txt` (section 6.15) |
-| 24 | `sonde-ci --carried --edge observed --where "p.sonde1 <> 'X' AND coalesce(p.sonde2, '') <> 'X'"` for each of ten stations | `docs/results/sonde-out-<station>.txt` |
-| 25 | `sonde-ci --own --edge observed` leaving out the hours with M(D) outside 2.2 to 4.2 | `docs/results/sonde-own-range.txt` |
+??? info "The steps, in order"
 
-`pilot` and `pilot-skill` are earlier forms of step 8: the first counts hours heard that the
+    | Order | Command | Produces |
+    |---|---|---|
+    | 1 | `places` | `private/station-places.parquet` |
+    | 2 | `spots --years 2009 ... 2026` | `out/spots-hourly/<year>.parquet` |
+    | 3 | `tec-fetch` | `out/tec/<year>/*.Z` |
+    | 4 | `tec-table` | `out/tec-hourly.npz` |
+    | 5 | `median` | `out/median.npz` |
+    | 6 | `sonde-fetch` | `out/giro/<station>/<month>.txt` |
+    | 7 | `sonde-check`, `sonde-daily` | tables of sections 6.1 and 6.2 |
+    | 8 | `pilot-history` | scores of section 6.3 |
+    | 9 | `pilot-ci --muf simple p1240 p1240@4000 p1240@3000 p1240-all --save docs/results` | the same scores with intervals, and the differences, for each computation of the path MUF (sections 6.3 and 6.4) |
+    | 10 | `pilot-misses --muf p1240 --dmax-cap 3000` | `docs/results/pilot-misses-p1240-3000.txt` (section 6.5) |
+    | 11 | `median --offset 0.5 --out out/median-half.npz`, then `pilot-ci --median out/median-half.npz` and `sonde-daily --offset 0.5` | section 6.6; `docs/results/half-hour/` |
+    | 12 | `beacons --years 2009 ... 2026`, `beacon-pairs` | `out/beacons/`; the counts of section 6.7 |
+    | 13 | `beacon-ci --muf p1240@3000 simple` | `docs/results/beacon-ci-*.txt` (sections 6.7 and 6.8) |
+    | 14 | `beacon-recovered` | `docs/results/beacon-recovered.txt` (section 6.9) |
+    | 15 | `sonde-transfer` | `docs/results/sonde-transfer.txt` (section 6.10) |
+    | 16 | `beacon-near`, `beacon-activity`, `beacon-activity --cw` | `out/beacons/near-<year>.parquet`; `docs/results/beacon-activity*.txt` (section 6.11) |
+    | 17 | `beacon-ci --heard either`, `beacon-ci --heard stations` | `docs/results/beacon-ci-p1240-3000-either.txt`, `-stations.txt` (section 6.12) |
+    | 18 | `data-base`, `data-hours`, `data-cases`, `data-predictions` | the data set (DATASET.md) |
+    | 19 | `index-check --fit current --write`, then `median --years 2011 ... 2026` | the solar index of 2026 estimated; the median with it |
+    | 20 | `sonde-fetch --whole --known`, `data-sondes --whole <folder>` | `sondes`, `sonde_muf`, `sonde_predictions` |
+    | 21 | `sonde-ci --carried --edge observed`, with `--heard` and `--where` | `docs/results/sonde-obs-*.txt` (section 6.14) |
+    | 22 | `sonde-ci --own --edge observed` | `docs/results/sonde-obs-own.txt` |
+    | 23 | `long-ci` | `docs/results/long-ci-*.txt` (section 6.15) |
+    | 24 | `sonde-ci --carried --edge observed --where "p.sonde1 <> 'X' AND coalesce(p.sonde2, '') <> 'X'"` for each of ten stations | `docs/results/sonde-out-<station>.txt` |
+    | 25 | `sonde-ci --own --edge observed` leaving out the hours with M(D) outside 2.2 to 4.2 | `docs/results/sonde-own-range.txt` |
+
+The commands `pilot` and `pilot-skill` are earlier forms of step 8: the first counts hours heard that the
 prediction explains, which rewards upward bias; the second pools the two directions of a path. They
 are kept for reference and should not be used for conclusions.
 
 ## What comes next
 
-All of this is pending. The first group is what would be taken up first; within the others the
-order is not fixed.
+All of this is pending. It is in five groups; the first is what would be taken up first, and within
+the others the order is not fixed. Each group opens when touched.
 
-### First
+???+ info "First group · what would be taken up first"
 
-1. **The level of the median set by the ionosondes** in place of the published solar index: the
-   index that makes the median agree with the foF2 measured in the hours before, as maps that
-   assimilate ionosondes do. The median was offset in 2025 and 2026 and the TEC correction inherits
-   the offset (section 6.14). With it, the offsets of the median against the ionosondes measured
-   again, and that of 2025, which the published index does not explain.
-2. **An analysis from several ionosondes at once** in place of the nearest one, each carried to the
-   point with the TEC-corrected maps and weighted by distance, scored on the same pairs; and, if maps
-   of the past can be had from those who publish them, the comparison with a map that assimilates
-   ionosondes, which has not been made.
-3. **Absorption.** A lowest usable frequency from the formula of Recommendation ITU-R P.533 (the
-   sun's zenith angle along the path and the sunspot number): whether asking for the band to lie
-   between it and the MUF separates the hours heard better than the MUF alone. Then a prediction
-   program in its full form, VOACAP, on the same pairs: with the sunspot number of the month, to see
-   whether its signal-to-noise ratio does better than the MUF, and with a sunspot number chosen so
-   that its foF2 matches the TEC-corrected one. The beacons have a known power and antenna.
-4. **fmin, foE and foEs of the ionosondes,** which were not retrieved: fmin as a measure of
-   absorption over the station, foEs for the hours heard on one hop that no predictor gives as open.
+    1. **The level of the median set by the ionosondes** in place of the published solar index: the
+       index that makes the median agree with the foF2 measured in the hours before, as maps that
+       assimilate ionosondes do. The median was offset in 2025 and 2026 and the TEC correction inherits
+       the offset (section 6.14). With it, the offsets of the median against the ionosondes measured
+       again, and that of 2025, which the published index does not explain.
+    2. **An analysis from several ionosondes at once** in place of the nearest one, each carried to the
+       point with the TEC-corrected maps and weighted by distance, scored on the same pairs; and, if maps
+       of the past can be had from those who publish them, the comparison with a map that assimilates
+       ionosondes, which has not been made.
+    3. **Absorption.** A lowest usable frequency from the formula of Recommendation ITU-R P.533 (the
+       sun's zenith angle along the path and the sunspot number): whether asking for the band to lie
+       between it and the MUF separates the hours heard better than the MUF alone. Then a prediction
+       program in its full form, VOACAP, on the same pairs: with the sunspot number of the month, to see
+       whether its signal-to-noise ratio does better than the MUF, and with a sunspot number chosen so
+       that its foF2 matches the TEC-corrected one. The beacons have a known power and antenna.
+    4. **fmin, foE and foEs of the ionosondes,** which were not retrieved: fmin as a measure of
+       absorption over the station, foEs for the hours heard on one hop that no predictor gives as open.
 
-### The main study: how far it holds
+??? info "Second group · the main study: how far it holds"
 
-- Resampling ionosondes or skimmers as well as days, and blocks of several days: the intervals
-  describe the variation between single days only.
-- The hours in doubt chosen from the other years instead of the same year.
-- More paths at low latitudes and south of the equator, where the few there are do not show the
-  order of the north. Tucumán and Bahía Blanca, the two ionosondes of Argentina, from INGV (eSWua):
-  what they cover in time and under what terms.
-- Paths shorter than 1,000 km, where the MUF is close to foF2 and an ionosonde over the point is the
-  direct measurement; they need E modes and the term in the gyrofrequency.
-- The same scores by magnetic latitude; the side on which the ionosonde lies for two and three hops,
-  which needs the bearing in `sonde_predictions`.
-- Why the factor M(D) of the ionosonde does harm on two and three hops: its spread from hour to hour
-  against that of the median.
-- The middle point of reflection of the paths of three hops.
-- The error of each predictor in the hour at which a path opens and closes, in minutes.
-- The hours heard that no predictor gives as open, by local time, season and geometry, starting with
-  the passage of the twilight line over each end and with sporadic E on paths of one hop.
-- The long path with the level of the day taken out (section 6.15).
+    - Resampling ionosondes or skimmers as well as days, and blocks of several days: the intervals
+      describe the variation between single days only.
+    - The hours in doubt chosen from the other years instead of the same year.
+    - More paths at low latitudes and south of the equator, where the few there are do not show the
+      order of the north. Tucumán and Bahía Blanca, the two ionosondes of Argentina, from INGV (eSWua):
+      what they cover in time and under what terms.
+    - Paths shorter than 1,000 km, where the MUF is close to foF2 and an ionosonde over the point is the
+      direct measurement; they need E modes and the term in the gyrofrequency.
+    - The same scores by magnetic latitude; the side on which the ionosonde lies for two and three hops,
+      which needs the bearing in `sonde_predictions`.
+    - Why the factor M(D) of the ionosonde does harm on two and three hops: its spread from hour to hour
+      against that of the median.
+    - The middle point of reflection of the paths of three hops.
+    - The error of each predictor in the hour at which a path opens and closes, in minutes.
+    - The hours heard that no predictor gives as open, by local time, season and geometry, starting with
+      the passage of the twilight line over each end and with sporadic E on paths of one hop.
+    - The long path with the level of the day taken out (section 6.15).
 
-### The observation
+??? info "Third group · the observation"
 
-- Section 6.8 again leaving out the hours with stations within 2 kHz of the beacon (`crowd`); the
-  hours heard that the MUF gave as closed counted with the TEC-corrected MUF, by local time at each
-  end, and against the ratios of operational to basic MUF of Recommendation ITU-R P.1240-2.
-- A model of how often the stations of a region make an open path visible, by region, local time,
-  day of the week and contest calendar, fitted on the hours in which the beacon is heard (section
-  6.11), to weigh the hours without a spot on the bands that have no beacon; and a check of it on
-  the bands that have both. Then the bands without beacons, from `stations`. On the low bands the
-  limit is absorption and not the MUF.
-- The dates at which VE8AT and 5Z4B moved, to bring them in; the periods in which each beacon was off
-  or at reduced power.
-- Positions: a second pass through the callbooks (10.6 % of the spots have no position for the
-  station, more before 2015); the skimmers still without one (1.6 %).
+    - Section 6.8 again leaving out the hours with stations within 2 kHz of the beacon (`crowd`); the
+      hours heard that the MUF gave as closed counted with the TEC-corrected MUF, by local time at each
+      end, and against the ratios of operational to basic MUF of Recommendation ITU-R P.1240-2.
+    - A model of how often the stations of a region make an open path visible, by region, local time,
+      day of the week and contest calendar, fitted on the hours in which the beacon is heard (section
+      6.11), to weigh the hours without a spot on the bands that have no beacon; and a check of it on
+      the bands that have both. Then the bands without beacons, from `stations`. On the low bands the
+      limit is absorption and not the MUF.
+    - The dates at which VE8AT and 5Z4B moved, to bring them in; the periods in which each beacon was off
+      or at reduced power.
+    - Positions: a second pass through the callbooks (10.6 % of the spots have no position for the
+      station, more before 2015); the skimmers still without one (1.6 %).
 
-### The predictor from history
+??? info "Fourth group · the predictor from history"
 
-- Fitted to earlier years only, not to all the other years; its windows chosen on years held out.
-- On the beacons, where it cannot learn habits of activity. It needs a faster form.
-- Combined with the margin of MUF; and from three paths to any pair of cells.
+    - Fitted to earlier years only, not to all the other years; its windows chosen on years held out.
+    - On the beacons, where it cannot learn habits of activity. It needs a faster form.
+    - Combined with the margin of MUF; and from three paths to any pair of cells.
 
-### The model
+??? info "Fifth group · the model"
 
-- A path MUF that follows ITURHFProp exactly, checked against the output of that program; intervals
-  for the differences between computations of the path MUF.
-- The median: M(3000)F2 driven by Rz12, as IRI does; foF2 driven by the sunspot number, as the
-  classical programs use these maps; interpolation between months.
-- Real-time TEC maps in place of the rapid ones, to know what is lost in operation: GloTEC of NOAA has
-  an archive from May 2025, long enough to score it on the beacons against the rapid product.
-- Intervals for the comparisons of foF2 with ionosondes (sections 6.1 and 6.2); manually scaled data
-  where it exists; a stricter treatment of nights with spread F.
+    - A path MUF that follows ITURHFProp exactly, checked against the output of that program; intervals
+      for the differences between computations of the path MUF.
+    - The median: M(3000)F2 driven by Rz12, as IRI does; foF2 driven by the sunspot number, as the
+      classical programs use these maps; interpolation between months.
+    - Real-time TEC maps in place of the rapid ones, to know what is lost in operation: GloTEC of NOAA has
+      an archive from May 2025, long enough to score it on the beacons against the rapid product.
+    - Intervals for the comparisons of foF2 with ionosondes (sections 6.1 and 6.2); manually scaled data
+      where it exists; a stricter treatment of nights with spread F.
 
 ## Constraints on use
 

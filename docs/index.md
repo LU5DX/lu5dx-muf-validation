@@ -23,7 +23,7 @@ far from an ionosonde does its measurement stay useful?
 ## How it was tested
 
 ```mermaid
-flowchart LR
+flowchart TB
   A["Monthly median"] --> M
   B["Median corrected by TEC"] --> M
   C["Ionosonde near the<br/>point of reflection"] --> M

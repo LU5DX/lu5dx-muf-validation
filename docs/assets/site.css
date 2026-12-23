@@ -1,0 +1,27 @@
+/* What this site changes over the common style sheet (extra.css) */
+
+/* A wider page than the default of the theme, for the tables of results */
+.md-grid { max-width: 76rem; }
+
+/* Call-outs and collapsible blocks: one thin border all round, and quiet colours from the palette
+   of the site in place of the bright ones of the theme */
+.md-typeset .admonition, .md-typeset details,
+.md-typeset :is(.admonition, details):is(.question, .info, .note, .warning, .tip, .example) {
+  border: 1px solid var(--d-line);
+}
+.md-typeset :is(.admonition, details):is(.question, .info, .note) > :is(.admonition-title, summary) {
+  background-color: color-mix(in srgb, var(--d-accent) 10%, transparent);
+}
+.md-typeset :is(.admonition, details):is(.question, .info, .note) > :is(.admonition-title, summary)::before,
+.md-typeset details:is(.question, .info, .note) > summary::after {
+  background-color: var(--d-accent);
+}
+.md-typeset :is(.admonition, details).warning > :is(.admonition-title, summary) {
+  background-color: color-mix(in srgb, var(--d-warn) 12%, transparent);
+}
+.md-typeset :is(.admonition, details).warning > :is(.admonition-title, summary)::before,
+.md-typeset details.warning > summary::after {
+  background-color: var(--d-warn);
+}
+.md-typeset :is(.admonition, details):focus-within { box-shadow: none; }
+.md-typeset :is(.admonition, details):is(.warning, .tip, .example) { border-left-color: var(--d-line); }

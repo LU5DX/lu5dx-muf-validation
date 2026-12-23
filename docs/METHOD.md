@@ -1150,6 +1150,27 @@ mostly one of local time, which the median describes, and does nothing when it l
 the step with the TEC-corrected medians adds on both sides. Paths of two and three hops were not
 divided.
 
+**Paths with the middle south of the equator.** They are few: 39 usable pairs, on ten combinations
+of beacon and ionosondes, nearly all in South America at low latitudes (the beacons of Caracas, Lima
+and Buenos Aires with the ionosondes of Boa Vista, Jicamarca, Campo Grande and Santa Maria), and the
+rest from Australia and South Africa. Of the 37 pairs with hours on the edge, 31 are of two hops with
+the farther ionosonde 750 to 1,000 km from its point; none is on 10 m.
+
+| Hours | Pairs | Median | TEC | Ionosonde | Carried | Carried by TEC | TEC − median | Ionosonde − TEC | Carried − ionosonde |
+|---|---|---|---|---|---|---|---|---|---|
+| All | 39 | 0.637 | 0.638 | 0.616 | 0.638 | 0.642 | +0.001 [−0.004, +0.006] | −0.022 [−0.030, −0.014] | +0.023 [+0.019, +0.027] |
+| Edge | 37 | 0.568 | 0.580 | 0.563 | 0.581 | 0.587 | +0.012 [+0.006, +0.018] | −0.016 [−0.026, −0.007] | +0.017 [+0.012, +0.023] |
+
+Here the order of the rest of the study does not hold. The ionosonde as measured is below the TEC
+correction, and below the median; carried to the point it is level with TEC, and carried by TEC it is
+the best of the five by a small margin. The TEC correction gains on the median on the edge, by a
+third of what it gains over all the pairs, and nothing over all hours. Latitude and distance cannot
+be told apart in so few pairs: these are ionosondes far from the point, across the steep gradients of
+the equatorial anomaly, which is where the pilot found a single ionosonde of no help and the TEC
+correction weakest (sections 6.2 and 6.10). What the pairs show is that the advantage of an ionosonde
+over the TEC correction is not established south of the equator nor at low latitudes, and that a
+distant ionosonde there has to be carried to the point to be of use.
+
 **By band and by year.**
 
 | Band | All hours: median | TEC | Ionosonde | Carried by TEC | Edge: median | TEC | Ionosonde | Carried by TEC |
@@ -1382,6 +1403,10 @@ receivers, from 1 January 2011 to 7 December 2026 (section 6.14):
   km.
 - Leaving out, one at a time, each of the ten ionosondes that carry more than half of the hours moves
   neither difference by more than 0.003.
+- Nearly all of this is the northern hemisphere at mid-latitudes. On the 39 pairs with the middle of
+  the path south of the equator, most of them at low latitudes in South America with the ionosonde
+  far from the point, the order does not hold: the ionosonde as measured is below the TEC correction
+  (by 0.016 on the hours in doubt), and only carried to the point does it reach it.
 - An ionosonde away from the point serves better when its foF2 is carried to the point with the
   TEC-corrected maps: that combination is the best of those tried in every class of distance.
 - Taking the factor M(3000)F2 from the ionosonde as well adds a little on one hop and takes away on
@@ -1398,9 +1423,9 @@ The long path shows in the hours heard on paths beyond 14,000 km, from 20 m to 1
 with beacons; its MUF separates those hours (0.64), and a gain of the TEC correction proper to it is
 not established (section 6.15).
 
-What has not been shown: how any of this compares with a nowcast that assimilates ionosondes; whether
-it holds at low latitudes and in the southern hemisphere, where few of these paths lie and where the
-pilot found the TEC correction weakest; what another set of ionosondes and receivers would
+What has not been shown: how any of this compares with a nowcast that assimilates ionosondes; what
+holds at low latitudes and in the southern hemisphere beyond the few pairs there are, on which the
+ionosonde did not do better than the TEC correction; what another set of ionosondes and receivers would
 give, since the intervals describe the variation between days and some classes of distance rest largely
 on one ionosonde; whether a real-time TEC product does as well
 as the rapid one used here; and how much of what the three miss is absorption, which none of them
@@ -1417,7 +1442,9 @@ describes.
   days. The advantage of the ionosonde over TEC on those hours is 0.038 with the ionosonde within
   250 km of the point and 0.008 at 750 to 1,000 km (0.032 and 0.016 without the ionosonde that
   carries most of each class). The order is the same judged by the beacon, by the stations near it,
-  or by either, and leaving out any one of the ten ionosondes with most hours.
+  or by either, and leaving out any one of the ten ionosondes with most hours. It does not hold on
+  the 37 pairs with the middle of the path south of the equator, where the ionosonde as measured is
+  below TEC by 0.016 [0.007, 0.026] on those hours.
 - **M2.** On paths beyond 14,000 km, in the hours with the short path closed, the MUF of the long path
   separates the hours in which a beacon is heard (0.643 with the median, 0.654 with TEC), and does
   not on paths of 6,000 to 14,000 km (0.441, 0.452). The TEC correction is above the median by the

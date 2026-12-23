@@ -64,9 +64,11 @@ to four times as large.
 - No comparison was made with a nowcast that assimilates ionosondes, such as those behind the maps
   that radio amateurs use every day. Here only the nearest ionosonde is used, as
   measured or carried to the point with the TEC-corrected maps.
-- Most of these paths are at mid-latitudes of the northern hemisphere. In an earlier pilot on paths
-  out of Argentina, with points of reflection near the equatorial anomaly, the TEC correction did
-  worse.
+- This is a result for mid-latitudes of the northern hemisphere, where nearly all of these paths are.
+  On the 39 pairs with the middle of the path south of the equator, most of them at low latitudes in
+  South America with the ionosonde far from the point of reflection, the ionosonde as measured did
+  worse than the TEC correction, and reached it only when carried to the point. In an earlier pilot
+  on paths out of Argentina the TEC correction itself did worse near the equatorial anomaly.
 - The TEC maps are a product available some hours later, not a real-time one.
 - A signal that arrives by the long path, off the great circle, along the twilight line or by sporadic
   E is outside what the three predict. The long path was looked at apart: it shows on paths beyond

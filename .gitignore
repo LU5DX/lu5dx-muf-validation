@@ -4,3 +4,4 @@ out/
 __pycache__/
 site/
 HANDOFF*.md
+.pytest_cache/

@@ -8,8 +8,6 @@ copyright: © 2026 LU5DX · Text CC BY-SA 4.0 · Code GNU GPL v3 · Ionosonde da
 
 docs_dir: docs
 # the result files stay in the repository; they are not part of the site
-exclude_docs: |
-  results/
 
 theme:
   name: material

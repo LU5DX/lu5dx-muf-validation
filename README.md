@@ -17,6 +17,7 @@ heard by the Reverse Beacon Network, 2011 to 2026.
 | `docs/ROADMAP.md` | what is pending, and the steps to reproduce every result |
 | `docs/ACKNOWLEDGEMENTS.md` | data sources and acknowledgements |
 | `docs/results/` | the output of each run, pair by pair |
+| `tests/`, `tools/` | tests of the geometry, the MUF formula, the score and the documents; a checker of the links of the site |
 
 No data are included. The archive of spots, the TEC maps, the ionosonde soundings and the indices are
 obtained from their sources, listed in section 2 of the method, each under its own terms.
@@ -32,6 +33,12 @@ uv run python -m mufval.cli --help
 
 The commands, in the order in which the results were produced, are in the table of steps of
 `docs/ROADMAP.md`.
+
+The tests, which need no data:
+
+```
+uv run --with pytest python -m pytest tests
+```
 
 The site is built with MkDocs:
 

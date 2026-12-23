@@ -659,7 +659,7 @@ in all. The last column is the mean difference with its 95 % interval, as in sec
 | P.1240, dmax ≤ 3000 km | 0.610 | 0.628 | +0.019 [+0.009, +0.028] |
 | P.1240, every hop | 0.604 | 0.615 | +0.011 [+0.001, +0.021] |
 
-The full output of each is in [results/](results/).
+The full output of each is among [the results](https://github.com/LU5DX/lu5dx-muf-validation/tree/main/docs/results).
 
 - The five computations give mean scores within 0.013 of each other for the median and within 0.016
   with TEC. The formulation of the Recommendation does not separate heard from not heard better than
@@ -954,7 +954,7 @@ hour" is a coarse measure for both.
 The predictors were scored again on the same pairs and the same testable hours, changing only what
 counts as heard: the beacon (section 6.7), some station within 500 km of the beacon, or either. Path
 MUF by P.1240 with dmax ≤ 3000 km; mean AUC over the usable pairs
-([results/](results/), files `beacon-ci-p1240-3000*.txt`).
+(the files `beacon-ci-p1240-3000*.txt` among [the results](https://github.com/LU5DX/lu5dx-muf-validation/tree/main/docs/results)).
 
 All testable hours:
 
@@ -1468,7 +1468,7 @@ The MUF of the long path was scored as in section 5.3 over the
 hours in which both predictors give the short path as closed (below 0.70 of the band), all the pairs of
 a band and a year together, since few pairs have enough hours heard of their own. The paths of 6,000
 to 14,000 km, on which no propagation by the long path is seen, are the control
-([results/](results/), files `long-ci-*.txt`).
+(the files `long-ci-*.txt` among [the results](https://github.com/LU5DX/lu5dx-muf-validation/tree/main/docs/results)).
 
 | Short path (km) | Heard | Hours (millions) | Heard | Bands and years | Median | TEC | TEC − median |
 |---|---|---|---|---|---|---|---|

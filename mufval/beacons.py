@@ -155,7 +155,7 @@ def cases_sql(folder: Path, years, beacons=None) -> str:
 
 def pairs(folder: Path, years, least: int = 20, every: bool = False) -> list:
     """One row for each beacon, skimmer, band and year: (beacon, de, de_grid, band, year, km, testable, heard).
-    km is the distance by the short way from the beacon to the centre of the locator of the skimmer."""
+    km is the distance by the short path from the beacon to the centre of the locator of the skimmer."""
     con = duckdb.connect()
     con.sql("SET memory_limit = '8GB'")
     con.sql(f"SET temp_directory = '{folder / '_tmp'}'")

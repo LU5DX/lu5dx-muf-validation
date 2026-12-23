@@ -25,7 +25,7 @@ separation. The beacons transmit day and night with the same power and antenna, 
 is not heard is not a path on which nobody was calling. As a second observation, the stations within
 500 km of the beacon are used in its place, and together with it.
 
-Paths of one to three hops by the short way, with an ionosonde within 1,000 km of each point of
+Paths of one to three hops by the short path, with an ionosonde within 1,000 km of each point of
 reflection, five bands
 from 14 to 28 MHz, 1 January 2011 to 7 December 2026: 18.4 million hours. Intervals come from resampling whole days.
 
@@ -68,8 +68,8 @@ to four times as large.
   out of Argentina, with points of reflection near the equatorial anomaly, the TEC correction did
   worse.
 - The TEC maps are a product available some hours later, not a real-time one.
-- A signal that arrives by the long way, off the great circle, along the twilight line or by sporadic
-  E is outside what the three predict. The long way was looked at apart: it shows on paths beyond
+- A signal that arrives by the long path, off the great circle, along the twilight line or by sporadic
+  E is outside what the three predict. The long path was looked at apart: it shows on paths beyond
   14,000 km and is rare with beacons.
 - Ten ionosondes carry more than half of the hours. Leaving out any one of them moves no difference
   by more than 0.003, but the intervals describe the variation between days, not what another set of

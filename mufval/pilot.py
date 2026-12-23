@@ -7,7 +7,7 @@ spot in the hour.
 The MUF of the path is worked out at control points, in one of three ways (see predict): a simple one, with
 points 2000 km from each end and 1.1 foF2 M(3000)F2 at each; that of Recommendation ITU-R P.1240-2
 (mufval.itu), with points half a hop from each end; and the same at the middle of every hop. The MUF of the
-path is the lower of the control points. The short way and the long way are both worked out. Two predictors,
+path is the lower of the control points. The short path and the long path are both worked out. Two predictors,
 which differ only in the foF2 put at the control points:
 
     med   the monthly median of the CCIR maps (mufval.median)
@@ -188,7 +188,7 @@ class Ionosphere:
         return result
 
     def best(self, a, b, muf: str = "simple", cap=None):
-        """(median MUF, MUF with TEC): each [day, hour] in MHz, the better of the two ways round."""
+        """(median MUF, MUF with TEC): each [day, hour] in MHz, the better of the two paths."""
         ways = self.path(a, b, muf, cap)
         with np.errstate(all="ignore"), __import__("warnings").catch_warnings():
             __import__("warnings").simplefilter("ignore", RuntimeWarning)
@@ -248,7 +248,7 @@ def top_band(bands: dict):
 def summary(name: str, years, spots_file: Path, median_file: Path = median.TARGET) -> list:
     """Rows (year, band, hours, share explained and median margin for each predictor, share only by the long
     way) over the hours in which that band was the highest heard. The margin is the MUF predicted (the better
-    of the two ways) over the frequency of the band; an hour is explained when the margin is at least 1."""
+    of the two paths) over the frequency of the band; an hour is explained when the margin is at least 1."""
     predicted = predict(name, years, median_file=median_file)
     seen = heard(name, years, spots_file)
     row_of = {day: i for i, day in enumerate(predicted["days"])}

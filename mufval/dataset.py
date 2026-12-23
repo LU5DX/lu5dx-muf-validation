@@ -193,9 +193,9 @@ def magnetic_latitude(lat, lon):
 def build_paths(folder: Path = FOLDER, memory: str = "8GB") -> int:
     """paths.parquet: one row for each beacon and locator of a skimmer that ever reported a beacon.
 
-    beacon, de_grid, km (short way), km_long, bearing (from the beacon), bearing_back (from the skimmer),
+    beacon, de_grid, km (short path), km_long, bearing (from the beacon), bearing_back (from the skimmer),
     mid_lat, mid_lon, maglat_beacon, maglat_skimmer, maglat_max (highest absolute magnetic latitude along the
-    short way), maglat_max_long, crosses_magnetic_equator (short way), km_from_antipode (how far the skimmer
+    short path), maglat_max_long, crosses_magnetic_equator (short path), km_from_antipode (how far the skimmer
     is from the point opposite the beacon). Magnetic latitudes are those of the centred dipole.
     """
     import numpy as np
@@ -336,14 +336,14 @@ def build_predictions(years, median_file: Path, report=None, memory: str = "8GB"
     the beacon heard at least once in the year, for every UTC hour of the year.
 
         beacon, de_grid, day, utc_hour
-        muf_med, muf_tec            MHz, the better of the two ways round; path MUF by Recommendation ITU-R
+        muf_med, muf_tec            MHz, the better of the two paths; path MUF by Recommendation ITU-R
                                     P.1240-2 with the longest hop limited to 3000 km; with the monthly median
                                     foF2 and with that median corrected by TEC
-        muf_med_short, muf_tec_short, muf_med_long, muf_tec_long    each way apart
-        muf_med_simple, muf_tec_simple   the better way with the simple path MUF (control points 2000 km from
+        muf_med_short, muf_tec_short, muf_med_long, muf_tec_long    each path apart
+        muf_med_simple, muf_tec_simple   the better path with the simple path MUF (control points 2000 km from
                                     each end, 1.1 foF2 M(3000)F2)
-        hops_short, hops_long       hops of each way
-        fof2_near, fof2_far         median foF2 (MHz) at the control point of the short way next to the beacon,
+        hops_short, hops_long       hops of each path
+        fof2_near, fof2_far         median foF2 (MHz) at the control point of the short path next to the beacon,
                                     and next to the skimmer
         tec_near, tec_far           TEC over its median of the 15 days before, at the same two points
 
@@ -557,7 +557,7 @@ def build_sonde_predictions(years, median_file: Path = None, report=None, memory
                             folder: Path = FOLDER, hop: float = SONDE_HOP, radius: float = SONDE_RADIUS,
                             shortest: float = SONDE_SHORTEST, least_hours: int = 1000, sky_of=None) -> list:
     """Write sonde_predictions/<year>.parquet: for the pairs of beacon and locator whose points of reflection
-    all have an ionosonde within `radius` km, the MUF of the short way each hour, three times over: with the
+    all have an ionosonde within `radius` km, the MUF of the short path each hour, three times over: with the
     foF2 of the monthly median, with that median corrected by TEC, and with the foF2 that the ionosonde
     measured in that hour.
 

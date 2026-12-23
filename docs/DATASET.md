@@ -69,14 +69,14 @@ calendar month. Nothing is decided here about which hours count; the conditions 
 centred dipole.
 
 **sonde_predictions** — 31.2 million rows, 2011 to 2026. For the pairs of beacon and locator whose
-points of reflection all have an ionosonde within 1,000 km: the MUF of the short way each hour with
+points of reflection all have an ionosonde within 1,000 km: the MUF of the short path each hour with
 foF2 from the monthly median, from the median corrected by TEC and from the ionosonde (METHOD.md,
 section 6.14).
 
 | Column | |
 |---|---|
 | `beacon`, `de_grid`, `day`, `utc_hour` | |
-| `km`, `hops`, `hop_km` | the short way; the fewest hops of at most 3,000 km |
+| `km`, `hops`, `hop_km` | the short path; the fewest hops of at most 3,000 km |
 | `sonde1`, `sonde1_km`, `sonde2`, `sonde2_km` | the ionosonde of each point and its distance from it; the second pair is empty for one hop |
 | `muf_med`, `muf_tec`, `muf_snd` | MHz; empty where a value is missing |
 | `muf_trn`, `muf_ttr` | with the foF2 of the ionosonde carried to the point: times the ratio of the monthly median at the point to that at the ionosonde, in the same hour; and the same with the medians corrected by TEC |
@@ -99,10 +99,10 @@ section 6.14).
 | `weekday`, `weekend`, `contest`, `contest_modes`, `contest_bands` | calendar of thirteen contests, by rule (`mufval/contests.py`) | |
 
 **predictions** — the predicted MUF for each beacon and locator with the beacon heard at least once in
-the year, for every UTC hour, 2011 to 2026: `muf_med`, `muf_tec` (the better way round; path MUF by
-Recommendation ITU-R P.1240-2 with the longest hop limited to 3000 km), the same for each way
+the year, for every UTC hour, 2011 to 2026: `muf_med`, `muf_tec` (the better of the two paths; path MUF by
+Recommendation ITU-R P.1240-2 with the longest hop limited to 3000 km), the same for each path
 (`_short`, `_long`) and with the simple path MUF (`_simple`), `hops_short`, `hops_long`, and at the two
-control points of the short way `fof2_near`, `fof2_far`, `tec_near`, `tec_far`. From the global TEC
+control points of the short path `fof2_near`, `fof2_far`, `tec_near`, `tec_far`. From the global TEC
 maps of UPC-IonSAT and the CCIR maps through PyIRI, as in METHOD.md.
 
 **sondes** — 4.58 million rows, 73 stations, 2011 to 2026: `station` (URSI code), `name`, `lat`,

@@ -152,7 +152,7 @@ def catalog(years, month: int = 3, least: int = 500, folder=None) -> list:
 
 
 def cover(pairs: list, stations: list, year: int, hop: float = 3000.0, least: int = 500) -> list:
-    """For each pair (beacon, de_grid, (lat, lon) of the beacon, hours heard): the hops of the short way with
+    """For each pair (beacon, de_grid, (lat, lon) of the beacon, hours heard): the hops of the short path with
     hops of `hop` km at most, the points of reflection that matter (the middle for one hop, the first and the
     last for more) and, for each, the nearest ionosonde with data in the year and its distance.
 

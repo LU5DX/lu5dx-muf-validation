@@ -17,14 +17,14 @@ def grid_centre(grid: str):
 
 
 def distance(lat1, lon1, lat2, lon2) -> float:
-    """Great-circle distance in km (the short way)."""
+    """Great-circle distance in km (the short path)."""
     p1, p2, dl = np.radians(lat1), np.radians(lat2), np.radians(lon2 - lon1)
     a = np.sin((p2 - p1) / 2) ** 2 + np.cos(p1) * np.cos(p2) * np.sin(dl / 2) ** 2
     return float(2 * EARTH * np.arcsin(np.sqrt(a)))
 
 
 def bearing(lat1, lon1, lat2, lon2) -> float:
-    """Initial bearing in degrees from the first point to the second, the short way."""
+    """Initial bearing in degrees from the first point to the second, the short path."""
     p1, p2, dl = np.radians(lat1), np.radians(lat2), np.radians(lon2 - lon1)
     y = np.sin(dl) * np.cos(p2)
     x = np.cos(p1) * np.sin(p2) - np.sin(p1) * np.cos(p2) * np.cos(dl)
@@ -43,7 +43,7 @@ def control_points(a, b, way: str = SHORT):
     """(points, hop in km, length of the path in km) for the path from a to b, each a (lat, lon).
 
     Up to 4000 km there is one control point, in the middle, and the hop is the whole path. Beyond that there
-    are two, 2000 km from each end, each for a hop of 4000 km. The long way goes round the other side of the
+    are two, 2000 km from each end, each for a hop of 4000 km. The long path goes round the other side of the
     globe and always has two.
     """
     short = distance(*a, *b)

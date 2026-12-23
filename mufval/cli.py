@@ -207,13 +207,13 @@ def cmd_pilot(args):
         first, second = pilot.PATHS[name]
         rows, predicted = pilot.summary(name, args.years, SPOTS, median_file=Path(args.median))
         print(f"\n{name}: {first[0]} (within {first[3]} km) and {second[0]} (within {second[3]} km), "
-              f"{predicted[geo.SHORT]['length']:,.0f} km the short way")
+              f"{predicted[geo.SHORT]['length']:,.0f} km the short path")
         for way in (geo.SHORT, geo.LONG):
             points = ", ".join(f"{lat:+.1f} {lon:+.1f}" for lat, lon in predicted[way]["points"])
             print(f"  control points, {way:5s} way: {points}")
         print("  hours in which the band was the highest heard, and how the predicted MUF stands against it")
-        print("  (explained: MUF by either way at or above the band; margin: MUF over the frequency of the band)")
-        print("    year band  hours   median: explained  margin    with TEC: explained  margin   only by the long way")
+        print("  (explained: MUF by either path at or above the band; margin: MUF over the frequency of the band)")
+        print("    year band  hours   median: explained  margin    with TEC: explained  margin   only by the long path")
         for year, band, hours, med_ok, med_margin, tec_ok, tec_margin, only_long in rows:
             print(f"    {year} {band:4s} {hours:6,d}   {med_ok:17.1%} {med_margin:7.2f}   {tec_ok:19.1%} {tec_margin:7.2f}"
                   f"   {only_long:10.1%}")
@@ -351,7 +351,7 @@ def cmd_pilot_misses(args):
 
     ig12 = {key: value[0] for key, value in solar.read_ig_rz(paths.OUT / solar.IG_RZ).items()}
     all_years = [row[0] for row in duckdb.sql(f"SELECT DISTINCT year(day) FROM '{SPOTS}' ORDER BY 1").fetchall()]
-    print(f"MUF of the path: {args.muf}; closed: the median MUF, the better of the two ways, below {args.below:.2f} of the band")
+    print(f"MUF of the path: {args.muf}; closed: the median MUF, the better of the two paths, below {args.below:.2f} of the band")
     print("by UTC hour: hours heard that were given as closed / hours heard")
     for name in args.paths:
         predicted = pilot.predict(name, args.years, median_file=Path(args.median), muf=args.muf, cap=args.dmax_cap)
@@ -1028,9 +1028,9 @@ def cmd_long_ci(args):
     what = {"beacon": "the skimmer reported the beacon",
             "stations": f"the skimmer reported some station within {args.near:,d} km of the beacon",
             "either": f"the skimmer reported the beacon or some station within {args.near:,d} km of it"}[args.heard]
-    lines = ["MUF of the long way round with foF2 from the monthly median and from the median corrected by TEC,",
-             f"in the hours in which both give the short way as closed (its MUF below {args.closed:.2f} of the band)",
-             f"paths of {args.least_km:,.0f} km or more and less than {args.most_km:,.0f} km by the short way",
+    lines = ["MUF of the long path with foF2 from the monthly median and from the median corrected by TEC,",
+             f"in the hours in which both give the short path as closed (its MUF below {args.closed:.2f} of the band)",
+             f"paths of {args.least_km:,.0f} km or more and less than {args.most_km:,.0f} km by the short path",
              f"heard: {what}",
              f"hours: the skimmer reported something on the band, the beacon was reported by someone that day, and: {args.where}",
              f"{hours:,d} hours, {positives:,d} of them heard; all the pairs of a band and a year are scored together",
@@ -1347,13 +1347,13 @@ def main(argv=None):
     si.add_argument("--own", action="store_true", help="add the ionosonde without failed scalings, and with its own M(3000)F2; only hours with all five")
     si.add_argument("--save")
     si.set_defaults(run=cmd_sonde_ci)
-    lc = sub.add_parser("long-ci", help="median and TEC on the long way, in the hours with the short way closed, with intervals")
+    lc = sub.add_parser("long-ci", help="median and TEC on the long path, in the hours with the short path closed, with intervals")
     lc.add_argument("--years", type=int, nargs="+", default=list(range(2011, 2027)))
     lc.add_argument("--heard", choices=("beacon", "stations", "either"), default="beacon")
     lc.add_argument("--near", type=int, choices=(250, 500, 1000), default=500)
     lc.add_argument("--least-km", type=float, default=14000.0)
     lc.add_argument("--most-km", type=float, default=21000.0)
-    lc.add_argument("--closed", type=float, default=0.7, help="the short way counts as closed with its MUF below this share of the band")
+    lc.add_argument("--closed", type=float, default=0.7, help="the short path counts as closed with its MUF below this share of the band")
     lc.add_argument("--where", default="true")
     lc.add_argument("--resamples", type=int, default=2000)
     lc.add_argument("--seed", type=int, default=1)

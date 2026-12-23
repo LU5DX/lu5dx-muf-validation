@@ -12,7 +12,7 @@ stands, how to reproduce it, and what remains, in the order it would be taken up
   reading checked against published figures.
 - Monthly median foF2 and M(3000)F2 on the grid of the TEC maps, driven by the IG12 of the IRI
   indices file.
-- Predicted MUF of a path by control points, short and long way, with the median and with the TEC
+- Predicted MUF of a path by control points, short and long path, with the median and with the TEC
   correction.
 - foF2 of twelve ionosondes for March and September of the three years; comparison of the median of
   the maps with the measured median, and of both predictors with foF2 day by day.
@@ -36,7 +36,7 @@ stands, how to reproduce it, and what remains, in the order it would be taken up
   time; the side on which the ionosonde lies (METHOD.md, section 6.14).
 - The solar index of 2026 estimated from the observed sunspot numbers in place of the forecast of the
   indices file.
-- The long way round on paths beyond 14,000 km (METHOD.md, section 6.15).
+- The long path on paths beyond 14,000 km (METHOD.md, section 6.15).
 
 ## Reproducing it
 
@@ -109,7 +109,7 @@ ionosonde carried to the point, and the solar index of 2026 estimated. What rema
 7. The middle point of reflection of the paths of three hops, with the TEC-corrected median there.
 8. The hours heard that no predictor gives as open, by local time, season and geometry, starting
    with the passage of the twilight line over each end and with sporadic E on paths of one hop.
-9. The long way with the level of the day taken out (section 6.15).
+9. The long path with the level of the day taken out (section 6.15).
 10. Section 6.8 again leaving out the hours with stations within 2 kHz of the beacon (`crowd`).
 11. The predictor from history fitted to earlier years only, not to all the other years.
 12. The same scores by magnetic latitude. By the side on which the ionosonde lies it is done for one

@@ -1,0 +1,1214 @@
+<!DOCTYPE html><html lang="en" class="no-js"><head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Ionosondes, TEC and the monthly median as predictors of HF openings, validated against sixteen years of reception reports.">
+      
+      
+        <meta name="author" content="LU5DX">
+      
+      
+        <link rel="canonical" href="https://lu5dx.github.io/lu5dx-muf-validation/">
+      
+      
+      
+        <link rel="next" href="METHOD/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>LU5DX MUF Validation</title>
+      
+    
+    
+      <link rel="stylesheet" href="assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=IBM+Plex+Sans:300,300i,400,400i,700,700i%7CIBM+Plex+Mono:400,400i,700,700i&amp;display=fallback">
+        <style>:root{--md-text-font:"IBM Plex Sans";--md-code-font:"IBM Plex Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="assets/extra.css">
+    
+      <link rel="stylesheet" href="assets/site.css">
+    
+    <script>__md_scope=new URL(".",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+  
+
+
+  
+  
+
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-DGV9K0CC11"),document.addEventListener("DOMContentLoaded",function(){document.forms.search&&document.forms.search.query.addEventListener("blur",function(){this.value&&e("event","search",{search_term:this.value})});document$.subscribe(function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)}),t.hidden=!1}),location$.subscribe(function(t){e("config","G-DGV9K0CC11",{page_path:t.pathname})})});var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-DGV9K0CC11",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+  
+    <script>"undefined"!=typeof __md_analytics&&__md_analytics()</script>
+  
+
+    
+    
+  <link href="assets/stylesheets/glightbox.min.css" rel="stylesheet"><script src="assets/javascripts/glightbox.min.js"></script><style id="glightbox-style">
+            html.glightbox-open { overflow: initial; height: 100%; }
+            .gslide-title { margin-top: 0px; user-select: text; }
+            .gslide-desc { color: #666; user-select: text; }
+            .gslide-image img { background: none; }
+            .glightbox-clean .gslide-media { -webkit-box-shadow: none; box-shadow: none; }
+            .gscrollbar-fixer { padding-right: 15px; }
+            .gdesc-inner { font-size: 0.75rem; }
+            body[data-md-color-scheme="slate"] .gdesc-inner { background: var(--md-default-bg-color); }
+            body[data-md-color-scheme="slate"] .gslide-title { color: var(--md-default-fg-color); }
+            body[data-md-color-scheme="slate"] .gslide-desc { color: var(--md-default-fg-color); }
+        </style></head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#ionosondes-tec-and-the-monthly-median-as-predictors-of-hf-openings" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="." title="LU5DX MUF Validation" class="md-header__button md-logo" aria-label="LU5DX MUF Validation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 6V4h.1C12.9 4 20 11.1 20 19.9v.1h-2v-.1C18 12.2 11.8 6 4 6m0 4V8a12 12 0 0 1 12 12h-2A10 10 0 0 0 4 10m0 4v-2a8 8 0 0 1 8 8h-2a6 6 0 0 0-6-6m0 2a4 4 0 0 1 4 4H4z"></path></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"></path></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            LU5DX MUF Validation
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Home
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Dark mode" type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"></path></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom" aria-label="Light mode" type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden="">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"></path></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required="">
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"></path></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"></path></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"></path></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix="">
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/LU5DX/lu5dx-muf-validation" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    LU5DX/lu5dx-muf-validation
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="METHOD/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  The study
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="other/terrain-analyzer/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  Other projects
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="." title="LU5DX MUF Validation" class="md-nav__button md-logo" aria-label="LU5DX MUF Validation" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 6V4h.1C12.9 4 20 11.1 20 19.9v.1h-2v-.1C18 12.2 11.8 6 4 6m0 4V8a12 12 0 0 1 12 12h-2A10 10 0 0 0 4 10m0 4v-2a8 8 0 0 1 8 8h-2a6 6 0 0 0-6-6m0 2a4 4 0 0 1 4 4H4z"></path></svg>
+
+    </a>
+    LU5DX MUF Validation
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/LU5DX/lu5dx-muf-validation" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"></path></svg>
+  </div>
+  <div class="md-source__repository">
+    LU5DX/lu5dx-muf-validation
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix="">
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="." class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#the-question" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The question
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-was-tested" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it was tested
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The result
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#questions-and-answers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Questions and answers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#read-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read on
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-and-credit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data and credit
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2">
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The study
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    The study
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="METHOD/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Method and results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="DATASET/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    The data set
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="ROADMAP/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Done and pending
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="ACKNOWLEDGEMENTS/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Acknowledgements
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3">
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Other projects
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Other projects
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix="">
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="other/terrain-analyzer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Terrain Analyzer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="other/prn-generator/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PRN Generator
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="other/4square-designer/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Four Square Array Designer
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc">
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix="">
+      
+        <li class="md-nav__item">
+  <a href="#the-question" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The question
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-it-was-tested" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How it was tested
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-result" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The result
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#questions-and-answers" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Questions and answers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#read-on" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Read on
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#data-and-credit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Data and credit
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="ionosondes-tec-and-the-monthly-median-as-predictors-of-hf-openings">Ionosondes, TEC and the monthly median as predictors of HF openings<a class="headerlink" href="#ionosondes-tec-and-the-monthly-median-as-predictors-of-hf-openings" title="Permanent link">¶</a></h1>
+<p>A validation against sixteen years of reception reports.</p>
+<p>Martin, LU5DX.</p>
+<div class="admonition info">
+<p class="admonition-title">Work in progress</p>
+<p>Not peer reviewed. The figures were revised in December 2026 after an outside review; what
+changed, and why, is <a href="METHOD/#corrections">in the method</a>.</p>
+</div>
+<h2 id="the-question">The question<a class="headerlink" href="#the-question" title="Permanent link">¶</a></h2>
+<p>The maximum usable frequency of an HF path follows foF2 at the points where the wave is reflected.
+foF2 can be taken from three places: from monthly median maps, which know the season and the solar
+cycle but not the day; from those maps corrected by the total electron content (TEC) measured that
+day from navigation satellites, as proposed by Gulyaeva et al. (2026); or from an ionosonde, which
+measures foF2 itself but only where it stands.</p>
+<p>How much better is each than the one before, at predicting whether a path is actually open, and how
+far from an ionosonde does its measurement stay useful?</p>
+<h2 id="how-it-was-tested">How it was tested<a class="headerlink" href="#how-it-was-tested" title="Permanent link">¶</a></h2>
+<pre class="mermaid"><code>flowchart TB
+  A["Monthly median"] --&gt; M
+  B["Median corrected by TEC"] --&gt; M
+  C["Ionosonde near the&lt;br/&gt;point of reflection"] --&gt; M
+  M["foF2 at the points&lt;br/&gt;of reflection"] --&gt; P["MUF of the path&lt;br/&gt;(ITU-R P.1240)"]
+  P --&gt; S{{"Does it separate the hours&lt;br/&gt;heard from those not heard?"}}
+  O["NCDXF/IARU beacons&lt;br/&gt;heard by the&lt;br/&gt;Reverse Beacon Network"] --&gt; S</code></pre>
+<p>Each of the three gives a MUF for a path and an hour. Each is scored by how well that MUF separates
+the hours in which a beacon was reported by a receiver from the hours in which it was not, while the
+receiver was reporting other signals on the band. The score is the area under the ROC curve: 0.5 is
+chance, 1 is a perfect separation. The beacons transmit day and night with the same power and
+antenna, so a path that is not heard is not a path on which nobody was calling.</p>
+<p>Paths of one to three hops by the short path, with an ionosonde within 1,000 km of each point of
+reflection; five bands from 14 to 28 MHz; 1 January 2011 to 7 December 2026; 18.4 million hours.</p>
+<h2 id="the-result">The result<a class="headerlink" href="#the-result" title="Permanent link">¶</a></h2>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="assets/charts/scores-light.svg#only-light" data-title="Score of each source of foF2, over all hours and over the hours in doubt" data-desc-position="bottom"><img alt="Score of each source of foF2, over all hours and over the hours in doubt" src="assets/charts/scores-light.svg#only-light"></a>
+<a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="assets/charts/scores-dark.svg#only-dark" data-title="Score of each source of foF2, over all hours and over the hours in doubt" data-desc-position="bottom"><img alt="Score of each source of foF2, over all hours and over the hours in doubt" src="assets/charts/scores-dark.svg#only-dark"></a></p>
+<table>
+<thead>
+<tr>
+<th>foF2 from</th>
+<th>All hours (5,392 pairs)</th>
+<th>Hours in doubt (4,947 pairs)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Monthly median</td>
+<td>0.659</td>
+<td>0.557</td>
+</tr>
+<tr>
+<td>Median corrected by TEC</td>
+<td>0.675</td>
+<td>0.590</td>
+</tr>
+<tr>
+<td>Ionosonde near the point of reflection</td>
+<td>0.687</td>
+<td>0.613</td>
+</tr>
+<tr>
+<td>Ionosonde, carried to the point with the TEC-corrected maps</td>
+<td>0.693</td>
+<td>0.618</td>
+</tr>
+</tbody>
+</table>
+<p>Mean over the pairs of beacon, receiver, band and year. An hour is in doubt when the beacon was heard
+on 10 % to 90 % of the days of that month at that hour: neither almost always open nor almost always
+closed. <a href="METHOD/#main-result">In full</a>.</p>
+<h2 id="questions-and-answers">Questions and answers<a class="headerlink" href="#questions-and-answers" title="Permanent link">¶</a></h2>
+<details class="question" open="open">
+<summary>Does correcting the median with TEC improve the prediction?</summary>
+<p>Yes, by a little. The gain over the median is 0.015 [0.014, 0.016] over all hours and 0.033
+[0.031, 0.035] over the hours in doubt (95 % intervals). It needs no ionosonde and is there on
+the five bands and in every year with enough paths.</p>
+<p><a href="METHOD/#main-result">In full: the five compared</a> ·
+<a href="METHOD/#by-band-and-year">by band and by year</a></p>
+</details>
+<details class="question">
+<summary>How much better is an ionosonde?</summary>
+<p>Better than the TEC correction by 0.013 [0.012, 0.013] over all hours and 0.023 [0.022, 0.025]
+over the hours in doubt. The TEC correction gives somewhat more than half of what an ionosonde
+gains on the median.</p>
+<p><a href="METHOD/#main-result">In full</a></p>
+</details>
+<details class="question">
+<summary>How far from the point of reflection is an ionosonde still useful?</summary>
+<p>On the hours in doubt its advantage over the TEC correction is 0.03 to 0.04 with the ionosonde
+within 750 km of the point, and 0.01 to 0.02 from there to 1,000 km. Over all hours it falls with
+each class of distance and is gone beyond 750 km, unless its foF2 is carried to the point.</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="assets/charts/distance-light.svg#only-light" data-title="Advantage of the ionosonde over the TEC correction by distance, with 95 % intervals" data-desc-position="bottom"><img alt="Advantage of the ionosonde over the TEC correction by distance, with 95 % intervals" src="assets/charts/distance-light.svg#only-light"></a>
+<a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="assets/charts/distance-dark.svg#only-dark" data-title="Advantage of the ionosonde over the TEC correction by distance, with 95 % intervals" data-desc-position="bottom"><img alt="Advantage of the ionosonde over the TEC correction by distance, with 95 % intervals" src="assets/charts/distance-dark.svg#only-dark"></a></p>
+<p><a href="METHOD/#by-distance">In full: by distance</a> ·
+<a href="METHOD/#by-direction">by direction</a></p>
+</details>
+<details class="question">
+<summary>What is the best of what was tried?</summary>
+<p>The two together: the foF2 of the ionosonde carried to the point of reflection with the
+TEC-corrected maps. It is the best of the five, or within 0.001 of the best, in every class of
+distance. Taking the factor M(3000)F2 from the ionosonde as well does not help.</p>
+<p><a href="METHOD/#by-distance">In full: by distance</a> ·
+<a href="METHOD/#own-factor">the factor of the ionosonde</a></p>
+</details>
+<details class="question">
+<summary>When does the TEC correction help most?</summary>
+<p>With a disturbed geomagnetic field: 0.068 over the median with Kp of 4 or more, twice its gain
+over all the hours in doubt. More by night (0.047) than by day (0.030), and least from November
+to February (0.024). More on 10 m than on 20 m.</p>
+<p><a href="METHOD/#by-conditions">In full: by time of day, activity and season</a></p>
+</details>
+<details class="question">
+<summary>Does it hold everywhere?</summary>
+<p>No. This is a result for mid-latitudes of the northern hemisphere, where nearly all of these
+paths are. On the 39 pairs with the middle of the path south of the equator, most of them at low
+latitudes in South America with the ionosonde far from the point of reflection, the ionosonde as
+measured did worse than the TEC correction, by 0.016 on the hours in doubt, and reached it only
+when carried to the point.</p>
+<p><a href="METHOD/#south">In full: paths south of the equator</a></p>
+</details>
+<details class="question">
+<summary>How much of what is heard does the MUF explain?</summary>
+<p>A part, and not the larger one. The best mean score is 0.693, where 0.5 is chance. Most of what
+decides whether a beacon is heard is not in foF2; absorption, which none of the three describes,
+is one part of it, and how large a part has not been measured. The differences between the three sources of foF2 are a few hundredths.</p>
+<p><a href="METHOD/#71-in-short">In full: conclusions</a> · <a href="METHOD/#8-limits">limits</a></p>
+</details>
+<details class="question">
+<summary>And the long path?</summary>
+<p>It shows on paths beyond 14,000 km, from 20 m to 12 m, in under 1 % of the hours with beacons.
+The MUF of the long path separates those hours (0.64). That the TEC correction predicts it better
+than the median is not established: the same difference appears on the paths used as a control.</p>
+<p><a href="METHOD/#615-the-long-path">In full: the long path</a></p>
+</details>
+<details class="question">
+<summary>How firm is all this?</summary>
+<p>The order of the three holds on the five bands, by day and by night, in three parts of the year,
+with a disturbed field, and whether a path is judged by the beacon, by the stations around it or
+by either. Without 2026, whose solar index is an estimate, the figures change by 0.004 at most.
+Leaving out any one of the ten ionosondes that carry more than half of the hours moves no
+difference by more than 0.003.</p>
+<p><a href="METHOD/#without-2026">In full: without 2026</a> ·
+<a href="METHOD/#leaving-one-out">one ionosonde left out</a> ·
+<a href="METHOD/#by-stations">judged by stations</a></p>
+</details>
+<div class="admonition warning">
+<p class="admonition-title">What it does not show</p>
+<ul>
+<li>No comparison was made with a map that assimilates ionosondes, such as those that radio
+  amateurs use every day. Here only the nearest ionosonde is used.</li>
+<li>The intervals describe the variation between days, not what another set of ionosondes and
+  receivers would give. Some classes of distance rest largely on one ionosonde.</li>
+<li>The TEC maps are a product available some hours later, not a real-time one.</li>
+<li>A signal that arrives off the great circle, along the twilight line or by sporadic E is
+  outside what the three predict.</li>
+<li>Absorption is not modelled by any of the three.</li>
+<li>The seasonal pattern of the scores is reported and not explained.</li>
+</ul>
+<p><a href="METHOD/#8-limits">All the limits</a> · <a href="ROADMAP/#what-comes-next">what is pending</a></p>
+</div>
+<h2 id="read-on">Read on<a class="headerlink" href="#read-on" title="Permanent link">¶</a></h2>
+<ul>
+<li><a href="METHOD/#614-the-ionosonde-the-tec-correction-and-the-median-on-the-same-paths">The main result in full</a>:
+  section 6.14 of the method, with every table behind this page.</li>
+<li><a href="METHOD/">Method and results</a>: the data, the definitions, every result with its numbers, the
+  conclusions and the limits. It keeps the order of the work, so an earlier pilot comes first.</li>
+<li><a href="DATASET/">The data set</a>: the tables behind the results and how to build them again.</li>
+<li><a href="ROADMAP/">What is done and what is pending</a>, with the steps to reproduce every result.</li>
+<li><a href="ACKNOWLEDGEMENTS/">Acknowledgements</a>.</li>
+</ul>
+<h2 id="data-and-credit">Data and credit<a class="headerlink" href="#data-and-credit" title="Permanent link">¶</a></h2>
+<p>Reception reports: Reverse Beacon Network. Beacons: NCDXF/IARU International Beacon Project. TEC maps:
+UPC-IonSAT. Median maps: CCIR, as computed by PyIRI. Sunspot numbers: SILSO, Royal Observatory of
+Belgium. Ionosonde measurements: the Global Ionosphere Radio Observatory (Reinisch and Galkin, 2011), under licence CC BY-NC-SA 4.0 and the Rules of the
+Road of the Lowell GIRO Data Center; the measurements themselves are not part of this site.
+Geomagnetic and solar indices: NASA OMNI, GFZ Potsdam, NOAA. Full references are in
+<a href="METHOD/#references">Method and results</a>, and the stations and institutions in
+<a href="ACKNOWLEDGEMENTS/">Acknowledgements</a>.</p>
+
+
+
+
+
+
+
+
+
+  
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden="">
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"></path></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer">
+        
+        
+          
+          <a href="METHOD/" class="md-footer__link md-footer__link--next" aria-label="Next: Method and results">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Method and results
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"></path></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      © 2026 LU5DX · Text CC BY-SA 4.0 · Code GNU GPL v3 · Ionosonde data are not included and remain under the licence of GIRO
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": ".", "features": ["navigation.tabs", "navigation.sections", "navigation.top", "navigation.footer", "navigation.indexes", "toc.follow", "search.suggest", "search.highlight", "content.tooltips", "content.tabs.link"], "search": "assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+        <script src="assets/mathjax.js"></script>
+      
+        <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+      
+    
+  
+<script id="init-glightbox">const lightbox = GLightbox({"touchNavigation": true, "loop": false, "zoomable": true, "draggable": false, "openEffect": "zoom", "closeEffect": "zoom", "slideEffect": "slide"});
+document$.subscribe(()=>{ lightbox.reload(); });
+</script></body></html>

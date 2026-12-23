@@ -2491,7 +2491,7 @@ mean TEC on 11 May 2024, unweighted mean over the grid, maps of the hour itself:
 </tbody>
 </table>
 <h3 id="25-median-ionosphere">2.5 Median ionosphere<a class="headerlink" href="#25-median-ionosphere" title="Permanent link">¶</a></h3>
-<p>foF2 and M(3000)F2 from the CCIR maps through PyIRI, which returns each at IG12 = 0 and IG12 = 100.
+<p>The median foF2 and M(3000)F2 are taken from the CCIR maps through PyIRI, which returns each at IG12 = 0 and IG12 = 100.
 The value of a month is taken linearly between the two at the IG12 of that month read from the IRI
 indices file, extrapolated below 0 and capped at 150. Differences from IRI itself: the same index is
 used for M(3000)F2 (IRI uses Rz12), and the median is constant within a month (IRI interpolates
@@ -2499,7 +2499,7 @@ between months).</p>
 <p>IG12 over the three years: 90.1 to 44.4 during 2015, −10.1 to −13.3 during 2019, 113.5 to 129.0
 during 2024.</p>
 <h3 id="26-ionosondes">2.6 Ionosondes<a class="headerlink" href="#26-ionosondes" title="Permanent link">¶</a></h3>
-<p>foF2 from GIRO for twelve stations, March and September of 2015, 2019 and 2024; 44 of the 72
+<p>For the pilot, foF2 was taken from GIRO for twelve stations, March and September of 2015, 2019 and 2024; 44 of the 72
 station-months have data. Values scaled automatically with a confidence score below 70 are discarded;
 manually scaled values are kept. One value per hour and day is the median of the soundings of that
 hour.</p>
@@ -2644,7 +2644,7 @@ of section 6.3 use the first; section 6.4 compares the five.</p>
 <div class="arithmatex">\[ d_{max} = 4780 + \left(12610 + \frac{2140}{x^2} - \frac{49720}{x^4} + \frac{688900}{x^6}\right)\left(\frac{1}{B} - 0.303\right) \ \text{km} \]</div>
 <div class="arithmatex">\[ F2(D)MUF = \left[1 + \frac{C_D}{C_{3000}}\,(B - 1)\right] f_oF2 \]</div>
 <div class="arithmatex">\[ C_D = 0.74 - 0.591 Z - 0.424 Z^2 - 0.090 Z^3 + 0.088 Z^4 + 0.181 Z^5 + 0.096 Z^6, \qquad Z = 1 - \frac{2D}{d_{max}} \]</div>
-<p>with <span class="arithmatex">\(C_{3000}\)</span> the value of <span class="arithmatex">\(C_D\)</span> at 3000 km.</p>
+<p>Here <span class="arithmatex">\(C_{3000}\)</span> is the value of <span class="arithmatex">\(C_D\)</span> at 3000 km.</p>
 <p>For a path longer than dmax the Recommendation takes F2(dmax)MUF at two control points, each at half
 the hop length d0 of the lowest-order mode from one end. Here the number of hops is the smallest
 whole number of hops no longer than dmax, with dmax from the median layer at the middle of the path,
@@ -2822,6 +2822,14 @@ history predictor of section 5.4 was not computed for the beacons.</p>
 which the skimmer was busy elsewhere in its passband, or the beacon was off for part of a day in which
 it was reported.</p>
 <h2 id="6-results">6. Results<a class="headerlink" href="#6-results" title="Permanent link">¶</a></h2>
+<div class="admonition info">
+<p class="admonition-title">Two studies in this chapter</p>
+<p><strong>Sections 6.1 to 6.12 are the pilot:</strong> the years 2015, 2019 and 2024, the bands of 15 m and
+10 m, paths out of Argentina and then the beacons. Every table in them carries those three
+years only.</p>
+<p><strong>Sections 6.13 to 6.15 are the main study:</strong> every year from 2011 to 2026 and five bands. Its
+result is <a href="#614-the-ionosonde-the-tec-correction-and-the-median-on-the-same-paths">section 6.14</a>.</p>
+</div>
 <h3 id="61-median-of-the-maps-against-the-median-measured">6.1 Median of the maps against the median measured<a class="headerlink" href="#61-median-of-the-maps-against-the-median-measured" title="Permanent link">¶</a></h3>
 <p>Ratio of the monthly median foF2 of the maps to that measured, by local solar time (night 22 to 04,
 morning 05 to 09, midday 10 to 14, evening 15 to 21). A: IG12 as read. B: IG12 not allowed below 0.
@@ -4437,7 +4445,8 @@ has no value and the other path is used alone.</p>
 <h3 id="65-hours-heard-that-the-median-muf-gave-as-closed">6.5 Hours heard that the median MUF gave as closed<a class="headerlink" href="#65-hours-heard-that-the-median-muf-gave-as-closed" title="Permanent link">¶</a></h3>
 <p>For P.1240 with dmax ≤ 3000 km, <a href="../results/pilot-misses-p1240-3000.txt">results/pilot-misses-p1240-3000.txt</a>
 counts by UTC hour the hours heard in which the median MUF, by the better path, was below 0.85 of the
-band. They are not spread evenly over the opening. They concentrate in its first hours:</p>
+band. They are not spread evenly over the opening. They concentrate in its first hours, as in these
+examples, and less markedly in its last ones:</p>
 <table>
 <thead>
 <tr>
@@ -4474,8 +4483,8 @@ band. They are not spread evenly over the opening. They concentrate in its first
 </tr>
 </tbody>
 </table>
-<p>and, less markedly, in its last ones (Buenos Aires heard at New York on 10 m in 2024, 01–03 UTC: 19
-of 24). The band is heard earlier and later than the median basic MUF allows: the opening predicted
+<p>An example of the last hours is Buenos Aires heard at New York on 10 m in 2024, 01–03 UTC: 19 of 24.
+The band is heard earlier and later than the median basic MUF allows: the opening predicted
 is narrower than the one observed. The hours given as closed do not concentrate in the evening of
 the equatorial crossing, as they would if evening transequatorial modes were their main cause.</p>
 <p>One case is of level rather than of time: New York heard at Buenos Aires on 15 m in 2019, where 609
@@ -5201,6 +5210,10 @@ MUF by P.1240 with dmax ≤ 3000 km; mean AUC over the usable pairs
 The stations add sensitivity and coverage, which matter for describing when a path opens, and they
 bring with them the habits of their operators.</p>
 <h3 id="613-five-bands-and-sixteen-years">6.13 Five bands and sixteen years<a class="headerlink" href="#613-five-bands-and-sixteen-years" title="Permanent link">¶</a></h3>
+<div class="admonition info">
+<p class="admonition-title">The main study starts here</p>
+<p>From this section on, every year from 2011 to 2026 and the five bands of the beacons.</p>
+</div>
 <p>After the pilot, the tables were rebuilt as a data set covering nine bands for stations, five for the
 beacons, and 2011 to 2026 for the predictions (<a href="../DATASET/">DATASET.md</a>). The first question put to
 it repeats section 6.9 on all of it: the share of hours in which the beacon is heard, by what the
@@ -5278,7 +5291,7 @@ forecast. An outside review pointed out the three, and each was put to the test;
 result with them corrected. What each correction changed is given under "What the corrections
 changed".</p>
 <h4 id="ionosondes-used">Ionosondes<a class="headerlink" href="#ionosondes-used" title="Permanent link">¶</a></h4>
-<p>foF2 was requested from GIRO for 2011 to 2026 and for every station code known to us
+<p>Values of foF2 were requested from GIRO for 2011 to 2026 and for every station code known to us
 (those listed by the station table of prop.kc2g.com, which gives only codes and places, and
 others): 73 stations returned data, 4.58 million hours with foF2 (<code>sondes</code>, <a href="../DATASET/">DATASET.md</a>).
 The value of an hour is the median of the soundings from hh:00 to hh:59, the hour over which reports
@@ -5898,10 +5911,388 @@ distant ionosonde there has to be carried to the point to be of use.</p>
 </tr>
 </tbody>
 </table>
-<p>Both differences fall from 10 m to 20 m. By year, on the edge, the ionosonde is clearly above TEC in
-every year from 2014 on, by 0.008 (2014) to 0.031 (2021 and 2026), and TEC clearly above the median
-in every year from 2012 on, by 0.020 to 0.040. Over all hours the ionosonde as measured is not clearly
-above TEC in 2013, 2014, 2018 and 2019. The years 2011 to 2013 have 3, 23 and 33 usable pairs.</p>
+<p>Both differences fall from 10 m to 20 m.</p>
+<p>By year, every year from 2011 to 2026:</p>
+<p><strong>All hours.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Year</th>
+<th>Pairs</th>
+<th>Median</th>
+<th>TEC</th>
+<th>Ionosonde</th>
+<th>Carried by TEC</th>
+<th>TEC − median</th>
+<th>Ionosonde − TEC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2011</td>
+<td>3</td>
+<td>0.637</td>
+<td>0.636</td>
+<td>0.617</td>
+<td>0.642</td>
+<td>0.000 [−0.021, +0.019]</td>
+<td>−0.019 [−0.054, +0.015]</td>
+</tr>
+<tr>
+<td>2012</td>
+<td>23</td>
+<td>0.534</td>
+<td>0.544</td>
+<td>0.575</td>
+<td>0.572</td>
+<td>+0.010 [−0.003, +0.023]</td>
+<td>+0.031 [+0.019, +0.044]</td>
+</tr>
+<tr>
+<td>2013</td>
+<td>33</td>
+<td>0.569</td>
+<td>0.595</td>
+<td>0.598</td>
+<td>0.596</td>
+<td>+0.026 [+0.016, +0.033]</td>
+<td>+0.003 [−0.007, +0.013]</td>
+</tr>
+<tr>
+<td>2014</td>
+<td>238</td>
+<td>0.615</td>
+<td>0.629</td>
+<td>0.631</td>
+<td>0.637</td>
+<td>+0.014 [+0.009, +0.019]</td>
+<td>+0.001 [−0.003, +0.006]</td>
+</tr>
+<tr>
+<td>2015</td>
+<td>226</td>
+<td>0.636</td>
+<td>0.649</td>
+<td>0.668</td>
+<td>0.674</td>
+<td>+0.013 [+0.009, +0.018]</td>
+<td>+0.018 [+0.014, +0.022]</td>
+</tr>
+<tr>
+<td>2016</td>
+<td>193</td>
+<td>0.678</td>
+<td>0.696</td>
+<td>0.708</td>
+<td>0.715</td>
+<td>+0.018 [+0.014, +0.022]</td>
+<td>+0.012 [+0.007, +0.016]</td>
+</tr>
+<tr>
+<td>2017</td>
+<td>238</td>
+<td>0.636</td>
+<td>0.653</td>
+<td>0.668</td>
+<td>0.673</td>
+<td>+0.017 [+0.012, +0.022]</td>
+<td>+0.015 [+0.011, +0.020]</td>
+</tr>
+<tr>
+<td>2018</td>
+<td>238</td>
+<td>0.665</td>
+<td>0.675</td>
+<td>0.677</td>
+<td>0.684</td>
+<td>+0.010 [+0.007, +0.014]</td>
+<td>+0.002 [−0.003, +0.006]</td>
+</tr>
+<tr>
+<td>2019</td>
+<td>266</td>
+<td>0.669</td>
+<td>0.685</td>
+<td>0.685</td>
+<td>0.694</td>
+<td>+0.016 [+0.012, +0.019]</td>
+<td>+0.001 [−0.004, +0.005]</td>
+</tr>
+<tr>
+<td>2020</td>
+<td>209</td>
+<td>0.700</td>
+<td>0.704</td>
+<td>0.718</td>
+<td>0.723</td>
+<td>+0.005 [0.000, +0.009]</td>
+<td>+0.014 [+0.007, +0.021]</td>
+</tr>
+<tr>
+<td>2021</td>
+<td>456</td>
+<td>0.660</td>
+<td>0.675</td>
+<td>0.694</td>
+<td>0.701</td>
+<td>+0.015 [+0.012, +0.018]</td>
+<td>+0.019 [+0.015, +0.022]</td>
+</tr>
+<tr>
+<td>2022</td>
+<td>622</td>
+<td>0.652</td>
+<td>0.669</td>
+<td>0.684</td>
+<td>0.689</td>
+<td>+0.016 [+0.013, +0.019]</td>
+<td>+0.015 [+0.012, +0.018]</td>
+</tr>
+<tr>
+<td>2023</td>
+<td>568</td>
+<td>0.665</td>
+<td>0.684</td>
+<td>0.693</td>
+<td>0.699</td>
+<td>+0.019 [+0.015, +0.023]</td>
+<td>+0.009 [+0.006, +0.012]</td>
+</tr>
+<tr>
+<td>2024</td>
+<td>577</td>
+<td>0.651</td>
+<td>0.662</td>
+<td>0.677</td>
+<td>0.681</td>
+<td>+0.012 [+0.008, +0.015]</td>
+<td>+0.014 [+0.012, +0.017]</td>
+</tr>
+<tr>
+<td>2025</td>
+<td>697</td>
+<td>0.666</td>
+<td>0.683</td>
+<td>0.692</td>
+<td>0.697</td>
+<td>+0.018 [+0.014, +0.021]</td>
+<td>+0.008 [+0.006, +0.010]</td>
+</tr>
+<tr>
+<td>2026</td>
+<td>805</td>
+<td>0.676</td>
+<td>0.692</td>
+<td>0.712</td>
+<td>0.718</td>
+<td>+0.016 [+0.012, +0.020]</td>
+<td>+0.020 [+0.017, +0.023]</td>
+</tr>
+<tr>
+<td>All</td>
+<td>5,392</td>
+<td>0.659</td>
+<td>0.675</td>
+<td>0.687</td>
+<td>0.693</td>
+<td>+0.015 [+0.014, +0.016]</td>
+<td>+0.013 [+0.012, +0.013]</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Hours on the edge.</strong></p>
+<table>
+<thead>
+<tr>
+<th>Year</th>
+<th>Pairs</th>
+<th>Median</th>
+<th>TEC</th>
+<th>Ionosonde</th>
+<th>Carried by TEC</th>
+<th>TEC − median</th>
+<th>Ionosonde − TEC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2011</td>
+<td>2</td>
+<td>0.546</td>
+<td>0.550</td>
+<td>0.524</td>
+<td>0.549</td>
+<td>+0.005 [−0.031, +0.040]</td>
+<td>−0.026 [−0.082, +0.036]</td>
+</tr>
+<tr>
+<td>2012</td>
+<td>23</td>
+<td>0.509</td>
+<td>0.539</td>
+<td>0.573</td>
+<td>0.568</td>
+<td>+0.030 [+0.012, +0.047]</td>
+<td>+0.034 [+0.018, +0.051]</td>
+</tr>
+<tr>
+<td>2013</td>
+<td>30</td>
+<td>0.505</td>
+<td>0.530</td>
+<td>0.527</td>
+<td>0.529</td>
+<td>+0.025 [+0.012, +0.037]</td>
+<td>−0.003 [−0.016, +0.011]</td>
+</tr>
+<tr>
+<td>2014</td>
+<td>219</td>
+<td>0.543</td>
+<td>0.574</td>
+<td>0.582</td>
+<td>0.587</td>
+<td>+0.030 [+0.023, +0.037]</td>
+<td>+0.008 [+0.003, +0.014]</td>
+</tr>
+<tr>
+<td>2015</td>
+<td>205</td>
+<td>0.555</td>
+<td>0.589</td>
+<td>0.619</td>
+<td>0.624</td>
+<td>+0.034 [+0.027, +0.040]</td>
+<td>+0.029 [+0.022, +0.036]</td>
+</tr>
+<tr>
+<td>2016</td>
+<td>178</td>
+<td>0.563</td>
+<td>0.603</td>
+<td>0.624</td>
+<td>0.630</td>
+<td>+0.039 [+0.032, +0.045]</td>
+<td>+0.021 [+0.015, +0.028]</td>
+</tr>
+<tr>
+<td>2017</td>
+<td>216</td>
+<td>0.535</td>
+<td>0.567</td>
+<td>0.595</td>
+<td>0.597</td>
+<td>+0.033 [+0.026, +0.039]</td>
+<td>+0.027 [+0.022, +0.033]</td>
+</tr>
+<tr>
+<td>2018</td>
+<td>217</td>
+<td>0.537</td>
+<td>0.560</td>
+<td>0.584</td>
+<td>0.588</td>
+<td>+0.023 [+0.018, +0.028]</td>
+<td>+0.024 [+0.018, +0.030]</td>
+</tr>
+<tr>
+<td>2019</td>
+<td>238</td>
+<td>0.549</td>
+<td>0.581</td>
+<td>0.599</td>
+<td>0.606</td>
+<td>+0.032 [+0.026, +0.036]</td>
+<td>+0.019 [+0.013, +0.025]</td>
+</tr>
+<tr>
+<td>2020</td>
+<td>191</td>
+<td>0.560</td>
+<td>0.580</td>
+<td>0.605</td>
+<td>0.610</td>
+<td>+0.020 [+0.013, +0.026]</td>
+<td>+0.025 [+0.015, +0.034]</td>
+</tr>
+<tr>
+<td>2021</td>
+<td>414</td>
+<td>0.548</td>
+<td>0.577</td>
+<td>0.608</td>
+<td>0.614</td>
+<td>+0.029 [+0.025, +0.034]</td>
+<td>+0.031 [+0.027, +0.035]</td>
+</tr>
+<tr>
+<td>2022</td>
+<td>576</td>
+<td>0.560</td>
+<td>0.591</td>
+<td>0.617</td>
+<td>0.622</td>
+<td>+0.031 [+0.026, +0.035]</td>
+<td>+0.027 [+0.023, +0.031]</td>
+</tr>
+<tr>
+<td>2023</td>
+<td>532</td>
+<td>0.564</td>
+<td>0.603</td>
+<td>0.620</td>
+<td>0.625</td>
+<td>+0.039 [+0.032, +0.045]</td>
+<td>+0.018 [+0.014, +0.022]</td>
+</tr>
+<tr>
+<td>2024</td>
+<td>527</td>
+<td>0.567</td>
+<td>0.595</td>
+<td>0.619</td>
+<td>0.622</td>
+<td>+0.027 [+0.022, +0.033]</td>
+<td>+0.024 [+0.020, +0.028]</td>
+</tr>
+<tr>
+<td>2025</td>
+<td>640</td>
+<td>0.563</td>
+<td>0.600</td>
+<td>0.615</td>
+<td>0.619</td>
+<td>+0.037 [+0.032, +0.043]</td>
+<td>+0.016 [+0.013, +0.019]</td>
+</tr>
+<tr>
+<td>2026</td>
+<td>739</td>
+<td>0.560</td>
+<td>0.601</td>
+<td>0.632</td>
+<td>0.637</td>
+<td>+0.040 [+0.034, +0.046]</td>
+<td>+0.031 [+0.026, +0.036]</td>
+</tr>
+<tr>
+<td>All</td>
+<td>4,947</td>
+<td>0.557</td>
+<td>0.590</td>
+<td>0.613</td>
+<td>0.618</td>
+<td>+0.033 [+0.031, +0.035]</td>
+<td>+0.023 [+0.022, +0.025]</td>
+</tr>
+</tbody>
+</table>
+<p>On the edge the TEC correction is clearly above the median in every year from 2012 on, by 0.020 to
+0.040, and the ionosonde clearly above the TEC correction in 2012 and in every year from 2014 on, by
+0.008 (2014) to 0.034 (2012). Over all hours the ionosonde as measured is not clearly above TEC in
+2011, 2013, 2014, 2018 and 2019, and the TEC correction not clearly above the median in 2011 and 2012.
+The first three years have few pairs: 3, 23 and 33 over all hours. No year reverses the order with an
+interval clear of zero.</p>
 <h4 id="by-stations">Judged by the stations near the beacon<a class="headerlink" href="#by-stations" title="Permanent link">¶</a></h4>
 <p>The same pairs and hours, with "heard" as some station
 within 500 km of the beacon reported by the same skimmer, or as either that or the beacon; the edge

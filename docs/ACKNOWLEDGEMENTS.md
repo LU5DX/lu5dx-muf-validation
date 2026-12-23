@@ -10,30 +10,43 @@ They are not included in this repository, and no use is made of them here other 
 non-commercial one.
 
 We thank the Lowell GIRO Data Center and the institutions and staff that operate the 48 stations
-whose soundings were used (section 6.14 of [the method](METHOD.md)):
+whose soundings were used (section 6.14 of [the method](METHOD.md)).
 
-| Operated by | Stations (URSI code) |
+Twenty-two of them belong to networks and institutions named in the
+[acknowledgements of GIRO](https://giro.uml.edu/didbase/acknowledgements.html), given here as that
+page gives them:
+
+| Network or institution | Stations (URSI code) |
 |---|---|
-| United States Space Force, Space Systems Command, NEXION network | Alpena (AL945), Eglin AFB (EG931), Fairford (FF051), Learmonth (LM42B), Point Arguello (PA836), San Vito (VT139) |
-| National Institute for Space Research (INPE), Brazil, through the EMBRACE program | Boa Vista (BVJ03), Cachoeira Paulista (CAJ2M), Campo Grande (CGK21) |
-| South African National Space Agency (SANSA) | Hermanus (HE13N), Louisvale (LV12P), Madimbo (MU12K) |
-| Institute of Geology and Geophysics, Chinese Academy of Sciences (IGGCAS) | Beijing (BP440), Mohe (MH453), Sanya (SA418), Wuhan (WU430) |
-| Siberian Branch of the Russian Academy of Sciences | Irkutsk (IR352), Norilsk (NO369) |
-| Observatori de l'Ebre | Roquetes (EB040) |
-| Leibniz Institute of Atmospheric Physics, Field Station Juliusruh | Juliusruh (JR055) |
-| Royal Meteorological Institute of Belgium | Dourbes (DB049) |
-| Tromsø Geophysical Observatory, UiT The Arctic University of Norway | Tromsø (TR169) |
-| University of Alaska Fairbanks | Gakona (GA762) |
-| National Observatory of Athens | Athens (AT138) |
-| Instituto Nacional de Técnica Aeroespacial (INTA) | El Arenosillo (EA036) |
-| Instituto Geofísico del Perú | Jicamarca (JI91J) |
-| Istituto Nazionale di Geofisica e Vulcanologia (INGV) | Rome (RO041) |
-| University of Massachusetts Lowell | Millstone Hill (MHJ45) |
+| USSF SSC NEXION network | Alpena (AL945), Eglin AFB (EG931), Fairford (FF051), Learmonth (LM42B), San Vito (VT139) |
+| INPE network, Brazil | Boa Vista (BVJ03), Cachoeira Paulista (CAJ2M), Campo Grande (CGK21) |
+| South African network | Hermanus (HE13N), Louisvale (LV12P), Madimbo (MU12K) |
+| IGGCAS space environment observation chain, China | Beijing (BP440), Mohe (MH453), Sanya (SA418), Wuhan (WU430) |
+| Siberian Branch, Russian Academy of Sciences | Irkutsk (IR352), Norilsk (NO369) |
+| Observatory of Ebre, Spain | Roquetes (EB040) |
+| Leibniz Institute of Atmospheric Physics, Field Station Juliusruh, Germany | Juliusruh (JR055) |
+| Royal Meteorological Institute (RMI), Belgium | Dourbes (DB049) |
+| Tromsø Geophysical Observatory, Norway | Tromsø (TR169) |
+| University of Alaska Fairbanks (UAF), United States | Gakona (GA762) |
 
-and the operators of Austin (AU930), Boulder (BC840), Chilton (RL052), Elektrougli (MO156), Gibilmanna
-(GM037), I-Cheon (IC437), Idaho National Laboratory (IF843), Jeju (JJ433), Kaliningrad (KL154),
-Khabarovsk (KB547), Melrose (ME929), Moscow (MA155, MO155), Nicosia (NI135), Novosibirsk (NV355),
-Průhonice (PQ052), Ramey (PRJ18), Santa Maria (SMK29), Sopron (SO148) and Wallops Island (WP937).
+That page, last revised in February 2021, has no entry for the other twenty-six. We thank their
+operators equally, and list the stations by country until the name of each provider is confirmed:
+
+| Country | Stations (URSI code) |
+|---|---|
+| Brazil | Santa Maria (SMK29) |
+| Cyprus | Nicosia (NI135) |
+| Czech Republic | Průhonice (PQ052) |
+| Greece | Athens (AT138) |
+| Hungary | Sopron (SO148) |
+| Italy | Gibilmanna (GM037), Rome (RO041) |
+| Peru | Jicamarca (JI91J) |
+| Puerto Rico | Ramey (PRJ18) |
+| Republic of Korea | I-Cheon (IC437), Jeju (JJ433) |
+| Russia | Elektrougli (MO156), Kaliningrad (KL154), Khabarovsk (KB547), Moscow (MA155, MO155), Novosibirsk (NV355) |
+| Spain | El Arenosillo (EA036) |
+| United Kingdom | Chilton (RL052) |
+| United States | Austin (AU930), Boulder (BC840), Idaho National Laboratory (IF843), Melrose (ME929), Millstone Hill (MHJ45), Point Arguello (PA836), Wallops Island (WP937) |
 
 ## Other data
 

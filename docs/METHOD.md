@@ -112,7 +112,7 @@ mean TEC on 11 May 2024, unweighted mean over the grid, maps of the hour itself:
 
 ### 2.5 Median ionosphere
 
-foF2 and M(3000)F2 from the CCIR maps through PyIRI, which returns each at IG12 = 0 and IG12 = 100.
+The median foF2 and M(3000)F2 are taken from the CCIR maps through PyIRI, which returns each at IG12 = 0 and IG12 = 100.
 The value of a month is taken linearly between the two at the IG12 of that month read from the IRI
 indices file, extrapolated below 0 and capped at 150. Differences from IRI itself: the same index is
 used for M(3000)F2 (IRI uses Rz12), and the median is constant within a month (IRI interpolates
@@ -123,7 +123,7 @@ during 2024.
 
 ### 2.6 Ionosondes
 
-foF2 from GIRO for twelve stations, March and September of 2015, 2019 and 2024; 44 of the 72
+For the pilot, foF2 was taken from GIRO for twelve stations, March and September of 2015, 2019 and 2024; 44 of the 72
 station-months have data. Values scaled automatically with a confidence score below 70 are discarded;
 manually scaled values are kept. One value per hour and day is the median of the soundings of that
 hour.
@@ -217,7 +217,7 @@ of section 6.3 use the first; section 6.4 compares the five.
 
 \[ C_D = 0.74 - 0.591 Z - 0.424 Z^2 - 0.090 Z^3 + 0.088 Z^4 + 0.181 Z^5 + 0.096 Z^6, \qquad Z = 1 - \frac{2D}{d_{max}} \]
 
-with \(C_{3000}\) the value of \(C_D\) at 3000 km.
+Here \(C_{3000}\) is the value of \(C_D\) at 3000 km.
 
 For a path longer than dmax the Recommendation takes F2(dmax)MUF at two control points, each at half
 the hop length d0 of the lowest-order mode from one end. Here the number of hops is the smallest
@@ -386,6 +386,15 @@ which the skimmer was busy elsewhere in its passband, or the beacon was off for 
 it was reported.
 
 ## 6. Results
+
+!!! info "Two studies in this chapter"
+
+    **Sections 6.1 to 6.12 are the pilot:** the years 2015, 2019 and 2024, the bands of 15 m and
+    10 m, paths out of Argentina and then the beacons. Every table in them carries those three
+    years only.
+
+    **Sections 6.13 to 6.15 are the main study:** every year from 2011 to 2026 and five bands. Its
+    result is [section 6.14](#614-the-ionosonde-the-tec-correction-and-the-median-on-the-same-paths).
 
 ### 6.1 Median of the maps against the median measured
 
@@ -679,7 +688,8 @@ has no value and the other path is used alone.
 
 For P.1240 with dmax ≤ 3000 km, [results/pilot-misses-p1240-3000.txt](results/pilot-misses-p1240-3000.txt)
 counts by UTC hour the hours heard in which the median MUF, by the better path, was below 0.85 of the
-band. They are not spread evenly over the opening. They concentrate in its first hours:
+band. They are not spread evenly over the opening. They concentrate in its first hours, as in these
+examples, and less markedly in its last ones:
 
 | Direction, band, year | First hours of the opening | Later |
 |---|---|---|
@@ -689,8 +699,8 @@ band. They are not spread evenly over the opening. They concentrate in its first
 | Tokyo heard at Buenos Aires, 10 m, 2024 | 20–21 UTC: 33 of 34 | 22–23 UTC: 0 of 60 |
 | New York heard at Buenos Aires, 15 m, 2019 | 11–12 UTC: 99 of 99 | 17 UTC: 34 of 164; 21 UTC: 0 of 167 |
 
-and, less markedly, in its last ones (Buenos Aires heard at New York on 10 m in 2024, 01–03 UTC: 19
-of 24). The band is heard earlier and later than the median basic MUF allows: the opening predicted
+An example of the last hours is Buenos Aires heard at New York on 10 m in 2024, 01–03 UTC: 19 of 24.
+The band is heard earlier and later than the median basic MUF allows: the opening predicted
 is narrower than the one observed. The hours given as closed do not concentrate in the evening of
 the equatorial crossing, as they would if evening transequatorial modes were their main cause.
 
@@ -983,6 +993,10 @@ bring with them the habits of their operators.
 
 ### 6.13 Five bands and sixteen years
 
+!!! info "The main study starts here"
+
+    From this section on, every year from 2011 to 2026 and the five bands of the beacons.
+
 After the pilot, the tables were rebuilt as a data set covering nine bands for stations, five for the
 beacons, and 2011 to 2026 for the predictions ([DATASET.md](DATASET.md)). The first question put to
 it repeats section 6.9 on all of it: the share of hours in which the beacon is heard, by what the
@@ -1020,7 +1034,7 @@ changed".
 
 #### Ionosondes { #ionosondes-used }
 
-foF2 was requested from GIRO for 2011 to 2026 and for every station code known to us
+Values of foF2 were requested from GIRO for 2011 to 2026 and for every station code known to us
 (those listed by the station table of prop.kc2g.com, which gives only codes and places, and
 others): 73 stations returned data, 4.58 million hours with foF2 (`sondes`, [DATASET.md](DATASET.md)).
 The value of an hour is the median of the soundings from hh:00 to hh:59, the hour over which reports
@@ -1213,10 +1227,60 @@ distant ionosonde there has to be carried to the point to be of use.
 | 17 m | 0.666 | 0.681 | 0.692 | 0.697 | 0.559 | 0.588 | 0.609 | 0.614 |
 | 20 m | 0.624 | 0.636 | 0.646 | 0.649 | 0.556 | 0.577 | 0.597 | 0.599 |
 
-Both differences fall from 10 m to 20 m. By year, on the edge, the ionosonde is clearly above TEC in
-every year from 2014 on, by 0.008 (2014) to 0.031 (2021 and 2026), and TEC clearly above the median
-in every year from 2012 on, by 0.020 to 0.040. Over all hours the ionosonde as measured is not clearly
-above TEC in 2013, 2014, 2018 and 2019. The years 2011 to 2013 have 3, 23 and 33 usable pairs.
+Both differences fall from 10 m to 20 m.
+
+By year, every year from 2011 to 2026:
+
+**All hours.**
+
+| Year | Pairs | Median | TEC | Ionosonde | Carried by TEC | TEC − median | Ionosonde − TEC |
+|---|---|---|---|---|---|---|---|
+| 2011 | 3 | 0.637 | 0.636 | 0.617 | 0.642 | 0.000 [−0.021, +0.019] | −0.019 [−0.054, +0.015] |
+| 2012 | 23 | 0.534 | 0.544 | 0.575 | 0.572 | +0.010 [−0.003, +0.023] | +0.031 [+0.019, +0.044] |
+| 2013 | 33 | 0.569 | 0.595 | 0.598 | 0.596 | +0.026 [+0.016, +0.033] | +0.003 [−0.007, +0.013] |
+| 2014 | 238 | 0.615 | 0.629 | 0.631 | 0.637 | +0.014 [+0.009, +0.019] | +0.001 [−0.003, +0.006] |
+| 2015 | 226 | 0.636 | 0.649 | 0.668 | 0.674 | +0.013 [+0.009, +0.018] | +0.018 [+0.014, +0.022] |
+| 2016 | 193 | 0.678 | 0.696 | 0.708 | 0.715 | +0.018 [+0.014, +0.022] | +0.012 [+0.007, +0.016] |
+| 2017 | 238 | 0.636 | 0.653 | 0.668 | 0.673 | +0.017 [+0.012, +0.022] | +0.015 [+0.011, +0.020] |
+| 2018 | 238 | 0.665 | 0.675 | 0.677 | 0.684 | +0.010 [+0.007, +0.014] | +0.002 [−0.003, +0.006] |
+| 2019 | 266 | 0.669 | 0.685 | 0.685 | 0.694 | +0.016 [+0.012, +0.019] | +0.001 [−0.004, +0.005] |
+| 2020 | 209 | 0.700 | 0.704 | 0.718 | 0.723 | +0.005 [0.000, +0.009] | +0.014 [+0.007, +0.021] |
+| 2021 | 456 | 0.660 | 0.675 | 0.694 | 0.701 | +0.015 [+0.012, +0.018] | +0.019 [+0.015, +0.022] |
+| 2022 | 622 | 0.652 | 0.669 | 0.684 | 0.689 | +0.016 [+0.013, +0.019] | +0.015 [+0.012, +0.018] |
+| 2023 | 568 | 0.665 | 0.684 | 0.693 | 0.699 | +0.019 [+0.015, +0.023] | +0.009 [+0.006, +0.012] |
+| 2024 | 577 | 0.651 | 0.662 | 0.677 | 0.681 | +0.012 [+0.008, +0.015] | +0.014 [+0.012, +0.017] |
+| 2025 | 697 | 0.666 | 0.683 | 0.692 | 0.697 | +0.018 [+0.014, +0.021] | +0.008 [+0.006, +0.010] |
+| 2026 | 805 | 0.676 | 0.692 | 0.712 | 0.718 | +0.016 [+0.012, +0.020] | +0.020 [+0.017, +0.023] |
+| All | 5,392 | 0.659 | 0.675 | 0.687 | 0.693 | +0.015 [+0.014, +0.016] | +0.013 [+0.012, +0.013] |
+
+**Hours on the edge.**
+
+| Year | Pairs | Median | TEC | Ionosonde | Carried by TEC | TEC − median | Ionosonde − TEC |
+|---|---|---|---|---|---|---|---|
+| 2011 | 2 | 0.546 | 0.550 | 0.524 | 0.549 | +0.005 [−0.031, +0.040] | −0.026 [−0.082, +0.036] |
+| 2012 | 23 | 0.509 | 0.539 | 0.573 | 0.568 | +0.030 [+0.012, +0.047] | +0.034 [+0.018, +0.051] |
+| 2013 | 30 | 0.505 | 0.530 | 0.527 | 0.529 | +0.025 [+0.012, +0.037] | −0.003 [−0.016, +0.011] |
+| 2014 | 219 | 0.543 | 0.574 | 0.582 | 0.587 | +0.030 [+0.023, +0.037] | +0.008 [+0.003, +0.014] |
+| 2015 | 205 | 0.555 | 0.589 | 0.619 | 0.624 | +0.034 [+0.027, +0.040] | +0.029 [+0.022, +0.036] |
+| 2016 | 178 | 0.563 | 0.603 | 0.624 | 0.630 | +0.039 [+0.032, +0.045] | +0.021 [+0.015, +0.028] |
+| 2017 | 216 | 0.535 | 0.567 | 0.595 | 0.597 | +0.033 [+0.026, +0.039] | +0.027 [+0.022, +0.033] |
+| 2018 | 217 | 0.537 | 0.560 | 0.584 | 0.588 | +0.023 [+0.018, +0.028] | +0.024 [+0.018, +0.030] |
+| 2019 | 238 | 0.549 | 0.581 | 0.599 | 0.606 | +0.032 [+0.026, +0.036] | +0.019 [+0.013, +0.025] |
+| 2020 | 191 | 0.560 | 0.580 | 0.605 | 0.610 | +0.020 [+0.013, +0.026] | +0.025 [+0.015, +0.034] |
+| 2021 | 414 | 0.548 | 0.577 | 0.608 | 0.614 | +0.029 [+0.025, +0.034] | +0.031 [+0.027, +0.035] |
+| 2022 | 576 | 0.560 | 0.591 | 0.617 | 0.622 | +0.031 [+0.026, +0.035] | +0.027 [+0.023, +0.031] |
+| 2023 | 532 | 0.564 | 0.603 | 0.620 | 0.625 | +0.039 [+0.032, +0.045] | +0.018 [+0.014, +0.022] |
+| 2024 | 527 | 0.567 | 0.595 | 0.619 | 0.622 | +0.027 [+0.022, +0.033] | +0.024 [+0.020, +0.028] |
+| 2025 | 640 | 0.563 | 0.600 | 0.615 | 0.619 | +0.037 [+0.032, +0.043] | +0.016 [+0.013, +0.019] |
+| 2026 | 739 | 0.560 | 0.601 | 0.632 | 0.637 | +0.040 [+0.034, +0.046] | +0.031 [+0.026, +0.036] |
+| All | 4,947 | 0.557 | 0.590 | 0.613 | 0.618 | +0.033 [+0.031, +0.035] | +0.023 [+0.022, +0.025] |
+
+On the edge the TEC correction is clearly above the median in every year from 2012 on, by 0.020 to
+0.040, and the ionosonde clearly above the TEC correction in 2012 and in every year from 2014 on, by
+0.008 (2014) to 0.034 (2012). Over all hours the ionosonde as measured is not clearly above TEC in
+2011, 2013, 2014, 2018 and 2019, and the TEC correction not clearly above the median in 2011 and 2012.
+The first three years have few pairs: 3, 23 and 33 over all hours. No year reverses the order with an
+interval clear of zero.
 
 #### Judged by the stations near the beacon { #by-stations }
 

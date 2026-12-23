@@ -1069,8 +1069,8 @@ Heard: the skimmer reported the beacon. Mean separation (AUC); differences with 
 The order median, TEC, ionosonde holds over all hours and over the edge. The TEC correction gives
 0.015 of the 0.028 that the ionosonde gains on the median over all hours, and 0.033 of 0.056 on the
 edge: somewhat more than half in both. Carrying the foF2 of the ionosonde to the point adds a little,
-and carrying it with the TEC-corrected medians a little more; the last is the best of the five in
-every class below.
+and carrying it with the TEC-corrected medians a little more; the last is the best of the five, or
+within 0.001 of the best, in every class of the table by distance below.
 
 Without 2026, whose solar index is estimated (see below): 0.657, 0.672, 0.683, 0.687 and 0.689 over
 all hours (4,587 pairs); 0.556, 0.588, 0.610, 0.612 and 0.614 on the edge (4,208 pairs).
@@ -1094,9 +1094,12 @@ Scores with TEC, with the ionosonde as measured and carried by TEC:
 Ionosonde as measured minus TEC, one hop: +0.028 [+0.026, +0.031], +0.022 [+0.020, +0.023], +0.015
 [+0.013, +0.018] and −0.006 [−0.010, −0.003] over all hours, from the nearest class to the farthest;
 +0.038 [+0.034, +0.041], +0.028 [+0.026, +0.031], +0.028 [+0.025, +0.031] and +0.008 [+0.005, +0.012]
-on the edge. The advantage of the ionosonde is of the same size up to 750 km and smaller beyond. As
-measured, it is level with TEC or below it at 750 to 1,000 km over all hours; carried by TEC it stays
-above TEC in every class, by 0.005 at the least. The gain from carrying it grows with the distance, to
+on the edge. On the edge the advantage of the ionosonde as measured is 0.03 to 0.04 up to 750 km and
+0.01 beyond; over all hours it falls with each class and is gone beyond 750 km, where the ionosonde as
+measured is level with TEC (two and three hops) or below it (one hop). Carried by TEC, the ionosonde
+is above TEC in every class of the table, by 0.005 at the least, and is the highest of the three
+columns in every class but one (two hops within 250 km over all hours, 0.778 against 0.779 as
+measured). The gain from carrying it grows with the distance, to
 0.011 on one hop and 0.018 on three hops at 750 to 1,000 km, all hours.
 
 **Leaving out one ionosonde at a time.** Ten ionosondes carry more than half of the hours. The
@@ -1408,7 +1411,8 @@ receivers, from 1 January 2011 to 7 December 2026 (section 6.14):
   far from the point, the order does not hold: the ionosonde as measured is below the TEC correction
   (by 0.016 on the hours in doubt), and only carried to the point does it reach it.
 - An ionosonde away from the point serves better when its foF2 is carried to the point with the
-  TEC-corrected maps: that combination is the best of those tried in every class of distance.
+  TEC-corrected maps: that combination is the best of those tried, or within 0.001 of it, in every
+  class of distance.
 - Taking the factor M(3000)F2 from the ionosonde as well adds a little on one hop and takes away on
   two and three, and values of the factor out of range do not explain it. What the ionosonde
   contributes is foF2.

@@ -110,7 +110,8 @@ maps of UPC-IonSAT and the CCIR maps through PyIRI, as in METHOD.md.
 filter of section 2.6 of METHOD.md), `soundings`. From GIRO, licence CC BY-NC-SA 4.0: the table is
 worked out from the answers kept in `out/giro/` and, like them, is not to be passed on.
 
-**sonde_muf** — 3.59 million rows, 48 stations, 2011 to 20 December 2026: `station`, `name`, `lat`,
+**sonde_muf** — 3.59 million rows, 48 stations, 2011 to 20 December 2026 (the day of the retrieval
+from GIRO; the comparisons still end on 7 December 2026, the last day of the archive of spots): `station`, `name`, `lat`,
 `lon`, `day`, `utc_hour`, `fof2` (as in `sondes`), `fof2_clean` (without the soundings set aside as
 failed scalings, METHOD.md section 6.14), `md_clean` (M(D) for 3000 km, the ratio MUF(3000)/foF2 scaled
 by the ionosonde), `mufd_clean` (MUF(3000), MHz), `soundings`, `set_aside`. From GIRO, one answer for each

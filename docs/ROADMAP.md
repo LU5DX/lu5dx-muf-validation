@@ -5,8 +5,9 @@ stands, how to reproduce it, and what remains, in the order it would be taken up
 
 ## Done
 
-- Base table of RBN spots by day, hour, band, mode and the locators of both ends: 2009 to 2026, 15 m
-  and 10 m, one file per year.
+- For the pilot, a base table of RBN spots by day, hour, band, mode and the locators of both ends:
+  2009 to 2026, 15 m and 10 m only, one file per year. The data set further down takes nine bands for
+  the stations and five for the beacons.
 - Positions of the stations heard, from three callbooks and from licence files and callsign rules.
 - Global TEC maps of 2015, 2019 and 2024 as an hourly table, with the median of the 15 days before;
   reading checked against published figures.

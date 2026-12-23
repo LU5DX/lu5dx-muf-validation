@@ -1,12 +1,17 @@
 name: Publish site
 
-# Started by hand (Actions, "Publish site", "Run workflow"). To publish on every push to main,
-# add under "on:" the lines:   push:   and   branches: [main]
+# Publishes on every push to main, and by hand from the Actions tab ("Run workflow").
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   deploy:

@@ -1,0 +1,65 @@
+NCDXF beacons and the stations near them, heard by the same skimmer in the same hour, over the testable
+hours of the usable pairs beyond 4,000 km; near: within 500 km of the beacon
+  given the beacon: of the hours in which the beacon was heard, the share with some station heard
+  given stations:   of the hours in which some station was heard, the share with the beacon heard
+
+                                 hours  beacon  stations  either   given the beacon   given stations   neither beacon nor stations
+  all                       3,005,470    7.6%      8.9%   14.8%              22.2%            19.2%          85.2%
+  15m 2015                    378,481    8.0%      8.0%   14.1%              23.4%            23.4%          85.9%
+  10m 2015                    116,892    6.4%      6.9%   11.8%              24.1%            22.3%          88.2%
+  15m 2019                    133,225    9.4%      4.0%   12.5%              10.3%            23.9%          87.5%
+  10m 2019                      1,195    4.6%      0.3%    4.7%               3.6%            66.7%          95.3%
+  15m 2024                  1,595,598    7.7%      8.4%   14.8%              15.9%            14.5%          85.2%
+  10m 2024                    780,079    7.3%     11.4%   16.0%              37.6%            24.2%          84.0%
+
+  by day of the week (UTC)
+  Monday to Friday          2,114,879    7.9%      7.2%   13.5%              19.4%            21.4%          86.5%
+  Saturday and Sunday         890,591    7.1%     12.9%   17.9%              29.6%            16.2%          82.1%
+
+  by local solar time at the beacon
+  00 to 06                    693,271    2.4%      1.3%    3.7%               4.7%             8.5%          96.3%
+  00 to 06, weekend           206,358    2.2%      2.9%    4.8%               9.4%             7.3%          95.2%
+  06 to 12                    780,944    8.7%     13.0%   19.3%              27.4%            18.3%          80.7%
+  06 to 12, weekend           231,529    7.9%     18.5%   23.6%              36.0%            15.4%          76.4%
+  12 to 18                    859,478   12.0%     14.0%   23.0%              24.6%            21.0%          77.0%
+  12 to 18, weekend           252,938   11.2%     20.0%   27.5%              32.6%            18.2%          72.5%
+  18 to 24                    671,777    6.3%      5.3%   10.7%              15.2%            18.1%          89.3%
+  18 to 24, weekend           199,766    5.9%      7.7%   12.4%              20.5%            15.6%          87.6%
+
+  by beacon
+  4U1UN New York              235,357    8.6%     30.4%   32.6%              74.5%            21.2%          67.4%
+  W6WX Mt. Umunhum, Ca        184,077    4.9%     19.5%   21.9%              50.5%            12.8%          78.1%
+  KH6RS Maui                  191,753    8.5%      6.6%   14.0%              13.6%            17.5%          86.0%
+  KH6WO Laie, Oahu              2,678    9.3%     29.0%   31.9%              69.0%            22.0%          68.1%
+  ZL6B Masterton              218,317    3.9%      3.6%    6.9%              15.5%            16.4%          93.1%
+  VK6RBP Roleystone           147,104    4.8%      1.4%    6.1%               3.6%            12.3%          93.9%
+  JA2IGY Mt. Asama            141,073    6.0%     19.5%   22.2%              54.2%            16.7%          77.8%
+  RR9O Novosibirsk            196,040   10.4%      8.7%   16.6%              23.5%            28.1%          83.4%
+  VR2B Hong Kong               67,682    5.8%      3.5%    8.6%              10.3%            17.3%          91.4%
+  4S7B Colombo                 82,190    2.7%      1.9%    4.4%               7.3%            10.2%          95.6%
+  ZS6DN Pretoria              275,373    5.3%      1.5%    6.5%               5.6%            19.0%          93.5%
+  4X6TU Tel Aviv              190,017   10.3%      6.5%   15.2%              15.8%            24.9%          84.8%
+  OH2B Lohja                  128,822    5.4%     16.8%   18.8%              63.0%            20.3%          81.2%
+  CS3B Madeira                 88,783   16.2%      4.1%   19.3%               6.5%            25.3%          80.7%
+  LU4AA Buenos Aires          275,729    5.4%     12.9%   16.1%              40.2%            16.8%          83.9%
+  OA4B Lima                   319,129    6.2%      0.7%    6.8%               1.3%            11.4%          93.2%
+  YV5B Caracas                261,346   16.7%      2.8%   18.7%               4.6%            27.0%          81.3%
+
+  by beacon, Saturday and Sunday over Monday to Friday: the share with stations given the beacon
+  4U1UN    weekdays  71.7%   weekend  82.5%
+  W6WX     weekdays  46.1%   weekend  62.9%
+  KH6RS    weekdays   8.6%   weekend  27.4%
+  KH6WO    weekdays  72.3%   weekend  56.6%
+  ZL6B     weekdays  13.9%   weekend  19.5%
+  VK6RBP   weekdays   2.5%   weekend   6.6%
+  JA2IGY   weekdays  49.0%   weekend  67.0%
+  RR9O     weekdays  18.9%   weekend  35.8%
+  VR2B     weekdays   5.7%   weekend  19.5%
+  4S7B     weekdays   8.6%   weekend   3.9%
+  ZS6DN    weekdays   5.1%   weekend   6.9%
+  4X6TU    weekdays  11.7%   weekend  26.3%
+  OH2B     weekdays  58.3%   weekend  74.7%
+  CS3B     weekdays   3.9%   weekend  13.0%
+  LU4AA    weekdays  38.0%   weekend  46.0%
+  OA4B     weekdays   0.5%   weekend   4.0%
+  YV5B     weekdays   2.8%   weekend   9.4%

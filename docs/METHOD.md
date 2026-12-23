@@ -1018,19 +1018,25 @@ forecast. An outside review pointed out the three, and each was put to the test;
 result with them corrected. What each correction changed is given under "What the corrections
 changed".
 
-**Ionosondes.** foF2 was requested from GIRO for 2011 to 2026 and for every station code known to us
+#### Ionosondes { #ionosondes-used }
+
+foF2 was requested from GIRO for 2011 to 2026 and for every station code known to us
 (those listed by the station table of prop.kc2g.com, which gives only codes and places, and
 others): 73 stations returned data, 4.58 million hours with foF2 (`sondes`, [DATASET.md](DATASET.md)).
 The value of an hour is the median of the soundings from hh:00 to hh:59, the hour over which reports
 are counted.
 
-**Paths.** Short path only, from 1,000 km up to three hops. The geometry is fixed: the fewest hops of
+#### Paths { #paths-used }
+
+Short path only, from 1,000 km up to three hops. The geometry is fixed: the fewest hops of
 at most 3,000 km, and as points of reflection the middle of the path for one hop and the middle of
 the first and of the last hop for more. A pair of beacon and locator is used in a year when each of
 those points has an ionosonde with at least 1,000 hours of that year within 1,000 km; the nearest one
 is taken. Between 52 (2011) and 312 (2026) pairs of beacon and locator a year.
 
-**Predictors.** At each point the MUF for the length of the hop by Recommendation ITU-R P.1240-2
+#### Predictors { #five-predictors }
+
+At each point the MUF for the length of the hop by Recommendation ITU-R P.1240-2
 (section 4), with M(3000)F2 and foE of the monthly median in all of them. They differ in foF2 and in
 nothing else. The MUF of the path is the lower of the two points.
 
@@ -1042,17 +1048,23 @@ nothing else. The MUF of the path is the lower of the two points.
 | Carried | the same, times the ratio of the monthly median at the point to that at the ionosonde, in the same hour |
 | Carried by TEC | the same, with the ratio of the medians corrected by TEC |
 
-**Hours.** From 1 January 2011 to 7 December 2026, the last day of the archive of spots used. The
+#### Hours { #hours-scored }
+
+From 1 January 2011 to 7 December 2026, the last day of the archive of spots used. The
 skimmer reported something on the band, the beacon was reported by someone that day, and the
 predictions exist: 18.4 of the 25.2 million hours with the first two have a sounding (73.1 %).
 Scoring and intervals as in sections 5.3 and 5.5; a pair is a beacon, a skimmer, a band and a year.
 
-**Hours on the edge.** An hour is on the edge when, for that pair and year, the beacon was heard on
+#### Hours on the edge { #hours-in-doubt }
+
+An hour is on the edge when, for that pair and year, the beacon was heard on
 10 % to 90 % of the days of that month at that hour: hours that are neither almost always open nor
 almost always closed. No predictor takes part in choosing them. They are chosen with the observation
 that is then predicted, of the same month and year: this sets aside the hours that hardly vary and
 treats every predictor alike, so it bears on the level of the scores and not on the differences
 between predictors. Choosing them from the other years instead has not been tried.
+
+#### The five compared { #main-result }
 
 Heard: the skimmer reported the beacon. Mean separation (AUC); differences with 95 % intervals.
 
@@ -1066,16 +1078,23 @@ Heard: the skimmer reported the beacon. Mean separation (AUC); differences with 
 | All | +0.015 [+0.014, +0.016] | +0.013 [+0.012, +0.013] | +0.004 [+0.004, +0.004] | +0.002 [+0.001, +0.002] |
 | Edge | +0.033 [+0.031, +0.035] | +0.023 [+0.022, +0.025] | +0.002 [+0.002, +0.002] | +0.002 [+0.002, +0.003] |
 
+![Score of each of four predictors, over all hours and over the hours on the edge](assets/charts/scores-light.svg#only-light)
+![Score of each of four predictors, over all hours and over the hours on the edge](assets/charts/scores-dark.svg#only-dark)
+
 The order median, TEC, ionosonde holds over all hours and over the edge. The TEC correction gives
 0.015 of the 0.028 that the ionosonde gains on the median over all hours, and 0.033 of 0.056 on the
 edge: somewhat more than half in both. Carrying the foF2 of the ionosonde to the point adds a little,
 and carrying it with the TEC-corrected medians a little more; the last is the best of the five, or
 within 0.001 of the best, in every class of the table by distance below.
 
+#### Without 2026 { #without-2026 }
+
 Without 2026, whose solar index is estimated (see below): 0.657, 0.672, 0.683, 0.687 and 0.689 over
 all hours (4,587 pairs); 0.556, 0.588, 0.610, 0.612 and 0.614 on the edge (4,208 pairs).
 
-**By the distance from the point to its ionosonde** (the farther of the two for more than one hop).
+#### By the distance from the point to its ionosonde { #by-distance }
+
+The farther of the two for more than one hop.
 Scores with TEC, with the ionosonde as measured and carried by TEC:
 
 | Hops | Distance (km) | Pairs | All hours: TEC | Ionosonde | Carried by TEC | Pairs | Edge: TEC | Ionosonde | Carried by TEC |
@@ -1091,6 +1110,9 @@ Scores with TEC, with the ionosonde as measured and carried by TEC:
 | 3 | 500 to 750 | 160 | 0.714 | 0.734 | 0.739 | 142 | 0.601 | 0.634 | 0.642 |
 | 3 | 750 to 1,000 | 831 | 0.721 | 0.720 | 0.738 | 750 | 0.604 | 0.627 | 0.639 |
 
+![Advantage of the ionosonde over the TEC correction by distance, hours on the edge, with 95 % intervals](assets/charts/distance-light.svg#only-light)
+![Advantage of the ionosonde over the TEC correction by distance, hours on the edge, with 95 % intervals](assets/charts/distance-dark.svg#only-dark)
+
 Ionosonde as measured minus TEC, one hop: +0.028 [+0.026, +0.031], +0.022 [+0.020, +0.023], +0.015
 [+0.013, +0.018] and −0.006 [−0.010, −0.003] over all hours, from the nearest class to the farthest;
 +0.038 [+0.034, +0.041], +0.028 [+0.026, +0.031], +0.028 [+0.025, +0.031] and +0.008 [+0.005, +0.012]
@@ -1102,7 +1124,9 @@ columns in every class but one (two hops within 250 km over all hours, 0.778 aga
 measured). The gain from carrying it grows with the distance, to
 0.011 on one hop and 0.018 on three hops at 750 to 1,000 km, all hours.
 
-**Leaving out one ionosonde at a time.** Ten ionosondes carry more than half of the hours. The
+#### Leaving out one ionosonde at a time { #leaving-one-out }
+
+Ten ionosondes carry more than half of the hours. The
 comparison was repeated ten times, each without the paths that use one of them (JR055, MHJ45, EA036,
 AT138, IF843, AL945, TR169, FF051, PRJ18, DB049). Over the ten, TEC minus median is +0.014 to +0.017
 over all hours and +0.030 to +0.035 on the edge; ionosonde minus TEC, +0.011 to +0.015 and +0.022 to
@@ -1126,7 +1150,9 @@ than within 750 km in either case; the class of two hops within 250 km is one io
 that the result does not rest on any one of the ten; it does not turn the intervals into intervals
 between places.
 
-**By the side on which the ionosonde lies.** The classes of distance take no account of direction,
+#### By the side on which the ionosonde lies { #by-direction }
+
+The classes of distance take no account of direction,
 though the layer changes faster with latitude than with longitude. The paths of one hop were divided
 by whether the ionosonde is farther from the point in latitude than in longitude, both in kilometres
 ("north or south"), or not ("east or west"). Hours on the edge:
@@ -1153,7 +1179,9 @@ mostly one of local time, which the median describes, and does nothing when it l
 the step with the TEC-corrected medians adds on both sides. Paths of two and three hops were not
 divided.
 
-**Paths with the middle south of the equator.** They are few: 39 usable pairs, on ten combinations
+#### Paths with the middle south of the equator { #south }
+
+They are few: 39 usable pairs, on ten combinations
 of beacon and ionosondes, nearly all in South America at low latitudes (the beacons of Caracas, Lima
 and Buenos Aires with the ionosondes of Boa Vista, Jicamarca, Campo Grande and Santa Maria), and the
 rest from Australia and South Africa. Of the 37 pairs with hours on the edge, 31 are of two hops with
@@ -1174,7 +1202,8 @@ correction weakest (sections 6.2 and 6.10). What the pairs show is that the adva
 over the TEC correction is not established south of the equator nor at low latitudes, and that a
 distant ionosonde there has to be carried to the point to be of use.
 
-**By band and by year.**
+#### By band and by year { #by-band-and-year }
+
 
 | Band | All hours: median | TEC | Ionosonde | Carried by TEC | Edge: median | TEC | Ionosonde | Carried by TEC |
 |---|---|---|---|---|---|---|---|---|
@@ -1189,7 +1218,9 @@ every year from 2014 on, by 0.008 (2014) to 0.031 (2021 and 2026), and TEC clear
 in every year from 2012 on, by 0.020 to 0.040. Over all hours the ionosonde as measured is not clearly
 above TEC in 2013, 2014, 2018 and 2019. The years 2011 to 2013 have 3, 23 and 33 usable pairs.
 
-**Judged by the stations near the beacon.** The same pairs and hours, with "heard" as some station
+#### Judged by the stations near the beacon { #by-stations }
+
+The same pairs and hours, with "heard" as some station
 within 500 km of the beacon reported by the same skimmer, or as either that or the beacon; the edge
 is chosen with the same observation.
 
@@ -1207,7 +1238,9 @@ observation rests on stations. Over all hours and judged by stations alone, the 
 is below TEC (−0.003) and carried by TEC it is above (0.695 against 0.693). Unlike section 6.12, on
 these shorter paths between dense regions the gain of the TEC correction is measurable with stations.
 
-**By time of day, geomagnetic activity and season.** Judged by the beacon; hours on the edge. Nearly
+#### By time of day, geomagnetic activity and season { #by-conditions }
+
+Judged by the beacon; hours on the edge. Nearly
 all of these paths are in the northern hemisphere.
 
 | Hours | Pairs | Median | TEC | Ionosonde | TEC − median | Ionosonde − TEC |
@@ -1224,7 +1257,9 @@ correction is largest with Kp of 4 or more, twice that of all the hours, and sma
 February, the only part in which the ionosonde gains more on TEC than TEC on the median. The
 differences are larger by night than by day.
 
-**The hours without a sounding.** Of the hours with the first two predictions, those left out for
+#### The hours without a sounding { #without-sounding }
+
+Of the hours with the first two predictions, those left out for
 want of a sounding differ from those kept mainly in the time of day:
 
 | | Hours (millions) | Beacon heard | Sun up at both ends | Mean Kp | Kp of 5 or more |
@@ -1236,7 +1271,9 @@ Night is under-represented among the hours scored; disturbed hours, hardly. By n
 are larger than by day, so the hours left out do not come from a part in which the order fails among
 the hours measured; what the ionosonde would have given in the hours it did not measure is not known.
 
-**With the M(3000)F2 scaled by the ionosonde.** In all of the above the factor that takes foF2 to the
+#### With the M(3000)F2 scaled by the ionosonde { #own-factor }
+
+In all of the above the factor that takes foF2 to the
 MUF is that of the monthly median. For the 48 ionosondes that the paths use, foF2, MUF(3000) and
 their ratio M(D) were retrieved again from GIRO, one request for each station and the whole period
 (`sonde_muf`). Two more predictors were scored on the hours that have them (18.3 of the 18.4
@@ -1277,7 +1314,9 @@ established. On more than one hop the MUF of the path is the lower of two points
 that varies from hour to hour more than that of the median; whether that is the reason was not
 measured.
 
-**The solar index of 2026.** The indices file carries the date 19 August 2025 in its heading, and the
+#### The solar index of 2026 { #solar-index }
+
+The indices file carries the date 19 August 2025 in its heading, and the
 copy at its source was the same on 18 and on 22 December 2026. Its Rz12 equals the smoothed sunspot
 number observed (SILSO) in every month up to December 2025; from January 2026 it is a forecast, which
 has the activity rise again (Rz12 112.4 in January, 119.4 in May) where the observed number fell
@@ -1298,7 +1337,8 @@ the index of the file. The TEC correction carried the same offsets (0.31 and 0.2
 follows the departures of a day from the days before it, and takes its level from the median. The
 offsets after the replacement were not measured again.
 
-**What the corrections changed.**
+#### What the corrections changed { #corrections }
+
 
 | Edge chosen by | Pairs | Median | TEC | Ionosonde | Ionosonde − TEC |
 |---|---|---|---|---|---|
@@ -1330,7 +1370,9 @@ every pair of beacon and locator of the data set, 2011 to 2026 (`predictions`, [
 By which path a signal came is not observed; the long path can only be looked for in the hours in which
 the short path is given as closed.
 
-**Where it shows.** Hours with the MUF of the short path, with TEC, below 0.70 of the band. Share of
+#### Where it shows { #long-path-where }
+
+Hours with the MUF of the short path, with TEC, below 0.70 of the band. Share of
 them in which the beacon was heard, with the MUF of the long path at or above the band and with it
 below 0.85 of the band, by the length of the short path:
 
@@ -1356,7 +1398,9 @@ With a beacon of 100 W and a vertical antenna the long path is rare: under 1 % o
 it is given as open and the short path as closed. With the stations within 500 km of the beacon added,
 the hours heard on the paths beyond 14,000 km are twice as many (16,741 against 8,506).
 
-**Median and TEC on the long path.** The MUF of the long path was scored as in section 5.3 over the
+#### Median and TEC on the long path { #long-path-tec }
+
+The MUF of the long path was scored as in section 5.3 over the
 hours in which both predictors give the short path as closed (below 0.70 of the band), all the pairs of
 a band and a year together, since few pairs have enough hours heard of their own. The paths of 6,000
 to 14,000 km, on which no propagation by the long path is seen, are the control

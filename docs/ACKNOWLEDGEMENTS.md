@@ -13,21 +13,63 @@ We thank the Lowell GIRO Data Center and the institutions and staff that operate
 whose soundings were used (section 6.14 of [the method](METHOD.md)).
 
 Twenty-two of them belong to networks and institutions named in the
-[acknowledgements of GIRO](https://giro.uml.edu/didbase/acknowledgements.html), given here as that
-page gives them:
+[acknowledgements of GIRO](https://giro.uml.edu/didbase/acknowledgements.html). For each, the stations
+used here and the acknowledgement in the words that its provider asks for:
 
-| Network or institution | Stations (URSI code) |
-|---|---|
-| USSF SSC NEXION network | Alpena (AL945), Eglin AFB (EG931), Fairford (FF051), Learmonth (LM42B), San Vito (VT139) |
-| INPE network, Brazil | Boa Vista (BVJ03), Cachoeira Paulista (CAJ2M), Campo Grande (CGK21) |
-| South African network | Hermanus (HE13N), Louisvale (LV12P), Madimbo (MU12K) |
-| IGGCAS space environment observation chain, China | Beijing (BP440), Mohe (MH453), Sanya (SA418), Wuhan (WU430) |
-| Siberian Branch, Russian Academy of Sciences | Irkutsk (IR352), Norilsk (NO369) |
-| Observatory of Ebre, Spain | Roquetes (EB040) |
-| Leibniz Institute of Atmospheric Physics, Field Station Juliusruh, Germany | Juliusruh (JR055) |
-| Royal Meteorological Institute (RMI), Belgium | Dourbes (DB049) |
-| Tromsø Geophysical Observatory, Norway | Tromsø (TR169) |
-| University of Alaska Fairbanks (UAF), United States | Gakona (GA762) |
+**USSF SSC NEXION network.** Alpena (AL945), Eglin AFB (EG931), Fairford (FF051), Learmonth (LM42B), San Vito (VT139).
+
+> This paper uses ionospheric data from the USSF SSC NEXION Digisonde network, the NEXION Program
+> Manager is Annette Parsons
+
+**INPE network, Brazil.** Boa Vista (BVJ03), Cachoeira Paulista (CAJ2M), Campo Grande (CGK21).
+
+> Data from the Brazilian Ionosonde network is made available through the EMBRACE program from the
+> National Institute for Space Research (INPE)
+
+**South African network.** Hermanus (HE13N), Louisvale (LV12P), Madimbo (MU12K).
+
+> Data from the South African Ionosonde network is made available through the South African
+> National Space Agency (SANSA), who are acknowledged for facilitating and coordinating the
+> continued availability of data.
+
+**IGGCAS space environment observation chain, China.** Beijing (BP440), Mohe (MH453), Sanya (SA418), Wuhan (WU430).
+
+> This publication makes use of data from Ionosonde stations, owned by Institute of Geology and
+> Geophysics, Chinese Academy of Sciences ( IGGCAS ) and supported in part by Solar-Terrestrial
+> Environment Research Network of CAS and Meridian Project of China.
+
+**Siberian Branch, Russian Academy of Sciences.** Irkutsk (IR352), Norilsk (NO369).
+
+> Data from the SB RAS digisonde network (Co-PIs: Alexander Stepanov and Konstantin Ratovsky) are
+> made available through the Siberian Branch of the Russian Academy of Sciences, acknowledged for
+> the instruments' operation and data availability.
+
+**Observatory of Ebre, Spain.** Roquetes (EB040).
+
+> This publication uses data from the ionospheric observatory in Roquetes, Spain, owned and
+> operated by the Fundació Observatori de l'Ebre
+
+**Leibniz Institute of Atmospheric Physics, Field Station Juliusruh, Germany.** Juliusruh (JR055).
+
+> This paper uses data from the Juliusruh Ionosonde which is owned by the Leibniz Institute of
+> Atmospheric Physics Kuehlungsborn. The responsible Operations Manager is Jens Mielich.
+
+**Royal Meteorological Institute (RMI), Belgium.** Dourbes (DB049).
+
+> This publication uses data from the ionospheric observatory in Dourbes, owned and operated by
+> the Royal Meteorological Institute (RMI) of Belgium.
+
+**Tromsø Geophysical Observatory, Norway.** Tromsø (TR169).
+
+> We thank Tromsø Geophysical Observatory at UiT the Arctic University of Norway (PI Njål
+> Gulbrandsen) for operating and providing data from the Tromsø digisonde (TR169).
+
+**University of Alaska Fairbanks (UAF), United States.** Gakona (GA762).
+
+> This publication makes use of data from the Gakona Digisonde (GA762), owned by the University of
+> Alaska Fairbanks (UAF) and supported in part by the National Science Foundation. The author(s)
+> thank the staff of the Subauroral Geophysical Observatory and the UAF Geophysical Institute for
+> its operation.
 
 That page, last revised in February 2021, has no entry for the other twenty-six. We thank their
 operators equally, and list the stations by country until the name of each provider is confirmed:

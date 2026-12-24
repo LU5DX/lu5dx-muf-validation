@@ -90,7 +90,7 @@ def main():
     print(f"{'':26s} {'cells':>9s}   " + " ".join(f"{h:>10s}" for h in ("corr", "bias", "mean|d|", "rms", "rel mean", "rel med")))
     row("all cells", rapid, realtime)
     for low, high in BANDS:
-        pick = np.abs(lat) > low
+        pick = (np.abs(lat) >= low) if low == 0.0 else (np.abs(lat) > low)   # the equator is in the first band
         if high < 90.0:
             pick &= np.abs(lat) <= high
         row(f"{low:g} to {high:g} degrees", rapid[:, pick, :], realtime[:, pick, :])

@@ -36,17 +36,21 @@ def test_product_files_and_folders():
 def test_sonde_predictions_fidelity(tmp_path):
     """The reduced path of a real-time product gives the same four columns that change with the product as the
     full path, with the same TEC. The full path of a product writes sonde_predictions/<year>.parquet; the
-    reduced one writes only the keys and the columns that change. Skipped where the data set is not there;
-    both builds write to temporary folders."""
+    reduced one writes only the keys and the columns that change. Skipped where the data set is not there or
+    the packages it needs are not installed; both builds write to temporary folders."""
+    from mufval import paths
+
+    data = paths.OUT / "data"
+    year = 2020
+    if not ((data / "cases").is_dir() and (data / "sondes.parquet").is_file()
+            and (tecgrid.YEARLY / f"{year}.npz").is_file() and (paths.OUT / "median.npz").is_file()):
+        pytest.skip("the fidelity check needs the data set")
+    pytest.importorskip("duckdb")
+    pytest.importorskip("pandas")
     import duckdb
 
     from mufval import dataset, median, pilot
 
-    data = dataset.FOLDER
-    year = 2020
-    if not ((data / "cases").is_dir() and (data / "sondes.parquet").is_file()
-            and (tecgrid.YEARLY / f"{year}.npz").is_file() and median.TARGET.is_file()):
-        pytest.skip("the fidelity check needs the data set")
     sky = lambda y: pilot.Ionosphere.of_year(y, median.TARGET, folder=tecgrid.YEARLY)
     full = tmp_path / "full"
     reduced = tmp_path / "reduced"

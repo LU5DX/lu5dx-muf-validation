@@ -124,8 +124,9 @@ the others the order is not fixed. Each group opens when touched.
           with its interval, and the share of the gain over the median that the real-time keeps, with
           no threshold of "good enough".
 
-        - The share is a sum over the pairs, the real-time difference from the median over the same for
-          the rapid TEC, resample by resample, with its interval, reported for the two totals.
+        - The share is the gain of the real-time TEC over the median, summed over the pairs, divided by
+          the same gain of the rapid TEC; it is computed resample by resample, with its interval, and
+          reported for the two totals.
 
         - The new path is checked against the current code, not against the published predictions. The
           published tables were built before a change to double precision in the ratio of foF2 to foE

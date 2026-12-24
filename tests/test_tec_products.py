@@ -70,3 +70,56 @@ def test_sonde_predictions_fidelity(tmp_path):
                           OR f.fof2_tec1 <> r.fof2_tec1 OR (f.fof2_tec1 IS NULL) <> (r.fof2_tec1 IS NULL)
                           OR f.fof2_tec2 <> r.fof2_tec2 OR (f.fof2_tec2 IS NULL) <> (r.fof2_tec2 IS NULL)""").fetchone()[0]
     assert n == 0, f"{n:,d} of the {rows:,d} rows differ in one of the reduced columns"
+
+
+def _ionex(tmp_path, epochs, exponent=0):
+    """A minimal IONEX file with a 2x2 grid, one TEC map per epoch (year, month, day, hour, minute), the map's
+    four cells all equal to its position (1, 2, 3, ...), so the placement of a map into an hour is read off the
+    mean of the hour."""
+    def line(values, label):
+        return f"{values:<60}{label}\n"
+
+    text = line("1.0", "IONEX VERSION / TYPE")
+    text += line("87.5 85.0 -2.5", "LAT1 / LAT2 / DLAT")
+    text += line("-180.0 -175.0 5.0", "LON1 / LON2 / DLON")
+    text += line(str(exponent), "EXPONENT")
+    text += line("900", "INTERVAL")
+    text += line("", "END OF HEADER")
+    for i, (year, month, day, hour, minute) in enumerate(epochs, 1):
+        text += f"{i:6d}                                                      START OF TEC MAP\n"
+        text += f"{year:6d}{month:6d}{day:6d}{hour:6d}{minute:6d}{0:6d}{'':<24}EPOCH OF CURRENT MAP\n"
+        text += f"{i:4d}{i:4d}{i:4d}{i:4d}\n"
+        text += f"{i:6d}                                                      END OF TEC MAP\n"
+    path = tmp_path / "test.ionex"
+    path.write_text(text)
+    return path
+
+
+def test_hourly_places_maps_by_epoch(tmp_path):
+    """An incomplete file of 83 maps that starts at 03:15 keeps its good hours: hours 0 to 2 are empty, hour 3
+    is the mean of its three maps, and each later hour is the mean of its four maps."""
+    import numpy as np
+
+    epochs = [(2025, 12, 19, *divmod(3 * 60 + 15 + k * 15, 60)) for k in range(83)]
+    lat, lon, maps, interval, times = tecgrid.read_ionex(_ionex(tmp_path, epochs))
+    table = tecgrid.hourly(maps, times)
+    assert table.shape == (24, 2, 2)
+    assert np.isnan(table[:3]).all(), "hours 0 to 2 should be empty"
+    assert np.allclose(table[3], 2.0), "hour 3 is the mean of the three maps (1, 2, 3)"
+    for hour in range(4, 24):
+        values = [k for k, e in enumerate(epochs, 1) if e[3] == hour]
+        assert np.allclose(table[hour], np.mean(values)), f"hour {hour} misplaced"
+
+
+def test_hourly_drops_the_midnight_of_the_next_day(tmp_path):
+    """A full day of 96 maps with the midnight of the next day as a 97th map: the extra map is not used, and the
+    day is the same as by order."""
+    import numpy as np
+
+    epochs = [(2025, 12, 17, *divmod(k * 15, 60)) for k in range(96)]
+    epochs.append((2025, 12, 18, 0, 0))          # the midnight of the next day
+    lat, lon, maps, interval, times = tecgrid.read_ionex(_ionex(tmp_path, epochs))
+    table = tecgrid.hourly(maps, times)
+    assert np.allclose(table[0], 2.5), "hour 0 is the mean of maps 1..4"
+    assert np.allclose(table[23], 94.5), "hour 23 is the mean of maps 93..96"
+    assert not np.isnan(table).any(), "a full day has no empty hour"

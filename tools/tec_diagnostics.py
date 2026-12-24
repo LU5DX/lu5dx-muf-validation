@@ -82,7 +82,7 @@ def sun_elev(lat, lon, day, hour):
 
 def raw_maps(day, product):
     """(lat, lon, maps[n, lat, lon]) of the raw 15-minute TEC of a day."""
-    lat, lon, maps, _ = tecgrid.read_ionex(tec.file_of(day, product))
+    lat, lon, maps, _, _ = tecgrid.read_ionex(tec.file_of(day, product))
     return lat, lon, maps
 
 

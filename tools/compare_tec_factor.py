@@ -93,7 +93,7 @@ def main():
         pick = np.abs(lat) > low
         if high < 90.0:
             pick &= np.abs(lat) <= high
-        row(f"{low:g} to {high:g} degrees", rapid[pick], realtime[pick])
+        row(f"{low:g} to {high:g} degrees", rapid[:, pick, :], realtime[:, pick, :])
 
 
 if __name__ == "__main__":

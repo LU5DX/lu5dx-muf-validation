@@ -104,7 +104,8 @@ the others the order is not fixed. Each group opens when touched.
         left for later. Fixed before any score is seen:
 
         - USRG is the primary product and UADG the variant; the names are those of the UPC Readme,
-          which does not expand them.
+          which does not expand them. The UADG archive starts on 9 October 2019 (day 282) and has
+          more missing days. The variant is compared with USRG only on the hours where both exist.
 
         - A missing map falls back to the median; the rules the program already uses for a missing
           cell and for the number of days the median needs are kept, and the result is reported two

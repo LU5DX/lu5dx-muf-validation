@@ -169,11 +169,11 @@ source of ITURHFProp, the program of ITU-R Study Group 3 for Recommendation P.53
 8201759 of May 2025 of github.com/ITU-R-Study-Group-3/ITU-R-HF). They agree term by term. The way that
 program applies them differs from the reading of P.1240-2 made here in three respects:
 
-- it finds the number of hops by geometry, from a mirror reflection height of 1490/M(3000)F2 − 176 km
+- It finds the number of hops by geometry, from a mirror reflection height of 1490/M(3000)F2 − 176 km
   (500 km at most) at the middle of the path and a minimum elevation of 3°, with hops of 4000 km at
   most; that gives hops of about 2900 to 4000 km for heights of 250 to 500 km;
-- it takes dmax at the middle of the path, limited to 4000 km, and uses it at both control points;
-- at each control point it evaluates the MUF for the hop length d0 rather than for dmax, and keeps
+- It takes dmax at the middle of the path, limited to 4000 km, and uses it at both control points;
+- At each control point it evaluates the MUF for the hop length d0 rather than for dmax, and keeps
   the term in the gyrofrequency, (fH/2)(1 − d0/dmax), which for these paths is of the order of
   0.1 to 0.2 MHz.
 

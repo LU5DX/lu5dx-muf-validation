@@ -52,9 +52,9 @@ station count as one skimmer.
 
 Stations heard: one row per callsign, from the best source available, in this order:
 
-1. a locator returned by a callbook (HamQTH, HamDB or QRZ; for QRZ only when the position is not
+1. A locator returned by a callbook (HamQTH, HamDB or QRZ; for QRZ only when the position is not
    flagged as the centre of the country);
-2. a region (state, province, prefecture) derived from a licence file or from the structure of the
+2. A region (state, province, prefecture) derived from a licence file or from the structure of the
    callsign.
 
 154,884 callsigns have a place: 32,041 with a locator (14,893 HamQTH, 12,474 HamDB, 4,674 QRZ) and

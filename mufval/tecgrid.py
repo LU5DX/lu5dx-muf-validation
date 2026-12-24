@@ -32,8 +32,9 @@ _DATA = re.compile(r"[\s\d-]+")     # a line of values; the other lines of a map
 
 
 def read_ionex(path: Path):
-    """(lat, lon, maps[n, lat, lon] in TEC units with NaN for no value, seconds between maps) of an IONEX file,
-    compressed (.Z or .gz) or not. Only the TEC maps are read, not the RMS maps that follow them."""
+    """(lat, lon, maps[n, lat, lon] in TEC units with NaN for no value, seconds between maps, epochs[n] of the
+    maps) of an IONEX file, compressed (.Z or .gz) or not. Only the TEC maps are read, not the RMS maps that
+    follow them."""
     path = Path(path)
     if path.suffix in (".Z", ".gz"):
         text = subprocess.run(["gzip", "-dc", str(path)], check=True, capture_output=True).stdout.decode("ascii", "replace")
@@ -53,32 +54,45 @@ def read_ionex(path: Path):
     lon = np.arange(round((lon2 - lon1) / dlon) + 1) * dlon + lon1
     scale = 10.0 ** found.get("EXPONENT", -1)
     maps = []
+    epochs = []
     for block in body.split("START OF TEC MAP")[1:]:
         block = block.split("END OF TEC MAP")[0]
         lines = block.splitlines()[:-1]      # the last one is the start of the "END OF TEC MAP" line: its number
+        epoch = next((line[:36].split() for line in lines if line[60:].strip() == "EPOCH OF CURRENT MAP"), None)
+        if epoch is None:
+            raise ValueError(f"{path.name}: a TEC map without EPOCH OF CURRENT MAP")
+        year, month, day, hour, minute, second = (int(v) for v in epoch)
+        epochs.append(dt.datetime(year, month, day) + dt.timedelta(hours=hour, minutes=minute, seconds=second))
         numbers = " ".join(line for line in lines if _DATA.fullmatch(line))
         values = np.array(numbers.split(), dtype=np.float32)
         if values.size != lat.size * lon.size:
             raise ValueError(f"{path.name}: a map with {values.size} values, {lat.size * lon.size} expected")
         values[values == MISSING] = np.nan
         maps.append(values.reshape(lat.size, lon.size) * scale)
-    return lat, lon, np.stack(maps), found.get("INTERVAL", 900)
+    return lat, lon, np.stack(maps), found.get("INTERVAL", 900), np.array(epochs, dtype="datetime64[s]")
 
 
-def hourly(maps: np.ndarray, interval: int) -> np.ndarray:
-    """[24, lat, lon]: the mean of the maps of each hour. The last map of a file (midnight of the next day) is
-    not used."""
-    per_hour = 3600 // interval
-    day = maps[:24 * per_hour]
-    if day.shape[0] != 24 * per_hour:
-        raise ValueError(f"{maps.shape[0]} maps, {24 * per_hour} needed")
-    with np.errstate(invalid="ignore"):
-        return np.nanmean(day.reshape(24, per_hour, *day.shape[1:]), axis=1).astype(np.float32)
+def hourly(maps: np.ndarray, epochs: np.ndarray, day) -> np.ndarray:
+    """[24, lat, lon]: the mean of the maps of each hour of the day. Each map is put in its hour by the epoch
+    the file declares for it; a map of another day is not used, and an hour with no map is empty. Raises when
+    no map is of the day."""
+    dates = epochs.astype("datetime64[D]")
+    on_day = dates == np.datetime64(day)
+    if not on_day.any():
+        raise ValueError(f"no map of {day}")
+    hours = ((epochs - dates).astype("timedelta64[h]")).astype(int)
+    out = np.full((24,) + maps.shape[1:], np.nan, dtype=np.float32)
+    for h in range(24):
+        pick = on_day & (hours == h)
+        if pick.any():
+            with np.errstate(invalid="ignore"):
+                out[h] = np.nanmean(maps[pick], axis=0).astype(np.float32)
+    return out
 
 
-def _one(path):
-    lat, lon, maps, interval = read_ionex(path)
-    return lat, lon, hourly(maps, interval)
+def _one(day, path):
+    lat, lon, maps, interval, epochs = read_ionex(path)
+    return lat, lon, hourly(maps, epochs, day)
 
 
 def build(days, product: str = "uqrg", folder: Path = None, target: Path = None, workers: int = 4, report=None) -> dict:
@@ -90,7 +104,7 @@ def build(days, product: str = "uqrg", folder: Path = None, target: Path = None,
         raise SystemExit(f"no TEC files under {folder}: python -m mufval.cli tec-fetch")
     grids, bad = {}, []
     with ProcessPoolExecutor(max_workers=max(1, workers)) as pool:
-        for done, (day, result) in enumerate(zip(have, _safe(pool, [tec.file_of(day, product, folder) for day in have])), 1):
+        for done, (day, result) in enumerate(zip(have, _safe(pool, [(d, tec.file_of(d, product, folder)) for d in have])), 1):
             if isinstance(result, Exception):
                 bad.append((day, str(result)))
             else:
@@ -106,8 +120,8 @@ def build(days, product: str = "uqrg", folder: Path = None, target: Path = None,
             "missing_cells": float(np.isnan(cube).mean())}
 
 
-def _safe(pool, files):
-    futures = [pool.submit(_one, path) for path in files]
+def _safe(pool, items):
+    futures = [pool.submit(_one, day, path) for day, path in items]
     for future in futures:
         try:
             yield future.result()
@@ -158,7 +172,7 @@ def check_storm(folder: Path = tec.FOLDER, date=dt.date(2024, 5, 11), hours=(0, 
     files = [tec.file_of(date - dt.timedelta(days=k), "uqrg", folder) for k in range(window + 1)]
     if not all(f.is_file() for f in files):
         return None
-    lat, _, today, interval = read_ionex(files[0])
+    lat, _, today, interval, _ = read_ionex(files[0])
     before = [read_ionex(f)[2] for f in files[1:]]
     rows = []
     for hour in hours:
@@ -189,7 +203,7 @@ def build_year(year: int, product: str = "uqrg", folder: Path = None, target_fol
         return {"days": 0, "of": len(every), "bad": []}
     grids, bad = {}, []
     with ProcessPoolExecutor(max_workers=max(1, workers)) as pool:
-        for day, result in zip(have, _safe(pool, [tec.file_of(day, product, folder) for day in have])):
+        for day, result in zip(have, _safe(pool, [(d, tec.file_of(d, product, folder)) for d in have])):
             if isinstance(result, Exception):
                 bad.append((day, str(result)))
             else:

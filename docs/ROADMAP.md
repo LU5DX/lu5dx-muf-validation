@@ -112,7 +112,8 @@ the others the order is not fixed. Each group opens when touched.
           their hour by the epoch the file declares for each one (EPOCH OF CURRENT MAP), not by their
           order. The hour is the mean of the maps it holds, and an hour with none is empty, so an
           incomplete day keeps its good hours; discarding the whole day is not what an operational map
-          would do. The rapid product is not changed. The rules already fixed stay as they are: a
+          would do. The rapid product is read the same way; none of its files is incomplete, and its
+          hourly tables come out identical in every year. The rules already fixed stay as they are: a
           missing cell, and at least 10 of the 15 days of the median, counted by cell and hour as now.
 
         - When a map is missing, each predictor goes back to the same calculation without the TEC

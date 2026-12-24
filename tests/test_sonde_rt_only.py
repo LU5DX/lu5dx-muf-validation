@@ -5,6 +5,9 @@ import argparse
 
 import pytest
 
+pytest.importorskip("duckdb")
+pytest.importorskip("pandas")
+
 from mufval import cli
 
 
@@ -28,7 +31,6 @@ def test_rt_only_rejects_forbidden_combinations():
 def test_rt_only_includes_the_hours_the_rapid_lacks(tmp_path, capsys):
     """A pair whose rapid TEC is NULL for ten of thirty days: the normal mode scores the twenty days that have
     both, --rt-only scores the thirty that have the real-time product."""
-    pytest.importorskip("duckdb")
     import duckdb
 
     (tmp_path / "cases").mkdir()

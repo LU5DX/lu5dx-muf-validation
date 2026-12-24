@@ -102,7 +102,7 @@ def test_hourly_places_maps_by_epoch(tmp_path):
 
     epochs = [(2025, 12, 19, *divmod(3 * 60 + 15 + k * 15, 60)) for k in range(83)]
     lat, lon, maps, interval, times = tecgrid.read_ionex(_ionex(tmp_path, epochs))
-    table = tecgrid.hourly(maps, times)
+    table = tecgrid.hourly(maps, times, np.datetime64("2025-12-19"))
     assert table.shape == (24, 2, 2)
     assert np.isnan(table[:3]).all(), "hours 0 to 2 should be empty"
     assert np.allclose(table[3], 2.0), "hour 3 is the mean of the three maps (1, 2, 3)"
@@ -119,7 +119,20 @@ def test_hourly_drops_the_midnight_of_the_next_day(tmp_path):
     epochs = [(2025, 12, 17, *divmod(k * 15, 60)) for k in range(96)]
     epochs.append((2025, 12, 18, 0, 0))          # the midnight of the next day
     lat, lon, maps, interval, times = tecgrid.read_ionex(_ionex(tmp_path, epochs))
-    table = tecgrid.hourly(maps, times)
+    table = tecgrid.hourly(maps, times, np.datetime64("2025-12-17"))
     assert np.allclose(table[0], 2.5), "hour 0 is the mean of maps 1..4"
     assert np.allclose(table[23], 94.5), "hour 23 is the mean of maps 93..96"
     assert not np.isnan(table).any(), "a full day has no empty hour"
+
+
+def test_hourly_ignores_a_map_of_the_day_before(tmp_path):
+    """A file whose first map is the 23:45 of the day before: that map is not used, and the day itself comes
+    out right."""
+    import numpy as np
+
+    epochs = [(2025, 12, 18, 23, 45)] + [(2025, 12, 19, *divmod(k * 15, 60)) for k in range(96)]
+    lat, lon, maps, interval, times = tecgrid.read_ionex(_ionex(tmp_path, epochs))
+    table = tecgrid.hourly(maps, times, np.datetime64("2025-12-19"))
+    assert np.allclose(table[0], 3.5), "hour 0 is the mean of maps 2..5, the 23:45 of the day before left out"
+    assert np.allclose(table[23], 95.5), "hour 23 is the mean of maps 94..97"
+    assert not np.isnan(table).any(), "the day has no empty hour"

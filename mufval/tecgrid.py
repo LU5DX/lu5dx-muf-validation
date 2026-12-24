@@ -72,25 +72,27 @@ def read_ionex(path: Path):
     return lat, lon, np.stack(maps), found.get("INTERVAL", 900), np.array(epochs, dtype="datetime64[s]")
 
 
-def hourly(maps: np.ndarray, epochs: np.ndarray) -> np.ndarray:
-    """[24, lat, lon]: the mean of the maps of each hour. Each map is put in its hour by the epoch the file
-    declares for it; a map of the next day (the midnight after the last) is not used, and an hour with no map
-    is empty."""
+def hourly(maps: np.ndarray, epochs: np.ndarray, day) -> np.ndarray:
+    """[24, lat, lon]: the mean of the maps of each hour of the day. Each map is put in its hour by the epoch
+    the file declares for it; a map of another day is not used, and an hour with no map is empty. Raises when
+    no map is of the day."""
     dates = epochs.astype("datetime64[D]")
-    day = dates[0]
+    on_day = dates == np.datetime64(day)
+    if not on_day.any():
+        raise ValueError(f"no map of {day}")
     hours = ((epochs - dates).astype("timedelta64[h]")).astype(int)
     out = np.full((24,) + maps.shape[1:], np.nan, dtype=np.float32)
     for h in range(24):
-        pick = (dates == day) & (hours == h)
+        pick = on_day & (hours == h)
         if pick.any():
             with np.errstate(invalid="ignore"):
                 out[h] = np.nanmean(maps[pick], axis=0).astype(np.float32)
     return out
 
 
-def _one(path):
+def _one(day, path):
     lat, lon, maps, interval, epochs = read_ionex(path)
-    return lat, lon, hourly(maps, epochs)
+    return lat, lon, hourly(maps, epochs, day)
 
 
 def build(days, product: str = "uqrg", folder: Path = None, target: Path = None, workers: int = 4, report=None) -> dict:
@@ -102,7 +104,7 @@ def build(days, product: str = "uqrg", folder: Path = None, target: Path = None,
         raise SystemExit(f"no TEC files under {folder}: python -m mufval.cli tec-fetch")
     grids, bad = {}, []
     with ProcessPoolExecutor(max_workers=max(1, workers)) as pool:
-        for done, (day, result) in enumerate(zip(have, _safe(pool, [tec.file_of(day, product, folder) for day in have])), 1):
+        for done, (day, result) in enumerate(zip(have, _safe(pool, [(d, tec.file_of(d, product, folder)) for d in have])), 1):
             if isinstance(result, Exception):
                 bad.append((day, str(result)))
             else:
@@ -118,8 +120,8 @@ def build(days, product: str = "uqrg", folder: Path = None, target: Path = None,
             "missing_cells": float(np.isnan(cube).mean())}
 
 
-def _safe(pool, files):
-    futures = [pool.submit(_one, path) for path in files]
+def _safe(pool, items):
+    futures = [pool.submit(_one, day, path) for day, path in items]
     for future in futures:
         try:
             yield future.result()
@@ -201,7 +203,7 @@ def build_year(year: int, product: str = "uqrg", folder: Path = None, target_fol
         return {"days": 0, "of": len(every), "bad": []}
     grids, bad = {}, []
     with ProcessPoolExecutor(max_workers=max(1, workers)) as pool:
-        for day, result in zip(have, _safe(pool, [tec.file_of(day, product, folder) for day in have])):
+        for day, result in zip(have, _safe(pool, [(d, tec.file_of(d, product, folder)) for d in have])):
             if isinstance(result, Exception):
                 bad.append((day, str(result)))
             else:

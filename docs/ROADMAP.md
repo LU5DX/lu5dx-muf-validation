@@ -86,22 +86,45 @@ the others the order is not fixed. Each group opens when touched.
 
 ???+ info "First group · what would be taken up first"
 
-    1. **The level of the median set by the ionosondes** in place of the published solar index: the
+    1. **Real-time TEC in place of the rapid product, scored on the same beacons.** The study scores
+       the rapid product of UPC-IonSAT (UQRG); what is lost in going real time is not measured. The
+       real-time product of the same group, USRG (UADG as a variant; the Readme calls both "real time
+       UPC GIM"), is IONEX on the same grid and cadence, archived from 9 September 2019. The archive is
+       complete by day except one day (2022, day 254); that it is the series as emitted in real time is
+       an indication (99 stations in the real-time file against 275 in the rapid one), to be confirmed
+       by the author, who was written to before the download. The median, the TEC-corrected median and
+       the ionosonde are re-scored on the same cut and the same hours, so a seven-year number is not set
+       beside a sixteen-year one. Two comparisons, on the pairs and with the resampling of section 6.2:
+       the real-time product against the beacons, and against the rapid product. The correction is the
+       same (the square root of the TEC over the median of the 15 days before), the median taken from
+       the same product. The hour is the mean of the four maps of the hour, as in the study; that is not
+       what an operational map would have at the start of the hour, a variant left for later. Fixed
+       before any score is seen:
+       - a missing map falls back to the median; the rules the program already uses for a missing cell
+         and for the number of days the median needs are kept, and the result is reported two ways, with
+         the fallback (what a user would see) and on the hours where the product exists only (what the
+         product is worth);
+       - the numbers reported are the difference between the real-time and the rapid TEC with its
+         interval, and the share of the gain over the median that the real-time keeps, with no threshold
+         of "good enough";
+       - one year per row, as in section 6.2, with two totals (2019 to 2025, and with 2026).
+       GloTEC of NOAA, which brings the peak density for a direct foF2, is a second step.
+    2. **The level of the median set by the ionosondes** in place of the published solar index: the
        index that makes the median agree with the foF2 measured in the hours before, as maps that
        assimilate ionosondes do. The median was offset in 2025 and 2026 and the TEC correction inherits
        the offset (section 6.2). With it, the offsets of the median against the ionosondes measured
        again, and that of 2025, which the published index does not explain.
-    2. **An analysis from several ionosondes at once** in place of the nearest one, each carried to the
+    3. **An analysis from several ionosondes at once** in place of the nearest one, each carried to the
        point with the TEC-corrected maps and weighted by distance, scored on the same pairs; and, if maps
        of the past can be had from those who publish them, the comparison with a map that assimilates
        ionosondes, which has not been made.
-    3. **Absorption.** A lowest usable frequency from the formula of Recommendation ITU-R P.533 (the
+    4. **Absorption.** A lowest usable frequency from the formula of Recommendation ITU-R P.533 (the
        sun's zenith angle along the path and the sunspot number): whether asking for the band to lie
        between it and the MUF separates the hours heard better than the MUF alone. Then a prediction
        program in its full form, VOACAP, on the same pairs: with the sunspot number of the month, to see
        whether its signal-to-noise ratio does better than the MUF, and with a sunspot number chosen so
        that its foF2 matches the TEC-corrected one. The beacons have a known power and antenna.
-    4. **fmin, foE and foEs of the ionosondes,** which were not retrieved: fmin as a measure of
+    5. **fmin, foE and foEs of the ionosondes,** which were not retrieved: fmin as a measure of
        absorption over the station, foEs for the hours heard on one hop that no predictor gives as open.
 
 ??? info "Second group · the main study: how far it holds"
@@ -154,8 +177,6 @@ the others the order is not fixed. Each group opens when touched.
       for the differences between computations of the path MUF.
     - The median: M(3000)F2 driven by Rz12, as IRI does; foF2 driven by the sunspot number, as the
       classical programs use these maps; interpolation between months.
-    - Real-time TEC maps in place of the rapid ones, to know what is lost in operation: GloTEC of NOAA has
-      an archive from May 2025, long enough to score it on the beacons against the rapid product.
     - Intervals for the comparisons of foF2 with ionosondes (sections 5.1 and 5.2 of the pilot); manually scaled data
       where it exists; a stricter treatment of nights with spread F.
 

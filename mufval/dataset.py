@@ -555,7 +555,8 @@ SONDE_HOP, SONDE_RADIUS, SONDE_SHORTEST = 3000.0, 1000.0, 1000.0
 
 def build_sonde_predictions(years, median_file: Path = None, report=None, memory: str = "8GB", force: bool = False,
                             folder: Path = FOLDER, hop: float = SONDE_HOP, radius: float = SONDE_RADIUS,
-                            shortest: float = SONDE_SHORTEST, least_hours: int = 1000, sky_of=None) -> list:
+                            shortest: float = SONDE_SHORTEST, least_hours: int = 1000, sky_of=None,
+                            product: str = "uqrg", target_folder: Path = None) -> list:
     """Write sonde_predictions/<year>.parquet: for the pairs of beacon and locator whose points of reflection
     all have an ionosonde within `radius` km, the MUF of the short path each hour, three times over: with the
     foF2 of the monthly median, with that median corrected by TEC, and with the foF2 that the ionosonde
@@ -582,15 +583,18 @@ def build_sonde_predictions(years, median_file: Path = None, report=None, memory
         fof2_med1, fof2_tec1, fof2_snd1, fof2_med2, fof2_tec2, fof2_snd2    foF2 at each point, MHz
 
     Pairs: those of the table of cases of the year, beacons in use, between `shortest` and three hops.
+    For a product other than uqrg, the table keeps the keys and only the columns that change with the
+    product (muf_tec, muf_ttr, fof2_tec1, fof2_tec2).
     Returns [(year, pairs, rows)].
     """
     import pandas
 
-    from . import geo, itu, median, pilot
+    from . import geo, itu, median, pilot, tecgrid
 
     median_file = median_file or median.TARGET
-    sky_of = sky_of or (lambda year: pilot.Ionosphere.of_year(year, median_file))
-    target_folder = folder / "sonde_predictions"
+    sky_of = sky_of or (lambda year: pilot.Ionosphere.of_year(year, median_file, folder=tecgrid.yearly_folder(product)))
+    target_folder = target_folder or folder / ("sonde_predictions" if product == "uqrg" else f"sonde_predictions_{product}")
+    reduced = product != "uqrg"
     con = _connection(target_folder, memory)
     names = ", ".join(f"'{name}'" for name in beacons.used())
     done = []
@@ -662,15 +666,18 @@ def build_sonde_predictions(years, median_file: Path = None, report=None, memory
                         point["cln"] = (clean, itu.muf(clean, m3, fe, each, hop))
                         point["own"] = (factor, itu.muf(clean, factor, fe, each, hop))
                     at_point.append(point)
-            columns = {"beacon": beacon, "de_grid": grid, "day": day_column, "utc_hour": hour_column,
-                       "km": np.float32(length), "hops": np.int8(hops), "hop_km": np.float32(each),
-                       "sonde1": nearest[0][1], "sonde1_km": np.float32(nearest[0][0]),
-                       "sonde2": nearest[1][1] if hops > 1 else None,
-                       "sonde2_km": np.float32(nearest[1][0]) if hops > 1 else np.float32(np.nan)}
-            for kind in ("med", "tec", "snd", "trn", "ttr") + (("cln", "own") if own else ()):
+            columns = {"beacon": beacon, "de_grid": grid, "day": day_column, "utc_hour": hour_column}
+            if not reduced:
+                columns.update({"km": np.float32(length), "hops": np.int8(hops), "hop_km": np.float32(each),
+                                "sonde1": nearest[0][1], "sonde1_km": np.float32(nearest[0][0]),
+                                "sonde2": nearest[1][1] if hops > 1 else None,
+                                "sonde2_km": np.float32(nearest[1][0]) if hops > 1 else np.float32(np.nan)})
+            muf_kinds = ("tec", "ttr") if reduced else ("med", "tec", "snd", "trn", "ttr") + (("cln", "own") if own else ())
+            fof2_kinds = ("tec",) if reduced else ("med", "tec", "snd", "trn", "ttr")
+            for kind in muf_kinds:
                 columns[f"muf_{kind}"] = flat(np.min([p[kind][1] for p in at_point], axis=0))    # NaN if either is
             for k in (0, 1):
-                for kind in ("med", "tec", "snd", "trn", "ttr"):
+                for kind in fof2_kinds:
                     columns[f"fof2_{kind}{k + 1}"] = flat(at_point[k][kind][0]) if k < len(at_point) else np.float32(np.nan)
             frames.append(pandas.DataFrame(columns))
             if n % 100 == 0:
@@ -684,7 +691,10 @@ def build_sonde_predictions(years, median_file: Path = None, report=None, memory
             con.register("frame", frame)
             floats = [c for c in frame.columns if c.startswith(("muf_", "fof2_", "sonde2_km"))]
             swap = ", ".join(f"nullif(CAST({c} AS FLOAT), 'NaN'::FLOAT) AS {c}" for c in floats)
-            con.sql(f"""COPY (SELECT * REPLACE (CAST(day AS DATE) AS day, CAST(sonde2 AS VARCHAR) AS sonde2, {swap}) FROM frame)
+            replace = "CAST(day AS DATE) AS day" + (", CAST(sonde2 AS VARCHAR) AS sonde2" if not reduced else "")
+            if swap:
+                replace += ", " + swap
+            con.sql(f"""COPY (SELECT * REPLACE ({replace}) FROM frame)
                         TO '{target}' (FORMAT parquet, COMPRESSION zstd)""")
             con.unregister("frame")
         done.append((year, len(chosen), rows))
@@ -708,8 +718,10 @@ def connect(folder: Path = FOLDER, memory: str = "8GB"):
                         CAST(regexp_extract(filename, '(\\d{{4}})-(\\d+m)\\.parquet$', 1) AS INT) AS year,
                         regexp_extract(filename, '(\\d{{4}})-(\\d+m)\\.parquet$', 2) AS band
                         FROM read_parquet('{folder / name / '*.parquet'}', filename = true)""")
-    if any((folder / "sonde_predictions").glob("*.parquet")):
-        con.sql(f"CREATE VIEW sonde_predictions AS SELECT * FROM read_parquet('{folder / 'sonde_predictions' / '*.parquet'}', union_by_name = true)")
+    if folder.is_dir():
+        for pred in sorted(p for p in folder.iterdir() if p.is_dir() and p.name.startswith("sonde_predictions")):
+            if any(pred.glob("*.parquet")):
+                con.sql(f"CREATE VIEW {pred.name} AS SELECT * FROM read_parquet('{pred / '*.parquet'}', union_by_name = true)")
     for name in ("hours", "paths", "sondes", "sonde_muf"):
         if (folder / f"{name}.parquet").is_file():
             con.sql(f"CREATE VIEW {name} AS SELECT * FROM '{folder / f'{name}.parquet'}'")

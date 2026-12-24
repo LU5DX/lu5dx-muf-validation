@@ -81,14 +81,16 @@ def _one(path):
     return lat, lon, hourly(maps, interval)
 
 
-def build(days, folder: Path = tec.FOLDER, target: Path = TARGET, workers: int = 4, report=None) -> dict:
+def build(days, product: str = "uqrg", folder: Path = None, target: Path = None, workers: int = 4, report=None) -> dict:
     """Read the files of the days that are there and write target. Returns what was done."""
-    have = [day for day in days if tec.file_of(day, folder).is_file()]
+    folder = folder or tec.PRODUCTS[product]["folder"]
+    target = target or TARGET
+    have = [day for day in days if tec.file_of(day, product, folder).is_file()]
     if not have:
         raise SystemExit(f"no TEC files under {folder}: python -m mufval.cli tec-fetch")
     grids, bad = {}, []
     with ProcessPoolExecutor(max_workers=max(1, workers)) as pool:
-        for done, (day, result) in enumerate(zip(have, _safe(pool, [tec.file_of(day, folder) for day in have])), 1):
+        for done, (day, result) in enumerate(zip(have, _safe(pool, [tec.file_of(day, product, folder) for day in have])), 1):
             if isinstance(result, Exception):
                 bad.append((day, str(result)))
             else:
@@ -153,7 +155,7 @@ def check_storm(folder: Path = tec.FOLDER, date=dt.date(2024, 5, 11), hours=(0, 
     """The global mean TEC of the map of each hour and of the median of the days before, read straight from
     the files (the maps of the hour itself, not hourly means), to set beside published figures.
     Returns [(hour, median, instant, median weighted, instant weighted)] or None if files are not there."""
-    files = [tec.file_of(date - dt.timedelta(days=k), folder) for k in range(window + 1)]
+    files = [tec.file_of(date - dt.timedelta(days=k), "uqrg", folder) for k in range(window + 1)]
     if not all(f.is_file() for f in files):
         return None
     lat, _, today, interval = read_ionex(files[0])
@@ -170,17 +172,24 @@ def check_storm(folder: Path = tec.FOLDER, date=dt.date(2024, 5, 11), hours=(0, 
 YEARLY = paths.OUT / "tec-hourly"
 
 
-def build_year(year: int, folder: Path = tec.FOLDER, target_folder: Path = YEARLY, workers: int = 4) -> dict:
+def yearly_folder(product: str = "uqrg") -> Path:
+    """The folder of the per-year tables of a product (out/tec-hourly for the rapid one)."""
+    return YEARLY if product == "uqrg" else paths.OUT / f"tec-hourly-{product}"
+
+
+def build_year(year: int, product: str = "uqrg", folder: Path = None, target_folder: Path = None, workers: int = 4) -> dict:
     """Write target_folder/<year>.npz: the same arrays as build(), for every day of the year in order, with
     NaN for the days whose file is not there. Returns {"days": read, "of": in the year, "bad": [...]}."""
+    folder = folder or tec.PRODUCTS[product]["folder"]
+    target_folder = target_folder or yearly_folder(product)
     first = dt.date(year, 1, 1)
     every = [first + dt.timedelta(days=k) for k in range((dt.date(year + 1, 1, 1) - first).days)]
-    have = [day for day in every if tec.file_of(day, folder).is_file()]
+    have = [day for day in every if tec.file_of(day, product, folder).is_file()]
     if not have:
         return {"days": 0, "of": len(every), "bad": []}
     grids, bad = {}, []
     with ProcessPoolExecutor(max_workers=max(1, workers)) as pool:
-        for day, result in zip(have, _safe(pool, [tec.file_of(day, folder) for day in have])):
+        for day, result in zip(have, _safe(pool, [tec.file_of(day, product, folder) for day in have])):
             if isinstance(result, Exception):
                 bad.append((day, str(result)))
             else:

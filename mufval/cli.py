@@ -72,23 +72,31 @@ def cmd_spots(args):
 
 
 def cmd_tec_fetch(args):
-    days = tec.days_for(args.years)
-    print(f"{len(days):,d} days wanted ({days[0]} to {days[-1]}), from {tec.BASE}")
+    import datetime as dt
+
+    info = tec.PRODUCTS[args.product]
+    if info.get("realtime") and not args.days:
+        raise SystemExit("the real-time products are fetched by day: give --days YYYY-MM-DD ... (no --years)")
+    if info.get("realtime") and args.workers is not None and args.workers > 1:
+        raise SystemExit("the real-time products are fetched one at a time: --workers > 1 is not allowed")
+    days = [dt.date.fromisoformat(day) for day in args.days] if args.days else tec.days_for(args.years)
+    folder = info["folder"]
+    print(f"{len(days):,d} days wanted ({days[0]} to {days[-1]}), from {info['base']}")
     started = time.perf_counter()
 
     def report(done, total):
         print(f"\r{done:,d}/{total:,d} days, {time.perf_counter() - started:.0f} s   ", end="", flush=True)
 
     try:
-        results = tec.fetch(args.years, workers=args.workers, pause=args.pause, report=report)
+        results = tec.fetch(days=days, product=args.product, workers=args.workers, pause=args.pause, report=report)
     except KeyboardInterrupt:
         raise SystemExit("\nstopped; what was downloaded is kept, run it again to go on")
     counts = {}
     for result in results.values():
         kind = result if result in ("have", "new", "missing") else "failed"
         counts[kind] = counts.get(kind, 0) + 1
-    size = sum(f.stat().st_size for f in tec.FOLDER.rglob("*.Z")) / 1e6
-    print(f"\r{tec.FOLDER}: already there {counts.get('have', 0):,d}, downloaded {counts.get('new', 0):,d}, "
+    size = sum(f.stat().st_size for f in folder.rglob("*.Z")) / 1e6
+    print(f"\r{folder}: already there {counts.get('have', 0):,d}, downloaded {counts.get('new', 0):,d}, "
           f"not on the server {counts.get('missing', 0):,d}, failed {counts.get('failed', 0):,d}; {size:,.0f} MB in all")
     for label, kind in (("not on the server", "missing"), ("failed", None)):
         some = sorted(day for day, result in results.items()
@@ -104,20 +112,21 @@ def cmd_tec_table(args):
     from . import tecgrid   # numpy is needed only here
 
     days = tec.days_for(args.years)
+    target = tecgrid.TARGET if args.product == "uqrg" else paths.OUT / f"tec-hourly-{args.product}.npz"
     started = time.perf_counter()
 
     def report(done, total):
         print(f"\r{done:,d}/{total:,d} files read, {time.perf_counter() - started:.0f} s   ", end="", flush=True)
 
-    done = tecgrid.build(days, workers=args.workers, report=report)
+    done = tecgrid.build(days, product=args.product, target=target, workers=args.workers, report=report)
     n, hours, nlat, nlon = done["shape"]
-    size = tecgrid.TARGET.stat().st_size / 1e6
-    print(f"\r{tecgrid.TARGET}: {n:,d} days of {done['wanted']:,d} wanted, {hours} hours, grid {nlat} x {nlon}; "
+    size = target.stat().st_size / 1e6
+    print(f"\r{target}: {n:,d} days of {done['wanted']:,d} wanted, {hours} hours, grid {nlat} x {nlon}; "
           f"{size:,.0f} MB, {time.perf_counter() - started:.0f} s")
     print(f"  cells without a value: {done['missing_cells']:.2%}")
     for day, problem in done["bad"][:10]:
         print(f"  could not read {day}: {problem}")
-    rows = tecgrid.check_storm()
+    rows = tecgrid.check_storm() if args.product == "uqrg" else None
     if rows:
         print("  global mean TEC on 2024-05-11 (maps of the hour itself), plain mean over the grid / weighted by area:")
         for hour, median, instant, median_w, instant_w in rows:
@@ -783,14 +792,17 @@ def cmd_data_predictions(args):
     from . import dataset, tecgrid
 
     started = time.perf_counter()
+    yearly = tecgrid.yearly_folder(args.product)
     if not args.no_tec:
-        print(f"{tecgrid.YEARLY}/<year>.npz")
+        print(f"{yearly}/<year>.npz")
         for year in args.years:
-            if (tecgrid.YEARLY / f"{year}.npz").is_file() and not args.force:
+            if (yearly / f"{year}.npz").is_file() and not args.force:
                 continue
-            got = tecgrid.build_year(year, workers=args.workers)
+            got = tecgrid.build_year(year, product=args.product, workers=args.workers)
             if got["days"]:
                 print(f"  {year}: {got['days']} of {got['of']} days, {len(got['bad'])} unreadable   {time.perf_counter() - started:5.0f} s", flush=True)
+    if args.product != "uqrg":
+        return
     print(f"{dataset.FOLDER}/predictions/<year>-<part>.parquet")
 
     def report(year, pairs, rows, total=None):
@@ -861,7 +873,8 @@ def cmd_data_sondes(args):
     if args.force or not (dataset.FOLDER / "sondes.parquet").is_file():
         stations, rows = dataset.build_sondes(report=told)
         print(f"\r{dataset.FOLDER}/sondes.parquet: {stations} stations, {rows:,d} hours with foF2" + " " * 30)
-    print(f"{dataset.FOLDER}/sonde_predictions/<year>.parquet")
+    table = "sonde_predictions" if args.product == "uqrg" else f"sonde_predictions_{args.product}"
+    print(f"{dataset.FOLDER}/{table}/<year>.parquet")
 
     def report(year, pairs, rows, total=None):
         if pairs is None:
@@ -871,10 +884,12 @@ def cmd_data_sondes(args):
         else:
             print(f"\r  {year}: {pairs:,d} pairs, {rows:,d} rows   {time.perf_counter() - started:5.0f} s   ", flush=True)
 
-    dataset.build_sonde_predictions(args.years, Path(args.median), report=report, memory=args.memory, force=args.force)
+    dataset.build_sonde_predictions(args.years, Path(args.median), report=report, memory=args.memory, force=args.force,
+                                    product=args.product)
 
 
 def cmd_sonde_ci(args):
+    import datetime as dt
     import numpy as np
 
     from . import boot, dataset
@@ -895,15 +910,53 @@ def cmd_sonde_ci(args):
         differences = (("TEC - median", 1, 0), ("ionosonde - TEC", 2, 1), ("carried - ionosonde", 3, 2), ("by TEC - carried", 4, 3))
         kinds += ("trn", "ttr")
         extra = " AND p.muf_trn IS NOT NULL AND p.muf_ttr IS NOT NULL"
+    rt = args.product
+    rt_start = rt_end = missing_days = None
+    if rt:
+        rt_index = len(kinds)
+        names += ("TEC real time",)
+        kinds += ("rt",)
+        differences = differences + (("TEC real time - TEC", rt_index, 1), ("TEC real time - median", rt_index, 0))
+        if args.carried:
+            ttr_index = kinds.index("ttr")
+            names += ("by TEC real time",)
+            kinds += ("ttr_rt",)
+            differences = differences + (("by TEC real time - by TEC", len(kinds) - 1, ttr_index),)
+        join_rt = (f"JOIN sonde_predictions_{rt} u ON u.beacon = c.beacon AND u.de_grid = c.de_grid "
+                   f"AND u.day = c.day AND u.utc_hour = c.utc_hour")
+        rt_value = "coalesce(u.muf_tec, p.muf_med)" if args.fallback else "u.muf_tec"
+        bounds = con.sql(f"SELECT min(day), max(day) FROM sonde_predictions_{rt} WHERE muf_tec IS NOT NULL").fetchall()
+        if not bounds or bounds[0][0] is None:
+            raise SystemExit(f"sonde_predictions_{rt} has no values yet: python -m mufval.cli data-sondes --product {rt}")
+        rt_start, rt_end = bounds[0]
+        rt_where = f" AND c.day >= DATE '{rt_start}' AND c.day <= DATE '{rt_end}'"
+        if not args.fallback:
+            rt_where += " AND u.muf_ttr IS NOT NULL" if args.carried else " AND u.muf_tec IS NOT NULL"
+        present = {row[0] for row in con.sql(f"SELECT DISTINCT day FROM sonde_predictions_{rt} WHERE muf_tec IS NOT NULL").fetchall()}
+        missing_days = [rt_start + dt.timedelta(days=k) for k in range((rt_end - rt_start).days + 1)
+                        if rt_start + dt.timedelta(days=k) not in present]
+    else:
+        rt_index = 0
+        join_rt = rt_value = rt_where = ""
+
+    def score_expr(kind):
+        if kind == "rt":
+            return f"{rt_value} AS muf_rt"
+        if kind == "ttr_rt":
+            value = "coalesce(u.muf_ttr, p.muf_trn)" if args.fallback else "u.muf_ttr"
+            return f"{value} AS muf_ttr_rt"
+        return f"p.muf_{kind}"
+
     edge_on = {"median": (0,), "mean": (0, 1, 2), "observed": (0,)}[args.edge]
     mhz = {band: khz / 1000.0 for band, khz in dataset.BEACON_KHZ.items()}
     steps = (250, 500, 750, 1000)
     groups, hours, lost = [], 0, [0, 0]
     for year in args.years:
         base = f"""FROM cases c JOIN sonde_predictions p ON p.beacon = c.beacon AND p.de_grid = c.de_grid AND p.day = c.day AND p.utc_hour = c.utc_hour
+                   {join_rt}
                    LEFT JOIN hours h ON h.day = c.day AND h.utc_hour = c.utc_hour
                    WHERE c.day BETWEEN DATE '{year}-01-01' AND DATE '{year}-12-31' AND p.day BETWEEN DATE '{year}-01-01' AND DATE '{year}-12-31'
-                     AND c.bcn_skimmers_day > 0 AND p.muf_med IS NOT NULL AND p.muf_tec IS NOT NULL AND ({args.where})"""
+                     AND c.bcn_skimmers_day > 0 AND p.muf_med IS NOT NULL AND p.muf_tec IS NOT NULL{rt_where} AND ({args.where})"""
         try:
             both = con.sql(f"SELECT count(*), count(p.muf_snd) {base}").fetchall()[0]
         except Exception as error:
@@ -912,7 +965,8 @@ def cmd_sonde_ci(args):
             raise
         lost[0] += both[0]
         lost[1] += both[1]
-        got = con.sql(f"""SELECT c.beacon, c.de, c.band, c.day, {heard} AS heard, {", ".join("p.muf_" + kind for kind in kinds)}, p.hops,
+        scores = ", ".join(score_expr(kind) for kind in kinds)
+        got = con.sql(f"""SELECT c.beacon, c.de, c.band, c.day, {heard} AS heard, {scores}, p.hops,
                                  greatest(p.sonde1_km, coalesce(p.sonde2_km, 0)) AS far,
                                  avg(({heard})::INT) OVER (PARTITION BY c.beacon, c.de, c.band, month(c.day), c.utc_hour) AS often
                           {base} AND p.muf_snd IS NOT NULL{extra} ORDER BY c.beacon, c.de, c.band""").fetchnumpy()
@@ -937,7 +991,8 @@ def cmd_sonde_ci(args):
     print(file=sys.stderr)
     if not groups:
         raise SystemExit("no hours with the three predictions")
-    done = boot.analyse(groups, resamples=args.resamples, seed=args.seed, names=names, differences=differences, edge_on=edge_on)
+    done = boot.analyse(groups, resamples=args.resamples, seed=args.seed, names=names, differences=differences,
+                        edge_on=edge_on, keep_samples=bool(rt))
 
     def signed(value):
         point, low, high = value
@@ -954,11 +1009,22 @@ def cmd_sonde_ci(args):
              *(["clean: the ionosonde without the soundings set aside as failed scalings; own M: the same with the",
                 "M(3000)F2 scaled by the ionosonde in place of that of the monthly median"] if args.own else []),
              f"heard: {what}",
+             *([f"real-time TEC: {rt}, with the fallback to the median where it is missing"] if rt and args.fallback else []),
+             *([f"real-time TEC: {rt}, only the hours where both products have a value"] if rt and not args.fallback else []),
              f"hours: the skimmer reported something on the band, the beacon was reported by someone that day, and: {args.where}",
              f"only hours with the three predictions: {lost[1]:,d} of the {lost[0]:,d} with the first two have a sounding ({lost[1] / max(lost[0], 1):.1%})",
              *([f"of those, with the ionosonde's own foF2 and M(3000)F2 as well, and scored here: {hours:,d}"] if args.own else []),
              f"separation (AUC) with 95 % intervals from {args.resamples:,d} resamples of whole days (seed {args.seed})",
              "pairs with fewer than 20 hours heard or not heard are left out; * when the interval leaves zero out"]
+    if rt:
+        lines.append(f"real-time TEC {rt}: the hours run from {rt_start} to {rt_end}, the first and last day with a value")
+        if missing_days:
+            shown = ", ".join(str(d) for d in missing_days[:40])
+            lines.append(f"{len(missing_days):,d} whole days missing between them (set against the server's list): {shown}"
+                         + (" ..." if len(missing_days) > 40 else ""))
+        else:
+            lines.append("no whole day is missing between them")
+        lines.append("the hours in doubt are those of the hours scored here, not the same hours as the table of section 6.2")
     by = {"median": "median MUF within 15 % of the band",
           "mean": "mean of the MUF with the median, with TEC and with the ionosonde within 15 % of the band",
           "observed": f"heard in {args.often[0]:.0%} to {args.often[1]:.0%} of the days of that month at that hour, for the pair and year"}[args.edge]
@@ -976,6 +1042,20 @@ def cmd_sonde_ci(args):
             clear = [row["diff"][k] for row in some]
             lines.append(f"  pairs in which the difference is clear, {name}: {sum(1 for d in clear if d[1] > 0)} above zero, "
                          f"{sum(1 for d in clear if d[2] < 0)} below, of {len(clear)}")
+    if rt:
+        i_tec = next(k for k, (name, _, _) in enumerate(differences) if name == "TEC - median")
+        i_rt = next(k for k, (name, _, _) in enumerate(differences) if name == "TEC real time - median")
+        for subset, label in (("all", "all the hours"), ("edge", "hours on the edge")):
+            entry = next((e for e in done["pooled"] if e["subset"] == subset and e["scope"] == "all years"), None)
+            if entry is None:
+                continue
+            num, den = entry["diff_samples"][i_rt], entry["diff_samples"][i_tec]
+            with np.errstate(invalid="ignore", divide="ignore"):
+                share_samples = np.where(den != 0, num / den, np.nan)
+            point = entry["diff"][i_rt][0] / entry["diff"][i_tec][0] if entry["diff"][i_tec][0] else float("nan")
+            low, high = boot.interval(share_samples)
+            lines.append(f"\n  real-time TEC keeps {point:+.0%} of the gain of the rapid TEC over the median, {label}"
+                         + (f" [{low:+.0%}, {high:+.0%}]" if low == low else ""))
     text = "\n".join(lines)
     print(text)
     if args.save:
@@ -1185,11 +1265,14 @@ def main(argv=None):
     sp.set_defaults(run=cmd_spots)
     tf = sub.add_parser("tec-fetch", help="download the global TEC maps (UPC-IonSAT, a map every 15 minutes)")
     tf.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
-    tf.add_argument("--workers", type=int, default=2, help="downloads at the same time")
-    tf.add_argument("--pause", type=float, default=0.3, help="seconds each of them waits after a download")
+    tf.add_argument("--product", choices=tuple(tec.PRODUCTS), default="uqrg", help="the product: uqrg, usrg or uadg")
+    tf.add_argument("--days", nargs="+", help="the days YYYY-MM-DD to download, for the real-time products (in place of --years)")
+    tf.add_argument("--workers", type=int, default=None, help="downloads at the same time (the product's own default)")
+    tf.add_argument("--pause", type=float, default=None, help="seconds to wait after a download (the product's own default)")
     tf.set_defaults(run=cmd_tec_fetch)
     tt = sub.add_parser("tec-table", help="the TEC maps as one table by day, hour and cell")
     tt.add_argument("--years", type=int, nargs="+", default=list(paths.YEARS))
+    tt.add_argument("--product", choices=tuple(tec.PRODUCTS), default="uqrg", help="the product: uqrg, usrg or uadg")
     tt.add_argument("--workers", type=int, default=4, help="files read at the same time")
     tt.set_defaults(run=cmd_tec_table)
     md = sub.add_parser("median", help="the monthly median foF2 and M(3000)F2 on the grid of the TEC maps")
@@ -1297,6 +1380,7 @@ def main(argv=None):
     dp.add_argument("--median", default=str(paths.OUT / "median.npz"))
     dp.add_argument("--workers", type=int, default=4)
     dp.add_argument("--memory", default="8GB")
+    dp.add_argument("--product", choices=tuple(tec.PRODUCTS), default="uqrg", help="the product; for a real-time product only the TEC tables are built")
     dp.add_argument("--no-tec", action="store_true", help="do not build the TEC tables of the years")
     dp.add_argument("--force", action="store_true")
     dp.set_defaults(run=cmd_data_predictions)
@@ -1330,6 +1414,7 @@ def main(argv=None):
     ds.add_argument("--median", default=str(paths.OUT / "median.npz"))
     ds.add_argument("--memory", default="8GB")
     ds.add_argument("--force", action="store_true")
+    ds.add_argument("--product", choices=tuple(tec.PRODUCTS), default="uqrg", help="the product whose sonde_predictions are built")
     ds.add_argument("--whole", help="folder of answers of GIRO with foF2, MUF(D) and M(D), one file <code>.txt for each station")
     ds.set_defaults(run=cmd_data_sondes)
     si = sub.add_parser("sonde-ci", help="median, TEC and ionosonde against what was heard, with intervals")
@@ -1345,6 +1430,8 @@ def main(argv=None):
                     help="what defines the hours on the edge: the MUF with the median, the mean of the three, or how often the pair was heard in that month at that hour")
     si.add_argument("--often", type=float, nargs=2, default=[0.1, 0.9], help="with --edge observed, the share of days heard that counts as the edge")
     si.add_argument("--own", action="store_true", help="add the ionosonde without failed scalings, and with its own M(3000)F2; only hours with all five")
+    si.add_argument("--product", choices=tuple(p for p in tec.PRODUCTS if p != "uqrg"), help="add the real-time TEC of that product to the comparison")
+    si.add_argument("--fallback", action="store_true", help="with --product, use the median where the real-time product is missing")
     si.add_argument("--save")
     si.set_defaults(run=cmd_sonde_ci)
     lc = sub.add_parser("long-ci", help="median and TEC on the long path, in the hours with the short path closed, with intervals")

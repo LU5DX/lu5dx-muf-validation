@@ -69,7 +69,7 @@ def _columns(cases, columns, first_day):
 
 
 def analyse(groups: list, resamples: int = 2000, seed: int = 1, edge=(0.85, 1.15), least_heard: int = 20,
-            names=SCORES, columns=(2, 3, 4, 5), differences=DIFFERENCES, edge_on=(0,)) -> dict:
+            names=SCORES, columns=(2, 3, 4, 5), differences=DIFFERENCES, edge_on=(0,), keep_samples: bool = False) -> dict:
     """groups: [(label, year, band, cases)] or [(label, year, band, cases, tags)]; cases as
     pilot.scored_cases gives them, or as a dict of arrays (see _columns); tags, a set of names of the
     classes the group belongs to. Returns
@@ -123,6 +123,7 @@ def analyse(groups: list, resamples: int = 2000, seed: int = 1, edge=(0.85, 1.15
                 continue
             entry = {"subset": subset, "scope": scope, "rows": len(some), "diff": [],
                      "auc": [float(np.mean([row["_points"][k] for row in some])) for k in range(len(names))]}
+            samples = []
             for _, a, b in differences:
                 point = float(np.mean([row["_points"][a] - row["_points"][b] for row in some]))
                 # rows of different years are resampled independently; of the same year, with the same days
@@ -134,7 +135,12 @@ def analyse(groups: list, resamples: int = 2000, seed: int = 1, edge=(0.85, 1.15
                     total[ok] += delta[ok]
                     count[ok] += 1
                 with np.errstate(invalid="ignore", divide="ignore"):
-                    entry["diff"].append((point, *interval(np.where(count > 0, total / count, np.nan))))
+                    per_resample = np.where(count > 0, total / count, np.nan)
+                    entry["diff"].append((point, *interval(per_resample)))
+                if keep_samples:
+                    samples.append(per_resample)
+            if keep_samples:
+                entry["diff_samples"] = samples
             pooled.append(entry)
     for row in rows:
         del row["_samples"], row["_points"]

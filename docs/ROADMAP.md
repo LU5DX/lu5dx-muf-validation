@@ -1,13 +1,13 @@
 # State of the work and what comes next
 
-The method and the results are in [METHOD.md](METHOD.md). This page has three parts: what is done,
+The method and the results are in [the method](METHOD.md). This page has three parts: what is done,
 how to reproduce it, and what is still to do. Nothing in the third part is done.
 
 ## What is done
 
-**The main study: five bands, 2011 to 2026** ([METHOD.md](METHOD.md)).
+**The main study: five bands, 2011 to 2026** ([the method](METHOD.md)).
 
-- A data set that every question can be put to with a query ([DATASET.md](DATASET.md)): stations on
+- A data set that every question can be put to with a query ([the data set](DATASET.md)): stations on
   nine bands, beacons on five (14, 18, 21, 24 and 28 MHz), conditions by hour, contests, paths, and
   the predicted MUF of every path with the median and with the TEC correction.
 - foF2 of 73 ionosondes (`sondes`), and foF2 with the factor M(D) of the 48 that the paths use
@@ -22,7 +22,7 @@ how to reproduce it, and what is still to do. Nothing in the third part is done.
   indices file.
 - The long path on paths beyond 14,000 km (section 6.3).
 
-**The pilot: 15 m and 10 m, the years 2015, 2019 and 2024** ([PILOT.md](PILOT.md)).
+**The pilot: 15 m and 10 m, the years 2015, 2019 and 2024** ([the pilot](PILOT.md)).
 
 - A base table of RBN spots of those two bands, and positions of the stations heard from three
   callbooks, licence files and callsign rules.
@@ -107,18 +107,35 @@ the others the order is not fixed. Each group opens when touched.
           which does not expand them. The UADG archive starts on 9 October 2019 (day 282) and has
           more missing days. The variant is compared with USRG only on the hours where both exist.
 
-        - A missing map falls back to the median; the rules the program already uses for a missing
-          cell and for the number of days the median needs are kept, and the result is reported two
-          ways, with the fallback (what a user would see) and on the hours where the product exists
-          only (what the product is worth).
+        - When a map is missing, each predictor goes back to the same calculation without the TEC
+          correction: the real-time TEC to the median, and the carried-by-TEC to the carried value with
+          the uncorrected median. The rules the program already uses for a missing cell and for the
+          number of days the median needs are kept, and the result is reported two ways, with the
+          fallback (what a user would see) and on the hours where the product exists only (what the
+          product is worth).
+
+        - The foF2 of the ionosonde carried to the point by the real-time TEC correction is scored too,
+          and its difference with the carried-by-TEC of the rapid product.
+
+        - The cut is one per product: the first and the last day the product has a value, over the whole
+          table. The whole days missing between them are reported, to set against the list of the server.
 
         - The numbers reported are the difference in score between the real-time and the rapid TEC
           with its interval, and the share of the gain over the median that the real-time keeps, with
           no threshold of "good enough".
 
-        - The new path is first run with the rapid product on one year and checked to give the same
-          TEC correction as the published predictions; that check stays as a test, so a later
-          difference is the product's, not the code's.
+        - The share is a sum over the pairs, the real-time difference from the median over the same for
+          the rapid TEC, resample by resample, with its interval, reported for the two totals.
+
+        - The new path is checked against the current code, not against the published predictions. The
+          published tables were built before a change to double precision in the ratio of foF2 to foE
+          (itu.ratio_x, 23 December 2026); on the year checked, 2020, they differ from the current code
+          by less than 0.000004 MHz, one unit in the last place of a 32-bit number. The fidelity test
+          compares the reduced path with the full path of the same code, so a later difference is the
+          product's, not the code's.
+
+        - Rebuilding the published predictions in a folder apart and checking that the main table of
+          section 6.2 comes out the same is left for later.
 
         - One year per row, as in section 6.2, with two totals (2019 to 2025, and with 2026).
 

@@ -96,6 +96,20 @@ def fetch_one(day: dt.date, product: str = "uqrg", folder: Path = None, waits=(2
         return "have"
     target.parent.mkdir(parents=True, exist_ok=True)
     request = urllib.request.Request(url_of(day, product), headers={"User-Agent": AGENT})
+    if info.get("realtime"):
+        try:
+            with opener(request, timeout=timeout) as response:
+                data = response.read()
+            if not data:
+                return "empty answer"
+            part = target.with_suffix(target.suffix + ".part")
+            part.write_bytes(data)
+            part.replace(target)
+            return "new"
+        except urllib.error.HTTPError as error:
+            return "missing" if error.code == 404 else "rejected"
+        except OSError:
+            return "rejected"
     for wait in tuple(waits) + (None,):
         try:
             with opener(request, timeout=timeout) as response:
@@ -109,8 +123,6 @@ def fetch_one(day: dt.date, product: str = "uqrg", folder: Path = None, waits=(2
         except urllib.error.HTTPError as error:
             if error.code == 404:
                 return "missing"
-            if info.get("realtime") and error.code in (403, 429):
-                return "rejected"
             problem = f"HTTP {error.code}"
             if error.code == 429 and wait is not None:
                 wait = max(wait, 60)
@@ -126,10 +138,10 @@ def fetch(years=None, product: str = "uqrg", days=None, folder: Path = None, wor
           pause: float = None, report=None, opener=urllib.request.urlopen):
     """Download what is not there yet. Returns {day: result}. A run goes on from where the last one stopped.
     The days are those of `years`, or `days` when given (the real-time products are asked for by day). A
-    real-time product is fetched one at a time and stops at the first rejection."""
+    real-time product is fetched one at a time and stops at the first result that is not have, new or missing."""
     info = PRODUCTS[product]
     days = list(days) if days else days_for(years)
-    workers = max(1, workers if workers is not None else info.get("workers", 2))
+    workers = 1 if info.get("realtime") else max(1, workers if workers is not None else info.get("workers", 2))
     pause = pause if pause is not None else info.get("pause", 0.3)
     results = {}
 
@@ -151,8 +163,8 @@ def fetch(years=None, product: str = "uqrg", days=None, folder: Path = None, wor
         for done, day in enumerate(days, 1):
             day, result = one(day)
             results[day] = result
-            if report and (done % 20 == 0 or result == "rejected"):
+            if report and (done % 20 == 0 or result not in ("have", "new", "missing")):
                 report(done, len(days))
-            if info.get("realtime") and result == "rejected":
+            if info.get("realtime") and result not in ("have", "new", "missing"):
                 break
     return results

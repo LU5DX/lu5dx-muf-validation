@@ -34,9 +34,10 @@ def test_product_files_and_folders():
 
 
 def test_sonde_predictions_fidelity(tmp_path):
-    """The reduced path of a real-time product gives the same muf_tec as the full path, with the same TEC. The
-    full path of a product writes sonde_predictions/<year>.parquet; the reduced one writes only the keys and
-    the columns that change. Skipped where the data set is not there; both builds write to temporary folders."""
+    """The reduced path of a real-time product gives the same four columns that change with the product as the
+    full path, with the same TEC. The full path of a product writes sonde_predictions/<year>.parquet; the
+    reduced one writes only the keys and the columns that change. Skipped where the data set is not there;
+    both builds write to temporary folders."""
     import duckdb
 
     from mufval import dataset, median, pilot
@@ -60,5 +61,8 @@ def test_sonde_predictions_fidelity(tmp_path):
     assert rows > 0, "the new path built no rows"
     n = con.execute("""SELECT count(*) FROM whole f JOIN reduced r
                        ON f.beacon = r.beacon AND f.de_grid = r.de_grid AND f.day = r.day AND f.utc_hour = r.utc_hour
-                       WHERE f.muf_tec <> r.muf_tec OR (f.muf_tec IS NULL) <> (r.muf_tec IS NULL)""").fetchone()[0]
-    assert n == 0, f"{n:,d} of the {rows:,d} rows differ in muf_tec"
+                       WHERE f.muf_tec <> r.muf_tec OR (f.muf_tec IS NULL) <> (r.muf_tec IS NULL)
+                          OR f.muf_ttr <> r.muf_ttr OR (f.muf_ttr IS NULL) <> (r.muf_ttr IS NULL)
+                          OR f.fof2_tec1 <> r.fof2_tec1 OR (f.fof2_tec1 IS NULL) <> (r.fof2_tec1 IS NULL)
+                          OR f.fof2_tec2 <> r.fof2_tec2 OR (f.fof2_tec2 IS NULL) <> (r.fof2_tec2 IS NULL)""").fetchone()[0]
+    assert n == 0, f"{n:,d} of the {rows:,d} rows differ in one of the reduced columns"

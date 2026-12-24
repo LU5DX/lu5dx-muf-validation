@@ -894,43 +894,60 @@ def cmd_sonde_ci(args):
 
     from . import boot, dataset
 
-    con = dataset.connect(memory=args.memory)
+    rt = args.product
+    if args.rt_only and not rt:
+        raise SystemExit("--rt-only needs --product")
+    if args.rt_only and args.carried:
+        raise SystemExit("--rt-only does not go with --carried")
+    if args.rt_only and args.own:
+        raise SystemExit("--rt-only does not go with --own")
+    if args.rt_only and args.fallback:
+        raise SystemExit("--rt-only does not go with --fallback")
+    con = dataset.connect(folder=Path(args.data), memory=args.memory)
     heard = {"beacon": "c.heard", "stations": f"c.near{args.near}_stations > 0",
              "either": f"(c.heard OR c.near{args.near}_stations > 0)"}[args.heard]
-    names = ("median", "TEC", "ionosonde")
-    differences = (("TEC - median", 1, 0), ("ionosonde - median", 2, 0), ("ionosonde - TEC", 2, 1))
-    kinds = ("med", "tec", "snd")
-    if args.own:
-        names += ("clean", "own M")
-        differences = (("TEC - median", 1, 0), ("ionosonde - TEC", 2, 1), ("clean - ionosonde", 3, 2), ("own M - clean", 4, 3))
-        kinds += ("cln", "own")
-    extra = " AND p.muf_cln IS NOT NULL AND p.muf_own IS NOT NULL" if args.own else ""
-    if args.carried:
-        names += ("carried", "by TEC")
-        differences = (("TEC - median", 1, 0), ("ionosonde - TEC", 2, 1), ("carried - ionosonde", 3, 2), ("by TEC - carried", 4, 3))
-        kinds += ("trn", "ttr")
-        extra = " AND p.muf_trn IS NOT NULL AND p.muf_ttr IS NOT NULL"
-    rt = args.product
+    if args.rt_only:
+        names = ("median", "TEC real time", "ionosonde")
+        kinds = ("med", "rt", "snd")
+        differences = (("TEC real time - median", 1, 0), ("ionosonde - median", 2, 0), ("ionosonde - TEC real time", 2, 1))
+        extra = ""
+    else:
+        names = ("median", "TEC", "ionosonde")
+        differences = (("TEC - median", 1, 0), ("ionosonde - median", 2, 0), ("ionosonde - TEC", 2, 1))
+        kinds = ("med", "tec", "snd")
+        if args.own:
+            names += ("clean", "own M")
+            differences = (("TEC - median", 1, 0), ("ionosonde - TEC", 2, 1), ("clean - ionosonde", 3, 2), ("own M - clean", 4, 3))
+            kinds += ("cln", "own")
+        extra = " AND p.muf_cln IS NOT NULL AND p.muf_own IS NOT NULL" if args.own else ""
+        if args.carried:
+            names += ("carried", "by TEC")
+            differences = (("TEC - median", 1, 0), ("ionosonde - TEC", 2, 1), ("carried - ionosonde", 3, 2), ("by TEC - carried", 4, 3))
+            kinds += ("trn", "ttr")
+            extra = " AND p.muf_trn IS NOT NULL AND p.muf_ttr IS NOT NULL"
     rt_start = rt_end = missing_days = None
     if rt:
-        rt_index = len(kinds)
-        names += ("TEC real time",)
-        kinds += ("rt",)
-        differences = differences + (("TEC real time - TEC", rt_index, 1), ("TEC real time - median", rt_index, 0))
-        if args.carried:
-            ttr_index = kinds.index("ttr")
-            names += ("by TEC real time",)
-            kinds += ("ttr_rt",)
-            differences = differences + (("by TEC real time - by TEC", len(kinds) - 1, ttr_index),)
+        if not args.rt_only:
+            rt_index = len(kinds)
+            names += ("TEC real time",)
+            kinds += ("rt",)
+            differences = differences + (("TEC real time - TEC", rt_index, 1), ("TEC real time - median", rt_index, 0))
+            if args.carried:
+                ttr_index = kinds.index("ttr")
+                names += ("by TEC real time",)
+                kinds += ("ttr_rt",)
+                differences = differences + (("by TEC real time - by TEC", len(kinds) - 1, ttr_index),)
         join_rt = (f"JOIN sonde_predictions_{rt} u ON u.beacon = c.beacon AND u.de_grid = c.de_grid "
                    f"AND u.day = c.day AND u.utc_hour = c.utc_hour")
-        rt_value = "coalesce(u.muf_tec, p.muf_med)" if args.fallback else "u.muf_tec"
+        rt_value = "coalesce(u.muf_tec, p.muf_med)" if (args.fallback and not args.rt_only) else "u.muf_tec"
         bounds = con.sql(f"SELECT min(day), max(day) FROM sonde_predictions_{rt} WHERE muf_tec IS NOT NULL").fetchall()
         if not bounds or bounds[0][0] is None:
             raise SystemExit(f"sonde_predictions_{rt} has no values yet: python -m mufval.cli data-sondes --product {rt}")
         rt_start, rt_end = bounds[0]
         rt_where = f" AND c.day >= DATE '{rt_start}' AND c.day <= DATE '{rt_end}'"
-        if not args.fallback:
+        if args.rt_only:
+            rt_where += " AND u.muf_tec IS NOT NULL"
+        elif not args.fallback:
             rt_where += " AND u.muf_ttr IS NOT NULL" if args.carried else " AND u.muf_tec IS NOT NULL"
         present = {row[0] for row in con.sql(f"SELECT DISTINCT day FROM sonde_predictions_{rt} WHERE muf_tec IS NOT NULL").fetchall()}
         missing_days = [rt_start + dt.timedelta(days=k) for k in range((rt_end - rt_start).days + 1)
@@ -951,12 +968,13 @@ def cmd_sonde_ci(args):
     mhz = {band: khz / 1000.0 for band, khz in dataset.BEACON_KHZ.items()}
     steps = (250, 500, 750, 1000)
     groups, hours, lost = [], 0, [0, 0]
+    rapid = "" if args.rt_only else " AND p.muf_tec IS NOT NULL"
     for year in args.years:
         base = f"""FROM cases c JOIN sonde_predictions p ON p.beacon = c.beacon AND p.de_grid = c.de_grid AND p.day = c.day AND p.utc_hour = c.utc_hour
                    {join_rt}
                    LEFT JOIN hours h ON h.day = c.day AND h.utc_hour = c.utc_hour
                    WHERE c.day BETWEEN DATE '{year}-01-01' AND DATE '{year}-12-31' AND p.day BETWEEN DATE '{year}-01-01' AND DATE '{year}-12-31'
-                     AND c.bcn_skimmers_day > 0 AND p.muf_med IS NOT NULL AND p.muf_tec IS NOT NULL{rt_where} AND ({args.where})"""
+                     AND c.bcn_skimmers_day > 0 AND p.muf_med IS NOT NULL{rapid}{rt_where} AND ({args.where})"""
         try:
             both = con.sql(f"SELECT count(*), count(p.muf_snd) {base}").fetchall()[0]
         except Exception as error:
@@ -1002,15 +1020,17 @@ def cmd_sonde_ci(args):
     what = {"beacon": "the skimmer reported the beacon",
             "stations": f"the skimmer reported some station within {args.near:,d} km of the beacon",
             "either": f"the skimmer reported the beacon or some station within {args.near:,d} km of it"}[args.heard]
-    lines = ["MUF of the path with foF2 from the monthly median, from the median corrected by TEC and from the ionosonde",
+    tec_word = "the real-time TEC" if args.rt_only else "TEC"
+    lines = [f"MUF of the path with foF2 from the monthly median, from the median corrected by {tec_word} and from the ionosonde",
              "near each point of reflection; a pair is a beacon, a skimmer, a band and a year",
              *(["carried: the foF2 of the ionosonde times the ratio of the monthly median at the point to that at the",
                 "ionosonde; by TEC: the same with the medians corrected by TEC"] if args.carried else []),
              *(["clean: the ionosonde without the soundings set aside as failed scalings; own M: the same with the",
                 "M(3000)F2 scaled by the ionosonde in place of that of the monthly median"] if args.own else []),
              f"heard: {what}",
-             *([f"real-time TEC: {rt}, with the fallback to the median where it is missing"] if rt and args.fallback else []),
-             *([f"real-time TEC: {rt}, only the hours where both products have a value"] if rt and not args.fallback else []),
+             *([f"real-time TEC: {rt}, with the fallback to the median where it is missing"] if rt and args.fallback and not args.rt_only else []),
+             *([f"real-time TEC: {rt}, only the hours where both products have a value"] if rt and not args.fallback and not args.rt_only else []),
+             *([f"real-time TEC: {rt}, every hour where the real-time product has a value, whether the rapid one is there or not"] if rt and args.rt_only else []),
              f"hours: the skimmer reported something on the band, the beacon was reported by someone that day, and: {args.where}",
              f"only hours with the three predictions: {lost[1]:,d} of the {lost[0]:,d} with the first two have a sounding ({lost[1] / max(lost[0], 1):.1%})",
              *([f"of those, with the ionosonde's own foF2 and M(3000)F2 as well, and scored here: {hours:,d}"] if args.own else []),
@@ -1042,7 +1062,7 @@ def cmd_sonde_ci(args):
             clear = [row["diff"][k] for row in some]
             lines.append(f"  pairs in which the difference is clear, {name}: {sum(1 for d in clear if d[1] > 0)} above zero, "
                          f"{sum(1 for d in clear if d[2] < 0)} below, of {len(clear)}")
-    if rt:
+    if rt and not args.rt_only:
         i_tec = next(k for k, (name, _, _) in enumerate(differences) if name == "TEC - median")
         i_rt = next(k for k, (name, _, _) in enumerate(differences) if name == "TEC real time - median")
         for subset, label in (("all", "all the hours"), ("edge", "hours on the edge")):
@@ -1432,6 +1452,8 @@ def main(argv=None):
     si.add_argument("--own", action="store_true", help="add the ionosonde without failed scalings, and with its own M(3000)F2; only hours with all five")
     si.add_argument("--product", choices=tuple(p for p in tec.PRODUCTS if p != "uqrg"), help="add the real-time TEC of that product to the comparison")
     si.add_argument("--fallback", action="store_true", help="with --product, use the median where the real-time product is missing")
+    si.add_argument("--rt-only", action="store_true", help="with --product, score the real-time TEC against the median on every hour the real-time product has a value, whether the rapid one is there or not; not with --carried, --own or --fallback")
+    si.add_argument("--data", default=str(paths.OUT / "data"), help="the folder of the data set")
     si.add_argument("--save")
     si.set_defaults(run=cmd_sonde_ci)
     lc = sub.add_parser("long-ci", help="median and TEC on the long path, in the hours with the short path closed, with intervals")

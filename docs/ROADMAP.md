@@ -89,7 +89,8 @@ the others the order is not fixed. Each group opens when touched.
     1. **Real-time TEC in place of the rapid product, scored on the same beacons.** The study scores
         the rapid product of UPC-IonSAT (UQRG); what is lost in going real time is not measured. The
         real-time product of the same group (USRG and UADG) is IONEX on the same grid and cadence,
-        archived from 9 September 2019. The archive is complete by day except one day (2022, day 254);
+        archived from 9 September 2019. The USRG archive is complete by day except one day (2022,
+        day 254);
         that it is the series as emitted in real time is an indication (99 stations in the real-time
         file against 275 in the rapid one, on the one day compared), to be confirmed by the author, who
         was written to before the download. The median, the TEC-corrected median and the ionosonde are

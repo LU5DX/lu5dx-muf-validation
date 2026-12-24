@@ -94,7 +94,9 @@ the others the order is not fixed. Each group opens when touched.
        an indication (99 stations in the real-time file against 275 in the rapid one), to be confirmed
        by the author, who was written to before the download. The median, the TEC-corrected median and
        the ionosonde are re-scored on the same cut and the same hours, so a seven-year number is not set
-       beside a sixteen-year one. Two comparisons, on the pairs and with the resampling of section 6.2:
+       beside a sixteen-year one. The pairs usable for scoring are recalculated on that cut, so their
+       number differs from the table of section 6.2. Two comparisons, on the pairs and with the
+       resampling of section 6.2:
        the real-time product against the beacons, and against the rapid product. The correction is the
        same (the square root of the TEC over the median of the 15 days before), the median taken from
        the same product. The hour is the mean of the four maps of the hour, as in the study; that is not
@@ -107,6 +109,9 @@ the others the order is not fixed. Each group opens when touched.
        - the numbers reported are the difference between the real-time and the rapid TEC with its
          interval, and the share of the gain over the median that the real-time keeps, with no threshold
          of "good enough";
+       - the new path is first run with the rapid product on one year and checked to give the same TEC
+         correction as the published predictions; that check stays as a test, so a later difference is
+         the product's, not the code's;
        - one year per row, as in section 6.2, with two totals (2019 to 2025, and with 2026).
        GloTEC of NOAA, which brings the peak density for a direct foF2, is a second step.
     2. **The level of the median set by the ionosondes** in place of the published solar index: the

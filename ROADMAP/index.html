@@ -945,12 +945,12 @@
 
 
 <h1 id="state-of-the-work-and-what-comes-next">State of the work and what comes next<a class="headerlink" href="#state-of-the-work-and-what-comes-next" title="Permanent link">¶</a></h1>
-<p>The method and the results are in <a href="../METHOD/">METHOD.md</a>. This page has three parts: what is done,
+<p>The method and the results are in <a href="../METHOD/">the method</a>. This page has three parts: what is done,
 how to reproduce it, and what is still to do. Nothing in the third part is done.</p>
 <h2 id="what-is-done">What is done<a class="headerlink" href="#what-is-done" title="Permanent link">¶</a></h2>
-<p><strong>The main study: five bands, 2011 to 2026</strong> (<a href="../METHOD/">METHOD.md</a>).</p>
+<p><strong>The main study: five bands, 2011 to 2026</strong> (<a href="../METHOD/">the method</a>).</p>
 <ul>
-<li>A data set that every question can be put to with a query (<a href="../DATASET/">DATASET.md</a>): stations on
+<li>A data set that every question can be put to with a query (<a href="../DATASET/">the data set</a>): stations on
   nine bands, beacons on five (14, 18, 21, 24 and 28 MHz), conditions by hour, contests, paths, and
   the predicted MUF of every path with the median and with the TEC correction.</li>
 <li>foF2 of 73 ionosondes (<code>sondes</code>), and foF2 with the factor M(D) of the 48 that the paths use
@@ -965,7 +965,7 @@ how to reproduce it, and what is still to do. Nothing in the third part is done.
   indices file.</li>
 <li>The long path on paths beyond 14,000 km (section 6.3).</li>
 </ul>
-<p><strong>The pilot: 15 m and 10 m, the years 2015, 2019 and 2024</strong> (<a href="../PILOT/">PILOT.md</a>).</p>
+<p><strong>The pilot: 15 m and 10 m, the years 2015, 2019 and 2024</strong> (<a href="../PILOT/">the pilot</a>).</p>
 <ul>
 <li>A base table of RBN spots of those two bands, and positions of the stations heard from three
   callbooks, licence files and callsign rules.</li>
@@ -1158,10 +1158,20 @@ the others the order is not fixed. Each group opens when touched.</p>
   more missing days. The variant is compared with USRG only on the hours where both exist.</p>
 </li>
 <li>
-<p>A missing map falls back to the median; the rules the program already uses for a missing
-  cell and for the number of days the median needs are kept, and the result is reported two
-  ways, with the fallback (what a user would see) and on the hours where the product exists
-  only (what the product is worth).</p>
+<p>When a map is missing, each predictor goes back to the same calculation without the TEC
+  correction: the real-time TEC to the median, and the carried-by-TEC to the carried value with
+  the uncorrected median. The rules the program already uses for a missing cell and for the
+  number of days the median needs are kept, and the result is reported two ways, with the
+  fallback (what a user would see) and on the hours where the product exists only (what the
+  product is worth).</p>
+</li>
+<li>
+<p>The foF2 of the ionosonde carried to the point by the real-time TEC correction is scored too,
+  and its difference with the carried-by-TEC of the rapid product.</p>
+</li>
+<li>
+<p>The cut is one per product: the first and the last day the product has a value, over the whole
+  table. The whole days missing between them are reported, to set against the list of the server.</p>
 </li>
 <li>
 <p>The numbers reported are the difference in score between the real-time and the rapid TEC
@@ -1169,9 +1179,21 @@ the others the order is not fixed. Each group opens when touched.</p>
   no threshold of "good enough".</p>
 </li>
 <li>
-<p>The new path is first run with the rapid product on one year and checked to give the same
-  TEC correction as the published predictions; that check stays as a test, so a later
-  difference is the product's, not the code's.</p>
+<p>The share is the gain of the real-time TEC over the median, summed over the pairs, divided by
+  the same gain of the rapid TEC; it is computed resample by resample, with its interval, and
+  reported for the two totals.</p>
+</li>
+<li>
+<p>The new path is checked against the current code, not against the published predictions. The
+  published tables were built before a change to double precision in the ratio of foF2 to foE
+  (itu.ratio_x, 23 December 2026); on the year checked, 2020, they differ from the current code
+  by less than 0.000004 MHz, one unit in the last place of a 32-bit number. The fidelity test
+  compares the reduced path with the full path of the same code, so a later difference is the
+  product's, not the code's.</p>
+</li>
+<li>
+<p>Rebuilding the published predictions in a folder apart and checking that the main table of
+  section 6.2 comes out the same is left for later.</p>
 </li>
 <li>
 <p>One year per row, as in section 6.2, with two totals (2019 to 2025, and with 2026).</p>

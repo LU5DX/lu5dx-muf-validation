@@ -107,6 +107,14 @@ the others the order is not fixed. Each group opens when touched.
           which does not expand them. The UADG archive starts on 9 October 2019 (day 282) and has
           more missing days. The variant is compared with USRG only on the hours where both exist.
 
+        - The real-time files can hold fewer than 96 maps: three of the sixteen days of the sample
+          did, starting late or ending early. The maps of a real-time product are therefore placed in
+          their hour by the epoch the file declares for each one (EPOCH OF CURRENT MAP), not by their
+          order. The hour is the mean of the maps it holds, and an hour with none is empty, so an
+          incomplete day keeps its good hours; discarding the whole day is not what an operational map
+          would do. The rapid product is not changed. The rules already fixed stay as they are: a
+          missing cell, and at least 10 of the 15 days of the median, counted by cell and hour as now.
+
         - When a map is missing, each predictor goes back to the same calculation without the TEC
           correction: the real-time TEC to the median, and the carried-by-TEC to the carried value with
           the uncorrected median. The rules the program already uses for a missing cell and for the
@@ -122,6 +130,11 @@ the others the order is not fixed. Each group opens when touched.
 
         - The cut is one per product: the first and the last day the product has a value, over the whole
           table. The whole days missing between them are reported, to set against the list of the server.
+
+        - The rapid product is not on the server from 9 April 2020 for 200 days, which the real-time
+          product has. The main comparison stays on the hours where both exist. A second one, declared
+          here, sets the real-time TEC against the median on every hour where the real-time product
+          exists, whether the rapid one is there or not.
 
         - The numbers reported are the difference in score between the real-time and the rapid TEC
           with its interval, and the share of the gain over the median that the real-time keeps, with
@@ -139,7 +152,8 @@ the others the order is not fixed. Each group opens when touched.
           product's, not the code's.
 
         - Rebuilding the published predictions in a folder apart and checking that the main table of
-          section 6.2 comes out the same is left for later.
+          section 6.2 comes out the same is left for later; in that pass the file of 2025 day 330
+          (uqrg3300.25i.Z) is downloaded again, as today it is an incomplete download.
 
         - One year per row, as in section 6.2, with two totals (2019 to 2025, and with 2026).
 

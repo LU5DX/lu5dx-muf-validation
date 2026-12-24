@@ -114,6 +114,9 @@ the others the order is not fixed. Each group opens when touched.
           fallback (what a user would see) and on the hours where the product exists only (what the
           product is worth).
 
+        - When scored, the output tells apart the hours in which the map is missing from those in which
+          the map is there but no median can be formed; both fall back, but they are reported separately.
+
         - The foF2 of the ionosonde carried to the point by the real-time TEC correction is scored too,
           and its difference with the carried-by-TEC of the rapid product.
 
